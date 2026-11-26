@@ -17,7 +17,7 @@ const display = (value: Value) => Array.isArray(value) ? value.join('; ') : valu
 const roles: Record<string,string> = { seller:'Продавец',buyer:'Покупатель',consignor:'Отправитель',consignee:'Получатель',declarant:'Декларант',financial:'Лицо, ответственное за финансовое урегулирование',arrival:'При прибытии',border:'На границе' };
 export { roles };
 
-export function FieldRow({ field, row, entityId, session, registry, busy, onChange, referenceAction }: { field: Field; row: Record<string, unknown>; entityId: string | null; session: Session; registry: Registry; busy: boolean; onChange: (change: FieldChange) => Promise<void>; referenceAction?:ReactNode }) {
+export function FieldRow({ field, row, entityId, session, registry, busy, onChange, referenceAction, showValidationErrors=true }: { field: Field; row: Record<string, unknown>; entityId: string | null; session: Session; registry: Registry; busy: boolean; onChange: (change: FieldChange) => Promise<void>; referenceAction?:ReactNode; showValidationErrors?:boolean }) {
   const value = (row[field.key] ?? null) as Value;
   const address = addressOf(field, entityId); const meta = session.draft.fieldStates[address];
   const renderedValue=display(value);
@@ -33,7 +33,7 @@ export function FieldRow({ field, row, entityId, session, registry, busy, onChan
   const sourceIds = meta?.evidenceIds?.length ? meta.evidenceIds : candidates.length === 1 ? candidates[0].evidenceIds ?? [] : [];
   const sources = sourceIds.map(id => session.evidence[id]).filter(Boolean);
   const warnings = choices.length === 0 && !['manual','selected'].includes(meta?.status ?? '') ? [...new Set(candidates.filter(c => !c.valid).flatMap(c => c.issues))] : [];
-  const errors = session.validation.errors.filter(e => e.address === address);
+  const errors = showValidationErrors ? session.validation.errors.filter(e => e.address === address) : [];
   const fixed = field.acquisition.includes('calculated') || Object.hasOwn(field, 'fixedValue') || (field.scope === 'party' && field.key === 'role') || (field.scope === 'transport' && field.key === 'stage') || field.id === 'document.dateRequired' || (field.id==='document.kind' && (row._requiredPlaceholder===true||row._recordPlaceholder===true)) || (session.capabilities?.nbkRates===true && ['declaration.calculationDate','rate.date'].includes(field.id)) || (field.scope==='goods' && !!row._tariff && (['additionalUnitRequired','additionalUnit','secondaryAdditionalUnitRequired','secondaryAdditionalUnit'].includes(field.key) || field.key==='dutyQuantity' && meta?.status==='linked'));
   async function save(next: Value) {
     const sent=localRef.current;setError(''); setSaving(true); try { await onChange({ fieldId: field.id, entityId, value: next });if(localRef.current===sent){dirty.current=false;forgetInput(session.csrfToken,address);} } catch (e) { setError((e as Error).message); } finally {setSaving(false);}

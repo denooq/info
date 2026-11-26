@@ -64,7 +64,17 @@ final class MistralClient
 
     public function structured(string $system, string $input, array $schema): array
     {
-        return $this->request('/chat/completions', $this->structuredPayload($system, $input, $schema));
+        $payload = $this->structuredPayload($system, $input, $schema);
+        $requestBytes = strlen(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        try {
+            return $this->request('/chat/completions', $payload);
+        } catch (ApiError $error) {
+            throw new ApiError($error->errorCode, $error->getMessage(), $error->status, [
+                ...$error->details,
+                'mappingModel' => (string) $payload['model'],
+                'requestBytes' => $requestBytes,
+            ]);
+        }
     }
 
     /** Build the exact JSON body used for a structured mapping request. */
@@ -119,15 +129,35 @@ final class MistralClient
     private function decode(array $response): array
     {
         $status = (int) ($response['status'] ?? 0);
+        $providerDetails = $this->providerErrorDetails($response, $status);
         $retryAfter = $response['headers']['retry-after'] ?? null;
-        if ($status === 429) throw new ApiError('MISTRAL_RATE_LIMIT', 'Достигнут лимит запросов Mistral. Обработка будет повторена.', 429, ['retryAfter' => is_numeric($retryAfter) ? min(300, (int) $retryAfter) : 0]);
-        if ($status >= 500 || $status === 0) throw new ApiError('MISTRAL_TEMPORARY', 'Mistral временно недоступен.', 502);
-        if ($status === 401 || $status === 403) throw new ApiError('MISTRAL_AUTH', 'Mistral не принял ключ или доступ к модели.', 503);
-        if ($status === 402) throw new ApiError('MISTRAL_BILLING', 'Mistral сообщает о недоступном балансе или оплате.', 503);
-        if ($status < 200 || $status >= 300) throw new ApiError('MISTRAL_REQUEST', 'Mistral отклонил формат документа или параметры запроса.', 502, ['providerStatus' => $status]);
+        if ($status === 429) throw new ApiError('MISTRAL_RATE_LIMIT', 'Достигнут лимит запросов Mistral. Обработка будет повторена.', 429, [...$providerDetails, 'retryAfter' => is_numeric($retryAfter) ? min(300, (int) $retryAfter) : 0]);
+        if ($status >= 500 || $status === 0) throw new ApiError('MISTRAL_TEMPORARY', 'Mistral временно недоступен.', 502, $providerDetails);
+        if ($status === 401 || $status === 403) throw new ApiError('MISTRAL_AUTH', 'Mistral не принял ключ или доступ к модели.', 503, $providerDetails);
+        if ($status === 402) throw new ApiError('MISTRAL_BILLING', 'Mistral сообщает о недоступном балансе или оплате.', 503, $providerDetails);
+        if ($status === 400 && (($providerDetails['providerCode'] ?? null) === '3059' || ($providerDetails['providerType'] ?? null) === 'invalid_request_prompt_too_long')) {
+            throw new ApiError('MISTRAL_CONTEXT_LIMIT', 'Запрос превышает контекстное окно модели Mistral.', 502, $providerDetails);
+        }
+        if ($status < 200 || $status >= 300) throw new ApiError('MISTRAL_REQUEST', 'Mistral отклонил запрос.', 502, $providerDetails);
         try { $decoded = json_decode($response['body'], true, 256, JSON_THROW_ON_ERROR); }
         catch (\JsonException) { throw new ApiError('MISTRAL_RESPONSE', 'Mistral вернул нечитаемый структурированный ответ.', 502); }
         if (!is_array($decoded)) throw new ApiError('MISTRAL_RESPONSE', 'Неверный формат ответа Mistral.', 502);
         return $decoded;
+    }
+
+    /** Preserve only non-sensitive provider identifiers; never retain its raw error body. */
+    private function providerErrorDetails(array $response, int $status): array
+    {
+        $details = ['providerStatus' => $status];
+        try { $body = json_decode((string) ($response['body'] ?? ''), true, 32, JSON_THROW_ON_ERROR); }
+        catch (\JsonException) { return $details; }
+        if (!is_array($body)) return $details;
+        $error = is_array($body['error'] ?? null) ? $body['error'] : $body;
+        foreach (['type' => 'providerType', 'code' => 'providerCode'] as $source => $target) {
+            $value = $error[$source] ?? null;
+            if ((!is_string($value) && !is_int($value)) || !preg_match('/^[A-Za-z0-9_.-]{1,80}$/D', (string) $value)) continue;
+            $details[$target] = (string) $value;
+        }
+        return $details;
     }
 }

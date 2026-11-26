@@ -17,8 +17,13 @@ final class Queue
         if($kind==='generate')throw new ApiError('EXPORT_DISABLED','Формирование PDF и XML отключено в профиле подготовки 54 граф.',409);
         return $this->store->mutate($sessionId, null, function (array $state) use ($kind, $documentId, $retry, $chunkStart): array {
             $fingerprint = $this->fingerprint($state, $kind, $documentId, $chunkStart);
-            foreach ($state['jobs'] as $job) {
-                if ($job['kind'] === $kind && $job['fingerprint'] === $fingerprint && (!in_array($job['status'], ['failed','cancelled'], true) || !$retry)) return $state;
+            foreach ($state['jobs'] as $id => $job) {
+                if ($job['kind'] !== $kind || $job['fingerprint'] !== $fingerprint) continue;
+                if (!in_array($job['status'], ['failed','cancelled'], true) || !$retry) return $state;
+                if ($job['status'] === 'failed') {
+                    $state['jobs'][$id]['status'] = 'cancelled';
+                    $state['jobs'][$id]['error'] = null;
+                }
             }
             $id = bin2hex(random_bytes(16));
             $state['jobs'][$id] = [
@@ -163,8 +168,12 @@ final class Queue
         } catch (\Throwable $error) {
             if ($error instanceof ApiError && in_array($error->errorCode, ['SESSION_EXPIRED', 'SESSION_REQUIRED'], true)) return;
             $safe = $error instanceof ApiError ? ['code' => $error->errorCode, 'message' => $error->getMessage()] : ['code' => 'JOB_FAILED','message' => 'Не удалось завершить этап обработки.'];
-            if ($error instanceof ApiError && in_array($error->errorCode, ['MAPPING_CONTEXT_LIMIT','MAPPING_WINDOW_LIMIT'], true)) {
-                $safe['details'] = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requiredWindows','limitWindows']));
+            if ($error instanceof ApiError) {
+                $safeDetails = array_intersect_key($error->details, array_flip([
+                    'measuredBytes','limitBytes','requiredWindows','limitWindows','providerStatus','providerType',
+                    'providerCode','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount',
+                ]));
+                if ($safeDetails !== []) $safe['details'] = $safeDetails;
             }
             try {
                 $this->store->mutate($sessionId, null, function (array $current) use ($claimed, $safe, $error): array {
@@ -178,6 +187,12 @@ final class Queue
                     $job['nextAttemptAt'] = $this->store->now() + $delay;
                     $job['leaseOwner'] = null; $job['leaseUntil'] = null; $job['error'] = $safe;
                     $current['jobs'][$job['id']] = $job;
+                    if ($job['kind'] === 'mapping' && isset($safe['details']['requestBytes'])) {
+                        $progress = $current['mappingWindowProgress'] ?? [];
+                        $progress['attemptedCalls'] = (int) ($progress['attemptedCalls'] ?? 0) + 1;
+                        $progress['lastFailure'] = array_intersect_key($safe['details'], array_flip(['providerStatus','providerType','providerCode','requestBytes','windowIndex','mappingModel']));
+                        $current['mappingWindowProgress'] = $progress;
+                    }
                     if ($job['kind'] === 'ocr' && isset($current['documents'][$job['documentId']])) {
                         $current['documents'][$job['documentId']]['status'] = $retry ? 'recognizing' : 'error';
                         $current['documents'][$job['documentId']]['error'] = $safe;

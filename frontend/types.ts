@@ -5,6 +5,7 @@ export type FieldState = { status: string; candidateId: string | null; evidenceI
 export type Candidate = { id: string; address: string; fieldId: string; entityId: string | null; value: Value; unit: string | null; valid: boolean; issues: string[]; evidenceIds: string[];rank?:number|null };
 export type Evidence = { documentId: string; documentName: string; page?: number; sheet?: string; cell?: string; quote: string; kind?: string; url?: string };
 export type CompactGraphValue={graphId:string;entityId:string|null;address:string;kind:string;value:string|null;status:string;evidenceIds:string[];error:string|null;inputs:{fieldId:string;entityId:string|null;address:string;value:Value;required:boolean}[];choices:{id:string;value:string;label?:string;evidenceIds:string[]}[]};
+export type ProcessingError={code:string;message:string;details?:{measuredBytes?:number;limitBytes?:number;requiredWindows?:number;limitWindows?:number;providerStatus?:number;providerType?:string;providerCode?:string;requestBytes?:number;effectiveContextBytes?:number;windowIndex?:number;mappingModel?:string;fallbackCount?:number}};
 export type StatutorySnapshot={version:string;hash:string;status:string;date:string;mrp:string;feeMultiplier:string;fee:string|null;vatRate:string;effectiveFrom:string;effectiveTo:string;verifiedOn:string;sources:Record<string,string>;coverage:string;goods:Record<string,{status:string;vatRate:string|null;message:string|null;sourceUrl:string}>};
 export type Session = {
   createdAt: number; expiresAt: number; dataRevision: number; phase: string; csrfToken: string;
@@ -16,10 +17,10 @@ export type Session = {
   exchangeRates?:{date:string;url:string;status:string;error:{code:string;message:string}|null;missingCurrencies:string[];protectedManual:string[];retrievedAt:number|null};
   draft: { declaration: Record<string, Value>; keden: Record<string, Value>; parties: Entity[]; goods: Entity[]; transports: Entity[]; documents: Entity[]; costs: Entity[]; rates: Entity[]; payments: Entity[]; sourceLines: Record<string, { id: string; quote?: string; origin: string; evidenceId?: string }>; packages: Entity[]; fieldStates: Record<string, FieldState>;statutoryRules?:StatutorySnapshot;invalidInputs?:Record<string,{raw:string;message:string}> };
   documents: { id: string; name: string; mime: string; size: number; pages: number; status: string; groupId?:string|null;documentKind?:string|null;classifierVersion?:string|null;error?: { code: string; message: string } | null }[];
-  jobs: { id: string; kind: string; documentId?: string; status: string; error?: { code: string; message: string } | null }[];
+  jobs: { id: string; kind: string; documentId?: string; status: string; error?: ProcessingError | null }[];
   candidates: Record<string, Candidate>; evidence: Record<string, Evidence>; mappingIssues?: { message: string }[];
-  error: { code: string; message: string; details?: { measuredBytes?: number; limitBytes?: number; requiredWindows?: number; limitWindows?: number } } | null;
-  mappingWindowProgress?: { completed: number; lastWindow?: { index?: number; count?: number } | null; contextRequestsServed?: number; calls?: number; repairs?: number; inputBytes?: number };
+  error: ProcessingError | null;
+  mappingWindowProgress?: { completed: number; lastWindow?: { index?: number; count?: number } | null; contextRequestsServed?: number; calls?: number; attemptedCalls?: number; repairs?: number; inputBytes?: number; contextFallbacks?:number; effectiveContextBytes?:number; lastFailure?:ProcessingError['details'] };
   ready: boolean; calculation: unknown;
   validation: { valid: boolean; count: number; errors: { address: string; code: string; message: string;graphId?:string }[] };
   limits: { session_ttl: number; max_files: number; max_file_bytes: number; max_session_bytes: number; max_pages: number };

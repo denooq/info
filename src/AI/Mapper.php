@@ -139,7 +139,19 @@ final class Mapper
                 'measuredBytes' => $requestBytes, 'limitBytes' => $maxContextBytes,
             ]);
             $totalInputBytes += $requestBytes;
-            $response = $this->client->structured($prompt, $input, $schema);
+            try {
+                $response = $this->client->structured($prompt, $input, $schema);
+            } catch (ApiError $error) {
+                $details = [
+                    ...$error->details,
+                    'requestBytes' => $requestBytes,
+                    'windowIndex' => (int) ($window['index'] ?? 0),
+                ];
+                if ($error->errorCode === 'MISTRAL_CONTEXT_LIMIT') {
+                    throw new ApiError('MAPPING_PROVIDER_CONTEXT_LIMIT', 'Mistral отклонил окно сопоставления из-за размера контекста.', 413, $details);
+                }
+                throw new ApiError($error->errorCode, $error->getMessage(), $error->status, $details);
+            }
             $calls++;
             foreach ($response['usage'] ?? [] as $key => $value) if (is_numeric($value)) $usage[$key] = ($usage[$key] ?? 0) + $value;
             $choice = $response['choices'][0] ?? null;

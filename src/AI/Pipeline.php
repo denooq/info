@@ -11,6 +11,8 @@ use Customs\Storage\SessionStore;
 final class Pipeline
 {
     public const MAPPING_PLAN_VERSION='exact-serialized-graph-windows-v4';
+    private const MAPPING_CONTEXT_MIN_BYTES = 24000;
+    private const MAPPING_CONTEXT_FALLBACK_LIMIT = 3;
     private Queue $queue;
     private Ocr $ocr;
 
@@ -77,6 +79,9 @@ final class Pipeline
             return;
         }
         $fingerprint = $this->queue->fingerprint($state, 'mapping', null);
+        $sameFingerprint = ($state['graphMappingFingerprint'] ?? null) === $fingerprint;
+        $contextBudget = $sameFingerprint && !$retry ? (int) ($state['mappingContextBytes'] ?? $this->config->get('mapping_context_bytes')) : $this->config->get('mapping_context_bytes');
+        $contextFallbacks = $sameFingerprint && !$retry ? (int) ($state['mappingContextFallbacks'] ?? 0) : 0;
         if (($state['graphMappingFingerprint'] ?? null) !== $fingerprint || $retry) {
             try { $manifest = $this->sources($state, $this->store->directory($sessionId)); }
             catch (ApiError $error) {
@@ -90,7 +95,7 @@ final class Pipeline
                 return;
             }
             [$knownGoods, $knownDocumentRecords] = $this->knownMappingContext($state);
-            try { $plan = $this->plan($manifest, $knownGoods, $knownDocumentRecords); }
+            try { $plan = $this->plan($manifest, $knownGoods, $knownDocumentRecords, ['maxContextBytes' => $contextBudget]); }
             catch (ApiError $error) {
                 if (!str_starts_with($error->errorCode, 'MAPPING_')) throw $error;
                 $safe = $this->safeMappingError($error);
@@ -103,13 +108,15 @@ final class Pipeline
                 return;
             }
             $expected = $plan[0]['allSourceIds'] ?? [];
-            $state = $this->store->mutate($sessionId, null, function (array $current) use ($fingerprint, $expected): array {
+            $state = $this->store->mutate($sessionId, null, function (array $current) use ($fingerprint, $expected, $contextBudget, $contextFallbacks): array {
                 $current = (new GraphMappingResultStore())->resetForRun($current, $fingerprint, $expected);
+                $current['mappingContextBytes'] = $contextBudget;
+                $current['mappingContextFallbacks'] = $contextFallbacks;
                 $current['mappingProgress'][$fingerprint] = 0;
                 $current['mappingCompletedSourceIds'][$fingerprint] = [];
                 $current['mappingContextRequests'] = [];
                 $current['mappingContextRequestsServed'] = 0;
-                $current['mappingWindowProgress'] = ['completed' => 0, 'calls' => 0, 'repairs' => 0, 'inputBytes' => 0];
+                $current['mappingWindowProgress'] = ['completed' => 0, 'calls' => 0, 'attemptedCalls' => 0, 'repairs' => 0, 'inputBytes' => 0, 'contextFallbacks' => $contextFallbacks, 'effectiveContextBytes' => $contextBudget];
                 return $current;
             }, false);
         }
@@ -143,7 +150,9 @@ final class Pipeline
     private function plan(array $sources, array $knownGoods = [], array $knownDocumentRecords = [], array $options = []): array
     {
         if (($sources['version'] ?? null) !== SourceManifest::VERSION || ($sources['sources'] ?? []) === []) return [];
-        return (new Mapper($this->client))->plan($sources, $this->config->get('mapping_context_bytes'), $this->config->get('mapping_max_windows'), $knownGoods, [
+        $contextBytes = (int) ($options['maxContextBytes'] ?? $this->config->get('mapping_context_bytes'));
+        unset($options['maxContextBytes']);
+        return (new Mapper($this->client))->plan($sources, $contextBytes, $this->config->get('mapping_max_windows'), $knownGoods, [
             'knownDocumentRecords' => $knownDocumentRecords,
             ...$options,
         ]);
@@ -153,6 +162,7 @@ final class Pipeline
     {
         $manifest = $this->sources($state, $directory);
         [$knownGoods, $knownDocumentRecords] = $this->knownMappingContext($state);
+        $contextBudget = (int) ($state['mappingContextBytes'] ?? $this->config->get('mapping_context_bytes'));
         $cursor = (int)($state['mappingProgress'][$job['fingerprint']] ?? 0);
         $contextRequests = $state['mappingContextRequests'] ?? [];
         $contextLimitReached = (int)($state['mappingContextRequestsServed'] ?? 0) >= $this->config->get('mapping_max_context_requests');
@@ -165,6 +175,7 @@ final class Pipeline
             $contextPlan = $this->plan($manifest, $knownGoods, $knownDocumentRecords, [
                 'sourceIds' => array_values(array_unique($contextIds)),
                 'contextRequests' => $contextRequests,
+                'maxContextBytes' => $contextBudget,
             ]);
             $part = $contextPlan[0] ?? null;
             if ($part === null) throw new ApiError('MAPPING_CONTEXT_INVALID', 'Дополнительный контекст не содержит доступных источников.', 422);
@@ -174,8 +185,15 @@ final class Pipeline
                 if ($ids !== []) $servedContextRequests[] = [...$request, 'sourceIds' => $ids];
             }
         } else {
-            $plan = $this->plan($manifest, $knownGoods, $knownDocumentRecords);
+            $plan = $this->plan($manifest, $knownGoods, $knownDocumentRecords, ['maxContextBytes' => $contextBudget]);
             $completed = array_fill_keys($state['mappingCompletedSourceIds'][$job['fingerprint']] ?? [], true);
+            if ((int) ($state['mappingContextFallbacks'] ?? 0) > 0 && $completed !== [] && $plan !== []) {
+                $remainingIds = array_values(array_diff($plan[0]['allSourceIds'] ?? [], array_keys($completed)));
+                $plan = $remainingIds === [] ? [] : $this->plan($manifest, $knownGoods, $knownDocumentRecords, [
+                    'sourceIds' => $remainingIds,
+                    'maxContextBytes' => $contextBudget,
+                ]);
+            }
             $part = null;
             foreach ($plan as $plannedWindow) {
                 if (array_diff($plannedWindow['sourceIds'], array_keys($completed)) !== []) { $part = $plannedWindow; break; }
@@ -192,11 +210,34 @@ final class Pipeline
         $cache = $directory . '/ocr/mapping-' . substr($job['fingerprint'], 0, 16) . '-' . $cursor . '-' . substr($cacheKey, 0, 16) . '.json';
         if (is_file($cache)) $response = json_decode(file_get_contents($cache), true, 128, JSON_THROW_ON_ERROR);
         else {
-            $response = (new Mapper($this->client))->request($manifest, $knownGoods, [
-                'window' => $part, 'maxContextBytes' => $this->config->get('mapping_context_bytes'),
-                'maxRepairs' => $this->config->get('mapping_max_repairs'), 'contextRequests' => $requestContextRequests,
-                'knownDocumentRecords' => $knownDocumentRecords,
-            ]);
+            try {
+                $response = (new Mapper($this->client))->request($manifest, $knownGoods, [
+                    'window' => $part, 'maxContextBytes' => $contextBudget,
+                    'maxRepairs' => $this->config->get('mapping_max_repairs'), 'contextRequests' => $requestContextRequests,
+                    'knownDocumentRecords' => $knownDocumentRecords,
+                ]);
+            } catch (ApiError $error) {
+                if ($error->errorCode !== 'MAPPING_PROVIDER_CONTEXT_LIMIT') throw $error;
+                $fallbacks = (int) ($state['mappingContextFallbacks'] ?? 0);
+                $nextBudget = max(self::MAPPING_CONTEXT_MIN_BYTES, intdiv($contextBudget, 2));
+                if ($fallbacks >= self::MAPPING_CONTEXT_FALLBACK_LIMIT || $nextBudget >= $contextBudget) {
+                    throw new ApiError('MAPPING_CONTEXT_LIMIT', 'Не удалось уменьшить окно сопоставления до размера, который принимает модель Mistral.', 413, [
+                        ...$error->details,
+                        'effectiveContextBytes' => $contextBudget,
+                        'fallbackCount' => $fallbacks,
+                    ]);
+                }
+                return [
+                    'contextFallback' => [
+                        'fromBytes' => $contextBudget,
+                        'toBytes' => $nextBudget,
+                        'count' => $fallbacks + 1,
+                        'request' => $error->details,
+                    ],
+                    'cursor' => $cursor,
+                    'more' => true,
+                ];
+            }
             $json = json_encode($response, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $used=0;
             foreach(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->config->get('runtime_dir'),\FilesystemIterator::SKIP_DOTS)) as $file)if($file->isFile()&&!$file->isLink())$used+=$file->getSize();
@@ -218,6 +259,26 @@ final class Pipeline
 
     private function applyPart(array $state, array $payload, array $job): array
     {
+        if (isset($payload['contextFallback'])) {
+            $fallback = $payload['contextFallback'];
+            $request = $fallback['request'] ?? [];
+            $state['mappingContextBytes'] = (int) $fallback['toBytes'];
+            $state['mappingContextFallbacks'] = (int) $fallback['count'];
+            $state['mappingWindowProgress'] = [
+                ...($state['mappingWindowProgress'] ?? []),
+                'contextFallbacks' => (int) $fallback['count'],
+                'effectiveContextBytes' => (int) $fallback['toBytes'],
+                'attemptedCalls' => (int) (($state['mappingWindowProgress']['attemptedCalls'] ?? 0) + 1),
+                'lastFailure' => array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','requestBytes','windowIndex','mappingModel'])),
+            ];
+            $state['graphMappingFailures'][] = [
+                'code' => 'MAPPING_PROVIDER_CONTEXT_LIMIT',
+                ...array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','requestBytes','windowIndex'])),
+            ];
+            $state['phase'] = 'recognizing';
+            $state['graphMappingRunComplete'] = false;
+            return $state;
+        }
         if (($payload['window'] ?? null) === null) {
             $state['mappingProgress'][$job['fingerprint']] = $payload['cursor'];
             $state['graphMappingRunComplete'] = true;
@@ -270,7 +331,7 @@ final class Pipeline
         if (($state['mappingContextRequestsServed'] ?? 0) >= $this->config->get('mapping_max_context_requests') && ($state['graphMapping']['contextRequests'] ?? []) !== []) {
             $state['graphMapping']['warnings'][] = 'Запрос дополнительного контекста не выполнен: достигнут предел запросов.';
         }
-        $state['mappingWindowProgress'] = ['completed' => $payload['cursor'], 'lastWindow' => $payload['window'], 'contextRequestsServed' => $state['mappingContextRequestsServed'] ?? 0, 'calls' => $state['graphMappingCalls'], 'repairs' => $state['graphMappingRepairs'], 'inputBytes' => $state['graphMappingInputBytes']];
+        $state['mappingWindowProgress'] = ['completed' => $payload['cursor'], 'lastWindow' => $payload['window'], 'contextRequestsServed' => $state['mappingContextRequestsServed'] ?? 0, 'calls' => $state['graphMappingCalls'], 'attemptedCalls' => (int) (($state['mappingWindowProgress']['attemptedCalls'] ?? 0) + (int) ($payload['response']['calls'] ?? 0)), 'repairs' => $state['graphMappingRepairs'], 'inputBytes' => $state['graphMappingInputBytes'], 'contextFallbacks' => (int) ($state['mappingContextFallbacks'] ?? 0), 'effectiveContextBytes' => (int) ($state['mappingContextBytes'] ?? $this->config->get('mapping_context_bytes'))];
         if (($state['mappingContextRequests'] ?? []) !== [] && !$payload['more']) $state['graphMapping']['warnings'][] = 'Запрос дополнительного контекста не обработан: достигнут лимит запросов.';
         $state['graphMappingResults'] = (new GraphMappingResultStore())->project($state);
         return $state;
@@ -318,7 +379,7 @@ final class Pipeline
 
     private function safeMappingError(ApiError $error): array
     {
-        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requiredWindows','limitWindows']));
+        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requiredWindows','limitWindows','providerStatus','providerType','providerCode','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount']));
         return ['code' => $error->errorCode, 'message' => $error->getMessage(), 'details' => $safeDetails];
     }
 }
