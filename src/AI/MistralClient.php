@@ -123,13 +123,13 @@ final class MistralClient
             if ($success === false) throw new ApiError('NETWORK_ERROR', 'Нет ответа Mistral. Состояние этапа сохранено для ограниченного повтора.', 502, ['outcomeUnknown' => true]);
             $response = ['status' => $status, 'headers' => $responseHeaders, 'body' => $body];
         }
-        return $this->decode($response);
+        return $this->decode($response, $payload);
     }
 
-    private function decode(array $response): array
+    private function decode(array $response, ?array $requestPayload = null): array
     {
         $status = (int) ($response['status'] ?? 0);
-        $providerDetails = $this->providerErrorDetails($response, $status);
+        $providerDetails = $this->providerErrorDetails($response, $status, $requestPayload);
         $retryAfter = $response['headers']['retry-after'] ?? null;
         if ($status === 429) throw new ApiError('MISTRAL_RATE_LIMIT', 'Достигнут лимит запросов Mistral. Обработка будет повторена.', 429, [...$providerDetails, 'retryAfter' => is_numeric($retryAfter) ? min(300, (int) $retryAfter) : 0]);
         if ($status >= 500 || $status === 0) throw new ApiError('MISTRAL_TEMPORARY', 'Mistral временно недоступен.', 502, $providerDetails);
@@ -145,8 +145,8 @@ final class MistralClient
         return $decoded;
     }
 
-    /** Preserve only non-sensitive provider identifiers; never retain its raw error body. */
-    private function providerErrorDetails(array $response, int $status): array
+    /** Keep bounded diagnostics only; never retain the provider body or request. */
+    private function providerErrorDetails(array $response, int $status, ?array $requestPayload = null): array
     {
         $details = ['providerStatus' => $status];
         try { $body = json_decode((string) ($response['body'] ?? ''), true, 32, JSON_THROW_ON_ERROR); }
@@ -158,6 +158,55 @@ final class MistralClient
             if ((!is_string($value) && !is_int($value)) || !preg_match('/^[A-Za-z0-9_.-]{1,80}$/D', (string) $value)) continue;
             $details[$target] = (string) $value;
         }
+        $param = $error['param'] ?? null;
+        if (is_string($param) && preg_match('/^[A-Za-z0-9_.\[\]-]{1,120}$/D', $param)) {
+            $details['providerParam'] = $param;
+        }
+        $message = $this->safeProviderMessage($error['message'] ?? null, $requestPayload);
+        if ($message !== null) $details['providerMessage'] = $message;
         return $details;
+    }
+
+    private function safeProviderMessage(mixed $message, ?array $requestPayload): ?string
+    {
+        if (!is_string($message) || $message === '' || strlen($message) > 4096) return null;
+        $message = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $message);
+        if (!is_string($message)) return null;
+        $message = preg_replace('/\s+/u', ' ', trim($message));
+        if (!is_string($message) || $message === '') return null;
+
+        $characters = preg_split('//u', $message, -1, PREG_SPLIT_NO_EMPTY);
+        if (!is_array($characters)) return null;
+        if (count($characters) > 320) $message = implode('', array_slice($characters, 0, 320));
+
+        // If the provider echoes a credential or opaque token, omit the whole message.
+        if (preg_match('/\bmstrl_[A-Za-z0-9_-]{12,}\b/i', $message)
+            || preg_match('/\bBearer\s+\S+/i', $message)
+            || preg_match('/\b(?:api[_-]?key|access[_-]?token|authorization)\s*[:=]\s*[^\s,;]+/i', $message)
+            || preg_match('/\b[A-Za-z0-9_-]{40,}\b/', $message)) {
+            return null;
+        }
+
+        $userContent = $requestPayload['messages'][1]['content'] ?? null;
+        if (is_string($userContent) && $this->containsSourceExcerpt($message, $userContent)) return null;
+        return $message;
+    }
+
+    private function containsSourceExcerpt(string $message, string $userContent): bool
+    {
+        $normalise = static function (string $value): string {
+            $value = preg_replace('/\s+/u', ' ', trim($value));
+            if (!is_string($value)) return '';
+            return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+        };
+        $source = $normalise($userContent);
+        $message = $normalise($message);
+        $characters = preg_split('//u', $message, -1, PREG_SPLIT_NO_EMPTY);
+        if ($source === '' || !is_array($characters) || count($characters) < 24) return false;
+        for ($offset = 0, $length = count($characters) - 24; $offset <= $length; $offset++) {
+            $excerpt = implode('', array_slice($characters, $offset, 24));
+            if (str_contains($source, $excerpt)) return true;
+        }
+        return false;
     }
 }

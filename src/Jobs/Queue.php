@@ -171,7 +171,7 @@ final class Queue
             if ($error instanceof ApiError) {
                 $safeDetails = array_intersect_key($error->details, array_flip([
                     'measuredBytes','limitBytes','requiredWindows','limitWindows','providerStatus','providerType',
-                    'providerCode','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount',
+                    'providerCode','providerParam','providerMessage','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount',
                 ]));
                 if ($safeDetails !== []) $safe['details'] = $safeDetails;
             }
@@ -190,7 +190,7 @@ final class Queue
                     if ($job['kind'] === 'mapping' && isset($safe['details']['requestBytes'])) {
                         $progress = $current['mappingWindowProgress'] ?? [];
                         $progress['attemptedCalls'] = (int) ($progress['attemptedCalls'] ?? 0) + 1;
-                        $progress['lastFailure'] = array_intersect_key($safe['details'], array_flip(['providerStatus','providerType','providerCode','requestBytes','windowIndex','mappingModel']));
+                        $progress['lastFailure'] = array_intersect_key($safe['details'], array_flip(['providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','windowIndex','mappingModel']));
                         $current['mappingWindowProgress'] = $progress;
                     }
                     if ($job['kind'] === 'ocr' && isset($current['documents'][$job['documentId']])) {

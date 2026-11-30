@@ -269,11 +269,11 @@ final class Pipeline
                 'contextFallbacks' => (int) $fallback['count'],
                 'effectiveContextBytes' => (int) $fallback['toBytes'],
                 'attemptedCalls' => (int) (($state['mappingWindowProgress']['attemptedCalls'] ?? 0) + 1),
-                'lastFailure' => array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','requestBytes','windowIndex','mappingModel'])),
+                'lastFailure' => array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','windowIndex','mappingModel'])),
             ];
             $state['graphMappingFailures'][] = [
                 'code' => 'MAPPING_PROVIDER_CONTEXT_LIMIT',
-                ...array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','requestBytes','windowIndex'])),
+                ...array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','windowIndex'])),
             ];
             $state['phase'] = 'recognizing';
             $state['graphMappingRunComplete'] = false;
@@ -379,7 +379,7 @@ final class Pipeline
 
     private function safeMappingError(ApiError $error): array
     {
-        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requiredWindows','limitWindows','providerStatus','providerType','providerCode','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount']));
+        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requiredWindows','limitWindows','providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount']));
         return ['code' => $error->errorCode, 'message' => $error->getMessage(), 'details' => $safeDetails];
     }
 }
