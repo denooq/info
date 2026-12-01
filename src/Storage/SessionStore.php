@@ -172,6 +172,8 @@ final class SessionStore
                 }
                 $expectedTypes = array_values(array_filter((array)($diagnostics['schemaExpectedType'] ?? []), static fn($type): bool => is_string($type) && in_array($type, ['array','object','string','integer','number','boolean','null'], true)));
                 if ($expectedTypes !== []) $safeDiagnostics['schemaExpectedType'] = array_values(array_unique($expectedTypes));
+                $allowedValues = array_slice(array_values(array_filter((array)($diagnostics['schemaAllowedValues'] ?? []), fn($value): bool => $this->safeMappingIdentifier($value) !== null)), 0, 80);
+                if ($allowedValues !== []) $safeDiagnostics['schemaAllowedValues'] = array_values(array_unique($allowedValues));
                 $missing = array_slice(array_values(array_filter((array)($diagnostics['schemaMissingProperties'] ?? []), fn($name): bool => $this->safeMappingIdentifier($name) !== null)), 0, 40);
                 if ($missing !== []) $safeDiagnostics['schemaMissingProperties'] = $missing;
                 $additional = array_slice(array_values(array_filter((array)($diagnostics['schemaAdditionalProperties'] ?? []), fn($name): bool => $this->safeMappingIdentifier($name) !== null)), 0, 20);

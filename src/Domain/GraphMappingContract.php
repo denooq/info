@@ -178,6 +178,11 @@ final class GraphMappingContract
             $expectedTypes = array_values(array_filter((array)($args['expected'] ?? []), static fn($type): bool => is_string($type) && in_array($type, $jsonTypes, true)));
             if ($expectedTypes !== []) $details['schemaExpectedType'] = $expectedTypes;
             if (is_string($args['type'] ?? null) && in_array($args['type'], $jsonTypes, true)) $details['schemaActualType'] = $args['type'];
+            $schemaData = $error?->schema()->info()->data();
+            $schemaData = is_object($schemaData) ? get_object_vars($schemaData) : (is_array($schemaData) ? $schemaData : []);
+            $allowedValues = $schemaData['enum'] ?? (array_key_exists('const', $schemaData) ? [$schemaData['const']] : []);
+            $allowedValues = array_values(array_unique(array_filter((array)$allowedValues, static fn($value): bool => is_string($value) && preg_match('/^[A-Za-z0-9_.-]{1,100}$/D', $value))));
+            if ($allowedValues !== []) $details['schemaAllowedValues'] = array_slice($allowedValues, 0, 80);
             throw new ApiError('GRAPH_MAPPING_SCHEMA', 'AI вернул данные вне контракта сопоставления граф.', 502, $details);
         }
 

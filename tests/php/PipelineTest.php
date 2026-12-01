@@ -81,7 +81,7 @@ test('the OCR pipeline sends all graph targets once and persists the structured 
     same('reviewing', $state['phase']);
     same('ETHYL ACETATE', $state['graphMapping']['items'][0]['description']);
     same(1, $ocrCalls); same(1, $mappingCalls);
-    same('customs-graph-mapping-v2.8.0', $state['graphMappingPromptVersion']);
+    same('customs-graph-mapping-v2.9.0', $state['graphMappingPromptVersion']);
     same(true,$state['graphMappingRunComplete']);
     same(57,count(array_unique(array_column($state['graphMappingResults']['targets'],'graphId'))));
 });
@@ -104,7 +104,7 @@ test('a local graph contract rejection is visible in the public session without 
     same('GRAPH_MAPPING_SCHEMA', $state['graphMappingFailures'][0]['code']);
     same('local_contract', $state['graphMappingFailures'][0]['diagnostics']['schemaStage']);
     same(['opaqueField'], $state['graphMappingFailures'][0]['diagnostics']['schemaAdditionalProperties']);
-    same('customs-graph-mapping-v2.8.0', $state['graphMappingPromptVersion']);
+    same('customs-graph-mapping-v2.9.0', $state['graphMappingPromptVersion']);
 
     $hadSessionCookie = array_key_exists('customs_session', $_COOKIE);
     $previousSessionCookie = $_COOKIE['customs_session'] ?? null;

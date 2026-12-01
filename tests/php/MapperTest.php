@@ -188,6 +188,38 @@ test('Mapper losslessly normalizes service fields before full evidence and graph
     same(null, $result['mapping']['results'][0]['values'][0]['currency']);
 });
 
+test('Mapper repairs known protocol shape drift while keeping fact evidence strict', function (): void {
+    $manifest = (new SourceManifest())->build([[
+        'documentId' => str_repeat('e', 32), 'name' => 'invoice.pdf', 'contentHash' => 'hash-known-shape-drift',
+        'documentKind' => '04021', 'allowsNewGoods' => true,
+        'pages' => [['page' => 1, 'blocks' => [['id' => 'p1-b0', 'text' => 'ETHYL ACETATE gross mass 7 kg']]]], 'sheets' => [],
+    ]], 'session-known-shape-drift');
+    $sourceId = $manifest['sources'][0]['pages'][0]['blocks'][0]['sourceId'];
+    $mapping = emptyGraphMapping();
+    $mapping['schemaVersion'] = 'wrong-protocol-version';
+    $mapping['results'][] = [
+        'graphId' => 35, 'itemKey' => 'goods-1', 'status' => 'found',
+        'values' => [[
+            'fieldId' => 'model-invented-field-label', 'valueType' => 'text', 'rawValue' => '7 kg',
+            'normalizedValue' => '7', 'unit' => 'kg', 'currency' => null,
+            'evidence' => ['sourceId' => $sourceId, 'quote' => 'gross mass 7 kg'],
+        ]],
+        'positionValue' => null, 'searchedSourceIds' => [], 'reason' => null,
+        'items' => [['itemKey' => 'goods-1', 'description' => 'ETHYL ACETATE', 'evidence' => ['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE']]],
+    ];
+    $mapping['warnings'] = [['kind' => 'note', 'text' => 'non-contract warning object']];
+    $mapper = new Mapper(new MistralClient(new Config(['mistral_api_key' => 'test-placeholder']), fn() => graphMappingResponse($mapping)));
+    $result = $mapper->request($manifest, [], ['maxRepairs' => 0]);
+
+    same(null, $result['failureCode']);
+    same('graph-mapping-v2', $result['mapping']['schemaVersion']);
+    same('goods-1', $result['mapping']['items'][0]['itemKey']);
+    same('goods.grossMass', $result['mapping']['results'][0]['values'][0]['fieldId']);
+    same('decimal', $result['mapping']['results'][0]['values'][0]['valueType']);
+    same([], $result['mapping']['warnings']);
+    truth(!array_key_exists('items', $result['mapping']['results'][0]));
+});
+
 test('graph contract errors name safe unexpected properties and JSON types', function (): void {
     $contract = new GraphMappingContract();
     $mapping = emptyGraphMapping();
@@ -211,6 +243,15 @@ test('graph contract errors name safe unexpected properties and JSON types', fun
     } catch (Customs\Http\ApiError $error) {
         same('integer', $error->details['schemaActualType']);
         same(['string'], $error->details['schemaExpectedType']);
+    }
+
+    $mapping['results'][0]['graphId'] = 'not-a-graph';
+    try {
+        $contract->validateResponse($mapping);
+        throw new RuntimeException('Expected graph ID enum rejection.');
+    } catch (Customs\Http\ApiError $error) {
+        same('enum', $error->details['schemaKeyword']);
+        truth(in_array('15', $error->details['schemaAllowedValues'], true));
     }
 });
 

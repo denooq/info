@@ -9,7 +9,7 @@ use Customs\Http\ApiError;
 /** Whole-bundle semantic mapper with bounded source windows and repairs. */
 final class Mapper
 {
-    public const PROMPT_VERSION = 'customs-graph-mapping-v2.8.0';
+    public const PROMPT_VERSION = 'customs-graph-mapping-v2.9.0';
     private const REPAIR_CONTEXT_RESERVE_BYTES = 24_000;
     private GraphMappingContract $contract;
 
@@ -204,7 +204,7 @@ final class Mapper
             } catch (ApiError $error) {
                 if (!in_array($error->errorCode, ['GRAPH_MAPPING_SCHEMA', 'GRAPH_MAPPING_VALUE', 'EVIDENCE_INVALID', 'GRAPH_VALUE_CANONICAL', 'GRAPH_VALUE_CURRENCY', 'GRAPH_VALUE_SEMANTIC', 'UNIT_UNCONFIRMED'], true)) throw $error;
                 $failure = $error->errorCode;
-                $failureDetails = array_intersect_key($error->details, array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','schemaAdditionalProperties','schemaExpectedType','schemaActualType','dataPath','jsonErrorCode']));
+                $failureDetails = array_intersect_key($error->details, array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','schemaAdditionalProperties','schemaExpectedType','schemaActualType','schemaAllowedValues','dataPath','jsonErrorCode']));
                 if ($attempt < $maxRepairs) {
                     $repairRequest = ['reason' => $error->errorCode, 'diagnostic' => $failureDetails, 'instruction' => 'Верни корректный JSON-объект graph-mapping-v2 напрямую. Исправь только указанную структурную проблему. Перепроверь значения и цитаты по sourceId; не повторяй непроверенное предложение.', 'attempt' => $attempt + 1];
                     continue;
@@ -287,12 +287,32 @@ final class Mapper
     /** Normalize only bounded protocol metadata; evidence and declaration facts remain strict. */
     private function normalizeWireResponse(array $mapping, array $window): array
     {
+        // These fields are protocol metadata or optional collections owned by the backend.
+        // Normalize their shape before validating document facts against the strict contract.
+        $mapping['schemaVersion'] = GraphMappingContract::SCHEMA_VERSION;
+        foreach (['items','results','documentRecords','dtsFacts','referenceSelections','catalogRequests','contextRequests'] as $key) {
+            if (!is_array($mapping[$key] ?? null) || !array_is_list($mapping[$key])) $mapping[$key] = [];
+        }
+        if (!is_array($mapping['warnings'] ?? null) || !array_is_list($mapping['warnings'])) $mapping['warnings'] = [];
+        else $mapping['warnings'] = array_values(array_filter($mapping['warnings'], static fn($warning): bool => is_string($warning) && trim($warning) !== ''));
+
+        $mapping = $this->normalizeSingletonEvidence($mapping);
+        $this->promoteNestedGoods($mapping);
         $allowedSourceIds = array_fill_keys(array_values(array_filter($window['sourceIds'] ?? [], 'is_string')), true);
         $graphIds = array_fill_keys(array_map('strval', array_keys($this->contract->positions())), true);
         foreach ($mapping['results'] ?? [] as $index => $result) {
             if (!is_array($result)) continue;
             $graphId = $result['graphId'] ?? null;
             if (is_int($graphId) && isset($graphIds[(string)$graphId])) $mapping['results'][$index]['graphId'] = (string)$graphId;
+
+            $position = is_string($mapping['results'][$index]['graphId'] ?? null)
+                ? ($this->contract->positions()[$mapping['results'][$index]['graphId']] ?? null)
+                : null;
+            if (is_array($position)) {
+                $mapping['results'][$index]['values'] = $this->normalizeBindingValues($mapping['results'][$index]['values'] ?? [], $position['bindings']);
+                $positionValue = $mapping['results'][$index]['positionValue'] ?? null;
+                if (is_array($positionValue) && isset($position['positionValue']['type'])) $mapping['results'][$index]['positionValue']['valueType'] = $position['positionValue']['type'];
+            }
 
             // The backend owns window coverage; accept and discard only a redundant list of IDs
             // when every claimed ID is already present in this exact window.
@@ -304,8 +324,66 @@ final class Mapper
                 }
                 unset($mapping['results'][$index]['sourceIds']);
             }
+            if (!is_string($mapping['results'][$index]['reason'] ?? null)) $mapping['results'][$index]['reason'] = null;
+        }
+
+        $documentPosition = $this->contract->positions()['44'] ?? null;
+        if (is_array($documentPosition)) foreach ($mapping['documentRecords'] as $index => $record) {
+            if (is_array($record)) $mapping['documentRecords'][$index]['values'] = $this->normalizeBindingValues($record['values'] ?? [], $documentPosition['bindings']);
+        }
+        foreach ($mapping['dtsFacts'] as $index => $fact) {
+            if (!is_array($fact) || !is_array($fact['value'] ?? null) || !is_string($fact['matrixId'] ?? null)) continue;
+            $bindings = array_values(array_filter($this->contract->auxiliaryDtsFields(), static fn(array $field): bool => $field['matrixId'] === $fact['matrixId'] && $field['aiProposalAllowed']));
+            $normalized = $this->normalizeBindingValues([$fact['value']], $bindings);
+            if (isset($normalized[0])) $mapping['dtsFacts'][$index]['value'] = $normalized[0];
         }
         return $this->normalizeSingletonEvidence($mapping);
+    }
+
+    /** Move only canonical, evidence-bearing goods rows out of a commonly nested model shape. */
+    private function promoteNestedGoods(array &$mapping): void
+    {
+        foreach ($mapping['results'] as $index => $result) {
+            if (!is_array($result) || !array_key_exists('items', $result)) continue;
+            $nested = $result['items'];
+            if (is_array($nested) && !array_is_list($nested) && isset($nested['itemKey'])) $nested = [$nested];
+            if (is_array($nested) && array_is_list($nested)) foreach ($nested as $item) {
+                if (!is_array($item) || !is_string($item['itemKey'] ?? null) || trim($item['itemKey']) === ''
+                    || !is_string($item['description'] ?? null) || !is_array($item['evidence'] ?? null) || $item['evidence'] === []) continue;
+                $existing = null;
+                foreach ($mapping['items'] as $itemIndex => $known) if (is_array($known) && ($known['itemKey'] ?? null) === $item['itemKey']) { $existing = $itemIndex; break; }
+                if ($existing === null) $mapping['items'][] = array_intersect_key($item, array_flip(['itemKey','description','evidence']));
+                elseif (($mapping['items'][$existing]['description'] ?? null) === $item['description']) {
+                    $evidence = [...(array)($mapping['items'][$existing]['evidence'] ?? []), ...$item['evidence']];
+                    $unique = [];
+                    foreach ($evidence as $citation) if (is_array($citation) && is_string($citation['sourceId'] ?? null) && is_string($citation['quote'] ?? null)) {
+                        $unique[$citation['sourceId'] . "\0" . $citation['quote']] = $citation;
+                    }
+                    $mapping['items'][$existing]['evidence'] = array_values($unique);
+                }
+            }
+            unset($mapping['results'][$index]['items']);
+        }
+    }
+
+    /** Canonicalize field identifiers from the graph binding registry; never alter cited facts. */
+    private function normalizeBindingValues(mixed $values, array $bindings): array
+    {
+        if (is_array($values) && !array_is_list($values) && isset($values['fieldId'])) $values = [$values];
+        if (!is_array($values) || !array_is_list($values)) return [];
+        $eligible = array_values(array_filter($bindings, static fn(array $binding): bool => $binding['aiProposalAllowed'] ?? false));
+        foreach ($values as $index => $value) {
+            if (!is_array($value)) continue;
+            $fieldId = $value['fieldId'] ?? null;
+            $matches = array_values(array_filter($eligible, static fn(array $candidate): bool => $fieldId === $candidate['fieldId'] || $fieldId === $candidate['key'] || $fieldId === $candidate['label']));
+            $binding = count($matches) === 1 ? $matches[0] : null;
+            if ($binding === null && count($eligible) === 1) $binding = $eligible[0];
+            if ($binding !== null) {
+                $values[$index]['fieldId'] = $binding['fieldId'];
+                $values[$index]['valueType'] = $binding['type'];
+            }
+        }
+        return $values;
     }
 
     /** Convert a single, exact citation object to its canonical one-element list. */
@@ -358,6 +436,8 @@ final class Mapper
         }
         foreach ($valuesByField as $values) if (count($values) > 1) return 'conflict';
         if ($valuesByField !== [] || is_array($result['positionValue'] ?? null)) return 'found';
+        $searchedAll = array_diff($window['sourceIds'] ?? [], $result['searchedSourceIds'] ?? []) === [];
+        if (($window['wholeBundleInWindow'] ?? false) && ($window['completeBundle'] ?? false) && $searchedAll) return 'not_found';
         return 'incomplete';
     }
 
