@@ -7,6 +7,14 @@ use Customs\Http\ApiError;
 use Customs\Jobs\Queue;
 use Customs\Storage\SessionStore;
 
+test('cURL failures map to bounded transport categories', function (): void {
+    $method = new ReflectionMethod(MistralClient::class, 'safeTransportFailureCode');
+    same('timeout', $method->invoke(null, CURLE_OPERATION_TIMEDOUT));
+    same('dns', $method->invoke(null, CURLE_COULDNT_RESOLVE_HOST));
+    same('tls', $method->invoke(null, CURLE_SSL_CONNECT_ERROR));
+    same('network', $method->invoke(null, -1));
+});
+
 test('Mistral 3051 keeps a safe parameter and a bounded generic message', function (): void {
     $client = new MistralClient(new Config(['mistral_api_key' => 'test-placeholder', 'mapping_model' => 'mistral-small-2603']),
         static fn() => ['status' => 400, 'headers' => [], 'body' => json_encode(['error' => [
@@ -27,6 +35,31 @@ test('Mistral 3051 keeps a safe parameter and a bounded generic message', functi
         truth(!array_key_exists('rawBody', $error->details));
         truth(!array_key_exists('requestPayload', $error->details));
     }
+});
+
+test('Queue exposes bounded network diagnostics after terminal mapping failure', function (): void {
+    $config = new Config(['runtime_dir' => sys_get_temp_dir() . '/customs-network-diagnostic-' . bin2hex(random_bytes(6)), 'job_attempts' => 1]);
+    $store = new SessionStore($config); $created = $store->create(); $id = $created['state']['id'];
+    (new Queue($config, $store))->enqueue($id, 'mapping');
+    $handler = ['mapping' => [
+        'run' => static function (): never {
+            throw new ApiError('NETWORK_ERROR', 'No response.', 502, [
+                'transportCode' => 'timeout', 'transportErrno' => 28, 'transportElapsedMs' => 120001, 'transportConnectMs' => 10002,
+                'rawError' => 'private source and server details', 'requestPayload' => 'private OCR content',
+            ]);
+        },
+        'apply' => static fn(array $state): array => $state,
+    ]];
+    (new Queue($config, $store))->tick($handler);
+    $state = $store->read($id); $public = $store->publicView($state);
+    same('failed', array_values($state['jobs'])[0]['status']);
+    same('timeout', $public['error']['details']['transportCode']);
+    same(28, $public['error']['details']['transportErrno']);
+    same('timeout', $public['graphMappingFailures'][0]['transportCode']);
+    same(120001, $public['graphMappingFailures'][0]['transportElapsedMs']);
+    $serialized = json_encode($public, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    truth(!str_contains($serialized, 'private source and server details'));
+    truth(!str_contains($serialized, 'private OCR content'));
 });
 
 test('Mistral diagnostics omit reflected document text and secret-like values', function (): void {

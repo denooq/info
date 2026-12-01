@@ -149,13 +149,14 @@ final class SessionStore
             if ($code === null) continue;
             $entry['code'] = $code;
             if (is_int($failure['window'] ?? null) && $failure['window'] >= 0) $entry['window'] = $failure['window'];
-            foreach (['providerStatus','requestBytes','measuredBytes','limitBytes','effectiveContextBytes','fallbackCount','jsonErrorCode'] as $key) {
+            foreach (['providerStatus','requestBytes','measuredBytes','limitBytes','effectiveContextBytes','fallbackCount','jsonErrorCode','transportErrno','transportElapsedMs','transportConnectMs'] as $key) {
                 if (is_int($failure[$key] ?? null) && $failure[$key] >= 0) $entry[$key] = $failure[$key];
             }
-            foreach (['providerType','providerCode','providerParam','mappingModel','promptVersion'] as $key) {
+            foreach (['providerType','providerCode','providerParam','mappingModel','promptVersion','transportCode'] as $key) {
                 $value = $this->safeMappingIdentifier($failure[$key] ?? null, $key === 'providerParam' ? '/^[A-Za-z0-9_.\[\]-]{1,120}$/D' : null);
                 if ($value !== null) $entry[$key] = $value;
             }
+            if (isset($entry['transportCode']) && !in_array($entry['transportCode'], ['timeout','dns','connect','tls','send','receive','network'], true)) unset($entry['transportCode']);
             if (is_string($failure['providerMessage'] ?? null)) {
                 $message = trim(preg_replace('/[\x00-\x1F\x7F]/u', ' ', $failure['providerMessage']) ?? '');
                 if ($message !== '' && strlen($message) <= 320

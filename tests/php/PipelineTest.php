@@ -116,7 +116,9 @@ test('a local graph contract rejection is visible in the public session without 
     }
     same('completed_with_errors', $view['graphMappingOutcome']);
     same('completed_with_errors', $view['graphMappingResults']['outcome']);
+    same('customs-graph-mapping-v2.9.0', $view['graphMappingPromptVersion']);
     same('GRAPH_MAPPING_SCHEMA', $view['graphMappingFailures'][0]['code']);
+    same('customs-graph-mapping-v2.9.0', $view['graphMappingFailures'][0]['promptVersion']);
     same('local_contract', $view['graphMappingFailures'][0]['diagnostics']['schemaStage']);
     same(['opaqueField'], $view['graphMappingFailures'][0]['diagnostics']['schemaAdditionalProperties']);
     same($config->get('mapping_model'), $view['graphMappingFailures'][0]['mappingModel']);

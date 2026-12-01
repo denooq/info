@@ -118,9 +118,18 @@ final class MistralClient
             ]);
             $success = curl_exec($curl);
             $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $curlErrno = curl_errno($curl);
+            $totalTimeUs = curl_getinfo($curl, CURLINFO_TOTAL_TIME_T);
+            $connectTimeUs = curl_getinfo($curl, CURLINFO_CONNECT_TIME_T);
             curl_close($curl);
             if ($oversized) throw new ApiError('MISTRAL_RESPONSE_LIMIT', 'Ответ распознавания превышает безопасный объём.', 502);
-            if ($success === false) throw new ApiError('NETWORK_ERROR', 'Нет ответа Mistral. Состояние этапа сохранено для ограниченного повтора.', 502, ['outcomeUnknown' => true]);
+            if ($success === false) throw new ApiError('NETWORK_ERROR', 'Нет ответа Mistral. Состояние этапа сохранено для ограниченного повтора.', 502, [
+                'outcomeUnknown' => true,
+                'transportCode' => self::safeTransportFailureCode($curlErrno),
+                'transportErrno' => $curlErrno,
+                'transportElapsedMs' => is_numeric($totalTimeUs) ? (int) round((float) $totalTimeUs / 1000) : null,
+                'transportConnectMs' => is_numeric($connectTimeUs) ? (int) round((float) $connectTimeUs / 1000) : null,
+            ]);
             $response = ['status' => $status, 'headers' => $responseHeaders, 'body' => $body];
         }
         return $this->decode($response, $payload);
@@ -208,5 +217,19 @@ final class MistralClient
             if (str_contains($source, $excerpt)) return true;
         }
         return false;
+    }
+
+    /** Map cURL's detailed error text to a bounded reason that cannot contain request data. */
+    private static function safeTransportFailureCode(int $errno): string
+    {
+        return match ($errno) {
+            CURLE_OPERATION_TIMEDOUT => 'timeout',
+            CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_RESOLVE_PROXY => 'dns',
+            CURLE_COULDNT_CONNECT => 'connect',
+            CURLE_SSL_CONNECT_ERROR, CURLE_SSL_PEER_CERTIFICATE, CURLE_SSL_CERTPROBLEM, CURLE_SSL_CACERT => 'tls',
+            CURLE_SEND_ERROR => 'send',
+            CURLE_RECV_ERROR, CURLE_GOT_NOTHING => 'receive',
+            default => 'network',
+        };
     }
 }

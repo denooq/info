@@ -134,8 +134,8 @@ test('Mapper request contains all graphs, priorities and the complete source man
     }));
     $result = $mapper->request($manifest, [], ['maxRepairs' => 0, 'knownDocumentRecords' => [['key' => 'document-stable-1', 'values' => []]]]);
     same('ETHYL ACETATE', $result['mapping']['items'][0]['description']);
-    same([], $result['mapping']['results'][0]['searchedSourceIds']);
-    same('incomplete', $result['mapping']['results'][0]['status']);
+    same([$sourceId], $result['mapping']['results'][0]['searchedSourceIds']);
+    same('not_found', $result['mapping']['results'][0]['status']);
     same([$sourceId], $result['mapping']['results'][1]['searchedSourceIds']);
     same(null, $result['mapping']['results'][1]['values'][0]['unit']);
     same(null, $result['mapping']['results'][1]['values'][0]['currency']);

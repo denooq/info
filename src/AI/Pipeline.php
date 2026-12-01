@@ -400,7 +400,7 @@ final class Pipeline
 
     private function safeMappingError(ApiError $error): array
     {
-        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requestLimitBytes','requiredWindows','limitWindows','providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount']));
+        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requestLimitBytes','requiredWindows','limitWindows','providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount','transportCode','transportErrno','transportElapsedMs','transportConnectMs']));
         return ['code' => $error->errorCode, 'message' => $error->getMessage(), 'details' => $safeDetails];
     }
 }
