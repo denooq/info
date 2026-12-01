@@ -10,7 +10,7 @@ use Customs\Domain\Registry;
 
 function graphMappingResponse(array $mapping): array
 {
-    return ['status' => 200, 'body' => json_encode(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode($mapping, JSON_UNESCAPED_UNICODE)]]], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 20]], JSON_UNESCAPED_UNICODE)];
+    return ['status' => 200, 'body' => json_encode(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode($mapping, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]]], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 20]], JSON_UNESCAPED_UNICODE)];
 }
 
 test('missing graph results receive no more than two repair calls', function (): void {
@@ -40,6 +40,7 @@ test('mapping windows are measured from the complete serialized request and pres
     $expected = [];
     foreach ($plan as $window) {
         truth($window['requestBytes'] <= $limit);
+        truth($window['repairReserveBytes'] >= 24_000);
         $expected = [...$expected, ...$window['sourceIds']];
         $result = $mapper->request($manifest, [], ['window' => $window, 'maxContextBytes' => $limit, 'maxRepairs' => 0]);
         same($window['requestBytes'], $result['inputBytes']);
@@ -48,6 +49,24 @@ test('mapping windows are measured from the complete serialized request and pres
     same(count($plan), count($calls));
     foreach ($calls as $call) truth($call['bytes'] <= $limit, 'the exact Mistral request body must fit the configured byte limit');
     same($expected, array_merge(...array_column($calls, 'sourceIds')));
+});
+
+test('bounded mapping repairs fit inside reserved request context', function (): void {
+    $source = ['documentId' => str_repeat('a', 32), 'name' => 'bundle.pdf', 'contentHash' => 'hash-a', 'pages' => [['page' => 1, 'blocks' => []]], 'sheets' => []];
+    for ($i = 0; $i < 30; $i++) $source['pages'][0]['blocks'][] = ['id' => 'p1-b' . $i, 'text' => str_repeat('Text ' . $i . ' ', 700)];
+    $manifest = (new SourceManifest())->build([$source], 'session-repair-reserve');
+    $calls = [];
+    $client = new MistralClient(new Config(['mistral_api_key' => 'test-placeholder']), function (string $url, array $body) use (&$calls): array {
+        $input = json_decode($body['messages'][1]['content'], true, 256, JSON_THROW_ON_ERROR);
+        $calls[] = ['bytes' => strlen(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)), 'repair' => isset($input['repairRequest'])];
+        return graphMappingResponse(emptyGraphMapping());
+    });
+    $mapper = new Mapper($client); $limit = 180_000;
+    $window = $mapper->plan($manifest, $limit, 12)[0];
+    truth($window['repairReserveBytes'] >= 24_000);
+    $result = $mapper->request($manifest, [], ['window' => $window, 'maxContextBytes' => $limit, 'maxRepairs' => 1]);
+    same(2, $result['calls']); same([false, true], array_column($calls, 'repair'));
+    foreach ($calls as $call) truth($call['bytes'] <= $limit, 'initial and repair requests must fit the serialized byte limit');
 });
 
 test('an indivisible mapping source over the complete request limit fails with safe byte diagnostics', function (): void {
@@ -88,12 +107,13 @@ test('Mapper request contains all graphs, priorities and the complete source man
     $manifest = (new SourceManifest())->build($sources, 'session-a');
     $payload = emptyGraphMapping();
     $payload['items'][] = ['itemKey' => 'goods-1', 'description' => 'ETHYL ACETATE', 'evidence' => [['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE']]];
+    $payload['results'][] = ['graphId' => '15', 'status' => 'no_match'];
+    $payload['results'][] = ['graphId' => '31', 'itemKey' => 'goods-1', 'status' => 'found', 'values' => [['fieldId' => 'goods.description', 'valueType' => 'string', 'rawValue' => 'ETHYL ACETATE', 'normalizedValue' => 'ETHYL ACETATE', 'evidence' => [['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE']]]]];
 
     $mapper = new Mapper(new MistralClient(new Config(['mistral_api_key' => 'test-placeholder']), function (string $url, array $body) use ($payload, $sourceId): array {
         same('https://api.mistral.ai/v1/chat/completions', $url);
         same('mistral-small-2603', $body['model']);
-        same('json_schema', $body['response_format']['type']);
-        same('customs_graph_mapping_v2', $body['response_format']['json_schema']['name']);
+        same(['type' => 'json_object'], $body['response_format']);
         $input = json_decode($body['messages'][1]['content'], true, 256, JSON_THROW_ON_ERROR);
         same('source-manifest-v1', $input['sourceManifestVersion']);
         same(57, count($input['registry']['positions']));
@@ -107,14 +127,34 @@ test('Mapper request contains all graphs, priorities and the complete source man
         same('document-stable-1', $input['knownDocumentRecords'][0]['key']);
         truth(!array_key_exists('fields', $input), 'The request must not be divided by technical field scopes.');
         truth(str_contains($body['messages'][0]['content'], 'всех переданных граф'));
+        truth(str_contains($body['messages'][0]['content'], 'Верни напрямую один корректный JSON-объект'));
         truth(str_contains($body['messages'][0]['content'], 'Приоритеты задают порядок внимания'));
         truth(str_contains($body['messages'][0]['content'], 'Не возвращай код ТН ВЭД в query'));
         return graphMappingResponse($payload);
     }));
     $result = $mapper->request($manifest, [], ['maxRepairs' => 0, 'knownDocumentRecords' => [['key' => 'document-stable-1', 'values' => []]]]);
     same('ETHYL ACETATE', $result['mapping']['items'][0]['description']);
+    same([], $result['mapping']['results'][0]['searchedSourceIds']);
+    same('incomplete', $result['mapping']['results'][0]['status']);
+    same([$sourceId], $result['mapping']['results'][1]['searchedSourceIds']);
+    same(null, $result['mapping']['results'][1]['values'][0]['unit']);
+    same(null, $result['mapping']['results'][1]['values'][0]['currency']);
     same(['prompt_tokens' => 10, 'completion_tokens' => 20], $result['usage']);
     same(Mapper::PROMPT_VERSION, $result['promptVersion']);
+});
+
+test('Mapper validates the decoded mapping against the full local graph contract', function (): void {
+    $manifest = (new SourceManifest())->build([['documentId' => str_repeat('a', 32), 'name' => 'invoice.pdf', 'contentHash' => 'hash-a', 'pages' => [['page' => 1, 'blocks' => [['id' => 'p1-b0', 'text' => 'Invoice']]]], 'sheets' => []]], 'session-wire-validation');
+    $invalid = emptyGraphMapping();
+    $invalid['results'][] = ['graphId' => '999', 'itemKey' => null, 'status' => 'not_found', 'values' => [], 'positionValue' => null, 'searchedSourceIds' => [], 'reason' => null];
+    $calls = 0;
+    $mapper = new Mapper(new MistralClient(new Config(['mistral_api_key' => 'test-placeholder']), function () use (&$calls, $invalid): array { $calls++; return graphMappingResponse($invalid); }));
+    $result = $mapper->request($manifest);
+    same(3, $calls);
+    same('GRAPH_MAPPING_SCHEMA', $result['failureCode']);
+    same('local_contract', $result['failureDetails']['schemaStage']);
+    truth(in_array('graphId', $result['failureDetails']['dataPath'], true));
+    truth(in_array('incomplete', array_column($result['mapping']['results'], 'status'), true));
 });
 
 test('Mapper stops after two bounded citation repairs and reports an incomplete result', function (): void {

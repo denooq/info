@@ -10,7 +10,7 @@ use Customs\Storage\SessionStore;
 
 final class Pipeline
 {
-    public const MAPPING_PLAN_VERSION='exact-serialized-graph-windows-v4';
+    public const MAPPING_PLAN_VERSION='exact-serialized-graph-windows-v5-repair-reserve';
     private const MAPPING_CONTEXT_MIN_BYTES = 24000;
     private const MAPPING_CONTEXT_FALLBACK_LIMIT = 3;
     private Queue $queue;
@@ -302,7 +302,12 @@ final class Pipeline
         $state['graphMappingCalls'] = ($state['graphMappingCalls'] ?? 0) + (int)($payload['response']['calls'] ?? 0);
         $state['graphMappingRepairs'] = ($state['graphMappingRepairs'] ?? 0) + (int)($payload['response']['repairs'] ?? 0);
         $state['graphMappingInputBytes'] = ($state['graphMappingInputBytes'] ?? 0) + (int)($payload['response']['inputBytes'] ?? 0);
-        if (($payload['response']['failureCode'] ?? null) !== null) $state['graphMappingFailures'][] = ['code' => $payload['response']['failureCode'], 'window' => $payload['window']['index'] ?? null];
+        if (($payload['response']['failureCode'] ?? null) !== null) {
+            $failure = ['code' => $payload['response']['failureCode'], 'window' => $payload['window']['index'] ?? null];
+            $diagnostics = array_intersect_key((array)($payload['response']['failureDetails'] ?? []), array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','dataPath','jsonErrorCode']));
+            if ($diagnostics !== []) $failure['diagnostics'] = $diagnostics;
+            $state['graphMappingFailures'][] = $failure;
+        }
         $state['graphMappingPromptVersion'] = $payload['response']['promptVersion'] ?? Mapper::PROMPT_VERSION;
         $state['draft'] = \Customs\Domain\DeclarationDate::defaults($state['draft'], $this->store->now());
         $state = (new \Customs\Domain\TariffDefaults())->apply($state);
@@ -379,7 +384,7 @@ final class Pipeline
 
     private function safeMappingError(ApiError $error): array
     {
-        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requiredWindows','limitWindows','providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount']));
+        $safeDetails = array_intersect_key($error->details, array_flip(['measuredBytes','limitBytes','requestLimitBytes','requiredWindows','limitWindows','providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount']));
         return ['code' => $error->errorCode, 'message' => $error->getMessage(), 'details' => $safeDetails];
     }
 }

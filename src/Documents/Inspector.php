@@ -62,17 +62,12 @@ final class Inspector
         $dimensions = @getimagesize($path);
         if ($dimensions === false || $dimensions[0] < 1 || $dimensions[1] < 1) throw new ApiError('IMAGE_INVALID', 'Изображение повреждено.');
         $pixels = $dimensions[0] * $dimensions[1];
-        $limit = ini_get('memory_limit');
-        $memoryLimit = self::iniBytes($limit);
-        // Free pages retained by Zend's allocator can be reused by decoding; count live
-        // allocations instead of treating the whole reserved arena as occupied memory.
-        if ($pixels > 50_000_000 || ($memoryLimit > 0 && $pixels * 5 + $size + memory_get_usage(false) + 8_388_608 > $memoryLimit)) {
+        if ($pixels > 50_000_000) {
             throw new ApiError('IMAGE_LIMIT', 'Изображение слишком велико для безопасной обработки на текущем хостинге. Уменьшите разрешение.');
         }
-        $image = $extension === 'png' ? @imagecreatefrompng($path) : @imagecreatefromjpeg($path);
-        if ($image === false) throw new ApiError('IMAGE_INVALID', 'Не удалось прочитать изображение.');
-        imagedestroy($image);
-        unset($image);
+        // getimagesize validates the image header without decoding the full raster.
+        // Full GD decoding needlessly allocates several bytes per pixel and rejects
+        // ordinary high-resolution scans even though OCR streams the original file.
     }
 
     public static function iniBytes(string $value): int

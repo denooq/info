@@ -81,7 +81,7 @@ test('the OCR pipeline sends all graph targets once and persists the structured 
     same('reviewing', $state['phase']);
     same('ETHYL ACETATE', $state['graphMapping']['items'][0]['description']);
     same(1, $ocrCalls); same(1, $mappingCalls);
-    same('customs-graph-mapping-v2.1.0', $state['graphMappingPromptVersion']);
+    same('customs-graph-mapping-v2.7.0', $state['graphMappingPromptVersion']);
     same(true,$state['graphMappingRunComplete']);
     same(57,count(array_unique(array_column($state['graphMappingResults']['targets'],'graphId'))));
 });
@@ -110,7 +110,8 @@ test('parallel OCR checkpoints survive a terminal failure and retry reuses succe
             return ['status' => 200, 'body' => json_encode(['pages' => [['index' => 0, 'markdown' => $name]]])];
         }
         $mappingCalls++;
-        return ['status' => 200, 'body' => json_encode(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode(['schemaVersion' => 'graph-mapping-v2', 'items' => [], 'results' => [], 'documentRecords' => [], 'dtsFacts' => [], 'referenceSelections' => [], 'catalogRequests' => [], 'contextRequests' => [], 'warnings' => []])]]]])];
+        $payload = ['schemaVersion' => 'graph-mapping-v2', 'items' => [], 'results' => [], 'documentRecords' => [], 'dtsFacts' => [], 'referenceSelections' => [], 'catalogRequests' => [], 'contextRequests' => [], 'warnings' => []];
+        return ['status' => 200, 'body' => json_encode(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode($payload)]]]])];
     });
     $pipeline = new Pipeline($config, $store, $client);
     $pipeline->start($id); $pipeline->tick();

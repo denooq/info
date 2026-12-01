@@ -1,0 +1,21 @@
+# Mistral structured output probe
+
+Date: 2026-11-30. Model: `mistral-small-2603`.
+
+## Isolated requests without documents
+
+Earlier synthetic requests confirmed that the model accepted a minimal strict JSON Schema and the mapper's small `{mappingJson: string}` envelope. A request with the complete dynamic graph schema was rejected with HTTP 400. That experiment did not isolate a particular unsupported schema keyword.
+
+## Real-corpus diagnostic
+
+With the reference CPT corpus, Mistral OCR completed for 10 files / 19 pages. The first mapping implementation wrapped the graph result as a JSON string inside `mappingJson`. A diagnostic request for the first planned source window (155,705 serialized request bytes, one call, no repair) returned a wrapper that PHP could parse, but whose `mappingJson` value was invalid JSON (`JSON_ERROR_SYNTAX`, code 4). The backend therefore applied zero mapping candidates. Earlier attempts on the first two windows also failed this same nested decoding stage. No raw model output, OCR text, or document values are recorded here.
+
+This identified a protocol weakness in the nested string format. Production mapping now uses Mistral JSON Mode (`response_format: {"type":"json_object"}`) and asks the model to return `graph-mapping-v2` directly. The first direct-JSON live request parsed the response mode but stopped at the application cap of 16,000 completion tokens (`finish_reason=length`); no candidate was applied. The backend had requested long `searchedSourceIds` lists repeatedly for each result. The prompt now leaves that array empty and the backend binds the current window's source IDs after receiving the result, then performs the same full local validation.
+
+The full CPT evaluation recognized 10 files / 19 pages and made three mapping calls (two repair attempts) with prompt v2.6.0, but applied zero candidates and matched 0/12 control values. Aggregate usage was 119,750 prompt tokens and 8,874 completion tokens. Safe diagnostics showed a missing `unit` property at `results[32].values[0]`. After protocol defaults were added, a single-window request returned an unsupported status value at `results[2].status`; it also applied zero candidates. Backend handling now supplies null only for omitted unit/currency metadata and derives `found`/`conflict` only from present candidates; an invalid status without candidates remains `incomplete`. Evidence, graph IDs, field IDs, and canonical values are still required and checked locally. A subsequent transport error and a deliberate bounded retry both had unknown outcomes (the retry timed out at the tool host); neither is counted as a successful check. No further paid calls were made. These runs do not demonstrate successful AI mapping.
+
+Mistral documents JSON Mode as returning a valid JSON object and describes custom JSON Schema output separately: [JSON Mode](https://docs.mistral.ai/inference/conversations/structured-output/json-mode), [Custom Structured Outputs](https://docs.mistral.ai/inference/conversations/structured-output/custom).
+
+## Remaining verification
+
+The next live check should use cached OCR for one bounded CPT source window, avoid OCR calls, and record only request/window size, response parse/contract status, result counts, and token usage. If it passes, continue to the complete CPT and FCA acceptance runs. Until both corpora pass the OpenSpec criteria, end-to-end graph recognition remains unverified.

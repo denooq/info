@@ -15,7 +15,7 @@ test('Mistral 3051 keeps a safe parameter and a bounded generic message', functi
         ], 'request_id' => 'must-not-be-kept'], JSON_THROW_ON_ERROR)]);
 
     try {
-        $client->structured('system prompt', '{"graph":"2"}', ['type' => 'object']);
+        $client->structured('system prompt', '{"graph":"2"}');
         throw new RuntimeException('Expected the provider request to fail.');
     } catch (ApiError $error) {
         same('MISTRAL_REQUEST', $error->errorCode);
@@ -36,7 +36,7 @@ test('Mistral diagnostics omit reflected document text and secret-like values', 
             'code' => '3051', 'param' => 'messages[1].content', 'message' => 'Invalid argument near: ' . $documentText,
         ]], JSON_THROW_ON_ERROR)]);
     try {
-        $client->structured('system prompt', json_encode(['ocr' => $documentText], JSON_THROW_ON_ERROR), ['type' => 'object']);
+        $client->structured('system prompt', json_encode(['ocr' => $documentText], JSON_THROW_ON_ERROR));
         throw new RuntimeException('Expected the provider request to fail.');
     } catch (ApiError $error) {
         same('messages[1].content', $error->details['providerParam']);
@@ -48,7 +48,7 @@ test('Mistral diagnostics omit reflected document text and secret-like values', 
             'code' => '3051', 'param' => 'messages[1].content', 'message' => 'Rejected Bearer abcdefghijklmnopqrstuvwxyz0123456789',
         ]], JSON_THROW_ON_ERROR)]);
     try {
-        $secretClient->structured('system prompt', 'safe input', ['type' => 'object']);
+        $secretClient->structured('system prompt', 'safe input');
         throw new RuntimeException('Expected the provider request to fail.');
     } catch (ApiError $error) {
         truth(!array_key_exists('providerMessage', $error->details), 'A secret-like message must be omitted.');
@@ -62,7 +62,7 @@ test('Mistral diagnostic parameter is validated and message length is bounded', 
             'code' => '3051', 'param' => "messages[1].content\nsecret", 'message' => $longMessage,
         ]], JSON_THROW_ON_ERROR)]);
     try {
-        $client->structured('system prompt', 'safe input', ['type' => 'object']);
+        $client->structured('system prompt', 'safe input');
         throw new RuntimeException('Expected the provider request to fail.');
     } catch (ApiError $error) {
         truth(!array_key_exists('providerParam', $error->details), 'Invalid provider parameter must be omitted.');

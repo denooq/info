@@ -100,7 +100,7 @@ final class GraphMappingContract
     public function position(string $graphId): array { return $this->positions[$graphId] ?? throw new ApiError('GRAPH_UNKNOWN', 'Неизвестная графа.', 422); }
     public function auxiliaryDtsFields(): array { return $this->auxiliaryFields; }
 
-    /** Add source- and registry-specific enums to the strict wire schema. */
+    /** Build the authoritative local JSON Schema, with optional source-specific enums. */
     public function responseSchema(array $sourceIds = []): array
     {
         $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/resources/schemas/graph-mapping.v2.json'), true, 128, JSON_THROW_ON_ERROR);
@@ -158,7 +158,20 @@ final class GraphMappingContract
         $object = json_decode(json_encode($response, JSON_THROW_ON_ERROR), false, 128, JSON_THROW_ON_ERROR);
         $validator = new \Opis\JsonSchema\Validator();
         $validation = $validator->validate($object, json_decode(json_encode($schema, JSON_THROW_ON_ERROR)));
-        if (!$validation->isValid()) throw new ApiError('GRAPH_MAPPING_SCHEMA', 'AI вернул данные вне контракта сопоставления граф.', 502);
+        if (!$validation->isValid()) {
+            $error = $validation->error();
+            while ($error !== null && $error->subErrors() !== []) $error = $error->subErrors()[0];
+            $path = [];
+            foreach ($error?->data()->fullPath() ?? [] as $part) {
+                if (is_int($part) || (is_string($part) && preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $part))) $path[] = $part;
+            }
+            throw new ApiError('GRAPH_MAPPING_SCHEMA', 'AI вернул данные вне контракта сопоставления граф.', 502, [
+                'schemaStage' => 'local_contract',
+                'schemaKeyword' => $error?->keyword(),
+                'schemaMissingProperties' => array_values(array_filter($error?->args()['missing'] ?? [], static fn($name): bool => is_string($name) && preg_match('/^[A-Za-z][A-Za-z0-9]{0,63}$/D', $name))),
+                'dataPath' => $path,
+            ]);
+        }
 
         $itemKeys = array_column($response['items'], 'itemKey');
         if (count($itemKeys) !== count(array_unique($itemKeys))) $this->invalidResponse();

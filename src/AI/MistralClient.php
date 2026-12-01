@@ -62,9 +62,9 @@ final class MistralClient
         ];
     }
 
-    public function structured(string $system, string $input, array $schema): array
+    public function structured(string $system, string $input): array
     {
-        $payload = $this->structuredPayload($system, $input, $schema);
+        $payload = $this->structuredPayload($system, $input);
         $requestBytes = strlen(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         try {
             return $this->request('/chat/completions', $payload);
@@ -78,18 +78,18 @@ final class MistralClient
     }
 
     /** Build the exact JSON body used for a structured mapping request. */
-    public function structuredPayload(string $system, string $input, array $schema): array
+    public function structuredPayload(string $system, string $input): array
     {
         return [
             'model' => $this->config->get('mapping_model'), 'temperature' => 0, 'max_tokens' => 16000,
             'messages' => [['role' => 'system','content' => $system], ['role' => 'user','content' => $input]],
-            'response_format' => ['type' => 'json_schema', 'json_schema' => ['name' => 'customs_graph_mapping_v2','strict' => true,'schema' => $schema]],
+            'response_format' => ['type' => 'json_object'],
         ];
     }
 
-    public function structuredPayloadBytes(string $system, string $input, array $schema): int
+    public function structuredPayloadBytes(string $system, string $input): int
     {
-        return strlen(json_encode($this->structuredPayload($system, $input, $schema), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        return strlen(json_encode($this->structuredPayload($system, $input), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
     private function request(string $endpoint, array $payload): array

@@ -23,6 +23,30 @@ test('graph mapping contract joins all 57 positions with source priorities and o
     truth(in_array('cost.amount', array_column($contract->auxiliaryDtsFields(), 'fieldId'), true));
 });
 
+test('direct JSON mapping remains subject to the full local graph contract', function (): void {
+    $contract = new Customs\Domain\GraphMappingContract();
+    $mapping = ['schemaVersion' => 'graph-mapping-v2', 'items' => [], 'results' => [], 'documentRecords' => [], 'dtsFacts' => [], 'referenceSelections' => [], 'catalogRequests' => [], 'contextRequests' => [], 'warnings' => []];
+    $contract->validateResponse($mapping);
+    $mapping['unexpected'] = true;
+    try {
+        $contract->validateResponse($mapping);
+        throw new RuntimeException('Expected an unknown top-level property to be rejected.');
+    } catch (Customs\Http\ApiError $error) {
+        same('GRAPH_MAPPING_SCHEMA', $error->errorCode);
+        same('local_contract', $error->details['schemaStage']);
+        same([], $error->details['schemaMissingProperties']);
+        truth(!array_key_exists('value', $error->details));
+    }
+    $missing = $mapping;
+    unset($missing['warnings']);
+    try {
+        $contract->validateResponse($missing);
+        throw new RuntimeException('Expected a required top-level property to be reported.');
+    } catch (Customs\Http\ApiError $error) {
+        same(['warnings'], $error->details['schemaMissingProperties']);
+    }
+});
+
 test('graph mapping contract accepts typed graph and DTS facts with checked source references', function (): void {
     $contract = new Customs\Domain\GraphMappingContract();
     $sourceId = 'src_' . str_repeat('a', 32);
@@ -68,7 +92,15 @@ test('graph mapping contract rejects unknown graphs, wrong bindings and mismatch
     ];
     $wrongGraph = $base;
     $wrongGraph['results'][0]['graphId'] = 'missing';
-    errorCode('GRAPH_MAPPING_SCHEMA', fn() => $contract->validateResponse($wrongGraph, [$sourceId]));
+    try {
+        $contract->validateResponse($wrongGraph, [$sourceId]);
+        throw new RuntimeException('Expected an unknown graph ID to be rejected.');
+    } catch (Customs\Http\ApiError $error) {
+        same('GRAPH_MAPPING_SCHEMA', $error->errorCode);
+        same('local_contract', $error->details['schemaStage']);
+        truth(in_array('graphId', $error->details['dataPath'], true));
+        truth(!array_key_exists('value', $error->details));
+    }
 
     $wrongBinding = $base;
     $wrongBinding['results'][0]['values'][0]['fieldId'] = 'goods.grossMass';

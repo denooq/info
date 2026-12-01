@@ -9,7 +9,8 @@ use Customs\Http\ApiError;
 /** Whole-bundle semantic mapper with bounded source windows and repairs. */
 final class Mapper
 {
-    public const PROMPT_VERSION = 'customs-graph-mapping-v2.1.0';
+    public const PROMPT_VERSION = 'customs-graph-mapping-v2.7.0';
+    private const REPAIR_CONTEXT_RESERVE_BYTES = 24_000;
     private GraphMappingContract $contract;
 
     public function __construct(private readonly MistralClient $client)
@@ -38,11 +39,12 @@ final class Mapper
         if ($units === []) return [];
 
         $system = $this->prompt();
-        $schema = $this->contract->responseSchema();
-        $measure = function (array $candidateUnits, array $window) use ($knownGoods, $options, $system, $schema): int {
+        $repairReserve = min(self::REPAIR_CONTEXT_RESERVE_BYTES, max(1, intdiv($maxContextBytes, 4)));
+        $planningLimit = $maxContextBytes - $repairReserve;
+        $measure = function (array $candidateUnits, array $window) use ($knownGoods, $options, $system): int {
             $context = $this->context($candidateUnits, $knownGoods, $options, $window);
             $input = json_encode($context, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-            return $this->client->structuredPayloadBytes($system, $input, $schema);
+            return $this->client->structuredPayloadBytes($system, $input);
         };
 
         $sourceIds = static function (array $candidateUnits): array {
@@ -65,12 +67,12 @@ final class Mapper
         // Use the configured maximum index/count while packing. Their serialized widths
         // are at least as large as the final values, so final-window verification is safe.
         $wholeRun = $wanted === null || count(array_intersect($allIds, $requestedIds ?? [])) === count($allIds);
-        $current = []; $groups = [];
+        $current = []; $groups = []; $groupsWithoutRepairReserve = [];
         foreach ($units as $unit) {
             $candidate = [...$current, $unit];
             $window = $windowFor($candidate, $maxWindows - 1, $maxWindows, $allIds, $wholeRun);
             $bytes = $measure($candidate, $window);
-            if ($bytes <= $maxContextBytes) { $current = $candidate; continue; }
+            if ($bytes <= $planningLimit) { $current = $candidate; continue; }
 
             if ($current !== []) {
                 $groups[] = $current;
@@ -83,6 +85,12 @@ final class Mapper
                 throw new ApiError('MAPPING_CONTEXT_LIMIT', 'Один неделимый блок источника превышает безопасный лимит контекста.', 413, [
                     'measuredBytes' => $singleBytes, 'limitBytes' => $maxContextBytes,
                 ]);
+            }
+            if ($singleBytes > $planningLimit) {
+                $groupsWithoutRepairReserve[] = count($groups);
+                $groups[] = $single;
+                $current = [];
+                continue;
             }
             $current = $single;
         }
@@ -98,12 +106,13 @@ final class Mapper
         foreach ($groups as $index => $group) {
             $window = $windowFor($group, $index, $count, $allIds, $wholeRun);
             $bytes = $measure($group, $window);
-            if ($bytes > $maxContextBytes) {
+            $groupLimit = in_array($index, $groupsWithoutRepairReserve, true) ? $maxContextBytes : $planningLimit;
+            if ($bytes > $groupLimit) {
                 throw new ApiError('MAPPING_CONTEXT_LIMIT', 'Полный запрос сопоставления превышает безопасный лимит контекста.', 413, [
-                    'measuredBytes' => $bytes, 'limitBytes' => $maxContextBytes,
+                    'measuredBytes' => $bytes, 'limitBytes' => $groupLimit, 'requestLimitBytes' => $maxContextBytes,
                 ]);
             }
-            $plan[] = [...$window, 'requestBytes' => $bytes, 'maxContextBytes' => $maxContextBytes];
+            $plan[] = [...$window, 'requestBytes' => $bytes, 'maxContextBytes' => $maxContextBytes, 'repairReserveBytes' => $maxContextBytes - $bytes];
         }
         return $plan;
     }
@@ -126,21 +135,30 @@ final class Mapper
         $context = $this->context($units, $knownGoods, $options, $window);
         $maxContextBytes = (int)($options['maxContextBytes'] ?? 180000);
         $prompt = $this->prompt();
-        $schema = $this->contract->responseSchema();
         $maxRepairs = max(0, min(2, (int)($options['maxRepairs'] ?? 2)));
-        $repairRequest = null; $usage = []; $calls = 0; $totalInputBytes = 0; $mapping = null; $failure = null;
+        $repairRequest = null; $usage = []; $calls = 0; $totalInputBytes = 0; $mapping = null; $lastCandidate = null; $failure = null; $failureDetails = [];
 
         for ($attempt = 0; $attempt <= $maxRepairs; $attempt++) {
             $requestContext = $context;
             if ($repairRequest !== null) $requestContext['repairRequest'] = $repairRequest;
             $input = json_encode($requestContext, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-            $requestBytes = $this->client->structuredPayloadBytes($prompt, $input, $schema);
-            if ($requestBytes > $maxContextBytes) throw new ApiError('MAPPING_CONTEXT_LIMIT', 'Полный запрос сопоставления превышает безопасный лимит контекста.', 413, [
-                'measuredBytes' => $requestBytes, 'limitBytes' => $maxContextBytes,
-            ]);
+            $requestBytes = $this->client->structuredPayloadBytes($prompt, $input);
+            if ($requestBytes > $maxContextBytes) {
+                if ($repairRequest === null) throw new ApiError('MAPPING_CONTEXT_LIMIT', 'Полный запрос сопоставления превышает безопасный лимит контекста.', 413, [
+                    'measuredBytes' => $requestBytes, 'limitBytes' => $maxContextBytes,
+                ]);
+                $failure = 'MAPPING_REPAIR_CONTEXT_LIMIT';
+                $reason = 'Исправление не поместилось в лимит контекста; предыдущие предложения сохранены как неполные.';
+                $mapping = is_array($lastCandidate) ? $lastCandidate : $this->incompleteMapping([], $reason);
+                if (is_array($lastCandidate)) {
+                    foreach ($this->missingTargets($lastCandidate, $window) as $target) $this->upsertIncompleteResult($mapping, $target, $reason);
+                    $mapping['warnings'][] = $reason;
+                }
+                break;
+            }
             $totalInputBytes += $requestBytes;
             try {
-                $response = $this->client->structured($prompt, $input, $schema);
+                $response = $this->client->structured($prompt, $input);
             } catch (ApiError $error) {
                 $details = [
                     ...$error->details,
@@ -167,30 +185,35 @@ final class Mapper
             try {
                 $content = $choice['message']['content'] ?? null;
                 if (!is_string($content)) throw new ApiError('GRAPH_MAPPING_SCHEMA', 'В ответе сопоставления отсутствует JSON.', 502);
-                $candidate = json_decode($content, true, 256, JSON_THROW_ON_ERROR);
+                $wireResponse = json_decode($content, true, 256, JSON_THROW_ON_ERROR);
+                if (!is_array($wireResponse) || array_is_list($wireResponse)) throw new ApiError('GRAPH_MAPPING_SCHEMA', 'Ответ Mistral должен быть JSON-объектом.', 502, ['schemaStage' => 'provider_json_shape']);
+                $candidate = $this->bindWindowCoverage($wireResponse, $window);
                 $this->contract->validateResponse($candidate);
                 $this->verifyEvidence($candidate, $manifest['sources'], $allIds);
                 (new GraphMappingVerifier($this->contract))->verify($candidate, $manifest['sources']);
+                $lastCandidate = $candidate;
                 $missing = $this->missingTargets($candidate, $window);
                 if ($missing !== [] && $attempt < $maxRepairs) {
                     $repairRequest = ['reason' => 'missing_graph_results', 'targets' => $missing, 'attempt' => $attempt + 1];
                     continue;
                 }
-                foreach ($missing as $target) $candidate['results'][] = $this->incompleteResult($target, 'AI не вернул результат после ограниченных попыток исправления.');
+                foreach ($missing as $target) $this->upsertIncompleteResult($candidate, $target, 'AI не вернул результат после ограниченных попыток исправления.');
                 $mapping = $this->normalizeWindowAbsence($candidate, $window);
                 break;
             } catch (ApiError $error) {
                 if (!in_array($error->errorCode, ['GRAPH_MAPPING_SCHEMA', 'GRAPH_MAPPING_VALUE', 'EVIDENCE_INVALID', 'GRAPH_VALUE_CANONICAL', 'GRAPH_VALUE_CURRENCY', 'GRAPH_VALUE_SEMANTIC', 'UNIT_UNCONFIRMED'], true)) throw $error;
                 $failure = $error->errorCode;
+                $failureDetails = array_intersect_key($error->details, array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','dataPath','jsonErrorCode']));
                 if ($attempt < $maxRepairs) {
-                    $repairRequest = ['reason' => $error->errorCode, 'instruction' => 'Перепроверь значения и цитаты по переданным sourceId; не повторяй непроверенное предложение.', 'attempt' => $attempt + 1];
+                    $repairRequest = ['reason' => $error->errorCode, 'diagnostic' => $failureDetails, 'instruction' => 'Верни корректный JSON-объект graph-mapping-v2 напрямую. Исправь только указанную структурную проблему. Перепроверь значения и цитаты по sourceId; не повторяй непроверенное предложение.', 'attempt' => $attempt + 1];
                     continue;
                 }
                 $mapping = $this->incompleteMapping([], $error->getMessage());
-            } catch (\JsonException) {
+            } catch (\JsonException $error) {
                 $failure = 'GRAPH_MAPPING_SCHEMA';
-                if ($attempt < $maxRepairs) { $repairRequest = ['reason' => $failure, 'instruction' => 'Верни только корректный JSON по переданной схеме.', 'attempt' => $attempt + 1]; continue; }
-                $mapping = $this->incompleteMapping([], 'Ответ не соответствует JSON-схеме после двух исправлений.');
+                $failureDetails = ['schemaStage' => 'provider_json_decode', 'jsonErrorCode' => $error->getCode()];
+                if ($attempt < $maxRepairs) { $repairRequest = ['reason' => $failure, 'diagnostic' => $failureDetails, 'instruction' => 'Верни корректный JSON-объект graph-mapping-v2 напрямую.', 'attempt' => $attempt + 1]; continue; }
+                $mapping = $this->incompleteMapping([], 'Ответ не соответствует контракту после ограниченных попыток исправления.');
             }
             break;
         }
@@ -198,7 +221,7 @@ final class Mapper
         $this->contract->validateResponse($mapping);
         return [
             'mapping' => $mapping, 'usage' => $usage, 'calls' => $calls, 'repairs' => max(0, $calls - 1),
-            'failureCode' => $failure, 'promptVersion' => self::PROMPT_VERSION,
+            'failureCode' => $failure, 'failureDetails' => $failureDetails, 'promptVersion' => self::PROMPT_VERSION,
             'inputBytes' => $totalInputBytes, 'window' => $window,
         ];
     }
@@ -260,9 +283,69 @@ final class Mapper
         return $missing;
     }
 
+    /** Bind source coverage once per result on the backend instead of asking the model to repeat long ID lists. */
+    private function bindWindowCoverage(array $mapping, array $window): array
+    {
+        $sourceIds = array_values(array_unique(array_filter($window['sourceIds'] ?? [], 'is_string')));
+        foreach ($mapping['results'] ?? [] as $index => $result) {
+            if (!is_array($result)) continue;
+            $mapping['results'][$index]['itemKey'] ??= null;
+            $mapping['results'][$index]['values'] ??= [];
+            $mapping['results'][$index]['positionValue'] ??= null;
+            $mapping['results'][$index]['reason'] ??= null;
+            $mapping['results'][$index]['values'] = $this->bindValueDefaults($mapping['results'][$index]['values']);
+            $mapping['results'][$index]['searchedSourceIds'] = $sourceIds;
+            if (!in_array($mapping['results'][$index]['status'] ?? null, ['found', 'conflict', 'not_found', 'incomplete'], true)) {
+                $mapping['results'][$index]['status'] = $this->inferResultStatus($mapping['results'][$index], $window);
+            }
+        }
+        foreach ($mapping['documentRecords'] ?? [] as $index => $record) {
+            if (is_array($record) && is_array($record['values'] ?? null)) $mapping['documentRecords'][$index]['values'] = $this->bindValueDefaults($record['values']);
+        }
+        foreach ($mapping['dtsFacts'] ?? [] as $index => $fact) {
+            if (is_array($fact) && is_array($fact['value'] ?? null)) $mapping['dtsFacts'][$index]['value'] = $this->bindValueDefaults([$fact['value']])[0];
+        }
+        return $mapping;
+    }
+
+    /** Derive only the protocol status from cited candidates and the backend-known window completeness. */
+    private function inferResultStatus(array $result, array $window): string
+    {
+        $valuesByField = [];
+        foreach ($result['values'] ?? [] as $value) {
+            if (!is_array($value) || !isset($value['fieldId'], $value['normalizedValue'])) continue;
+            $valuesByField[(string)$value['fieldId']][json_encode($value['normalizedValue'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)] = true;
+        }
+        foreach ($valuesByField as $values) if (count($values) > 1) return 'conflict';
+        if ($valuesByField !== [] || is_array($result['positionValue'] ?? null)) return 'found';
+        return 'incomplete';
+    }
+
+    /** Omitted unit/currency metadata means unknown, never a guessed quantity or currency. */
+    private function bindValueDefaults(array $values): array
+    {
+        foreach ($values as $index => $value) {
+            if (!is_array($value)) continue;
+            $values[$index]['unit'] ??= null;
+            $values[$index]['currency'] ??= null;
+        }
+        return $values;
+    }
+
     private function incompleteResult(array $target, string $reason): array
     {
         return ['graphId' => $target['graphId'], 'itemKey' => $target['itemKey'], 'status' => 'incomplete', 'values' => [], 'positionValue' => null, 'searchedSourceIds' => [], 'reason' => $reason];
+    }
+
+    private function upsertIncompleteResult(array &$mapping, array $target, string $reason): void
+    {
+        foreach ($mapping['results'] as $index => $result) {
+            if ($result['graphId'] === $target['graphId'] && ($result['itemKey'] ?? null) === ($target['itemKey'] ?? null)) {
+                $mapping['results'][$index] = $this->incompleteResult($target, $reason);
+                return;
+            }
+        }
+        $mapping['results'][] = $this->incompleteResult($target, $reason);
     }
 
     private function incompleteMapping(array $mapping, string $reason): array
