@@ -157,6 +157,63 @@ test('Mapper validates the decoded mapping against the full local graph contract
     truth(in_array('incomplete', array_column($result['mapping']['results'], 'status'), true));
 });
 
+test('Mapper losslessly normalizes service fields before full evidence and graph validation', function (): void {
+    $manifest = (new SourceManifest())->build([[
+        'documentId' => str_repeat('f', 32), 'name' => 'invoice.pdf', 'contentHash' => 'hash-wire-normalization',
+        'documentKind' => '04021', 'allowsNewGoods' => true,
+        'pages' => [['page' => 1, 'blocks' => [['id' => 'p1-b0', 'text' => 'Invoice ETHYL ACETATE']]]], 'sheets' => [],
+    ]], 'session-wire-normalization');
+    $sourceId = $manifest['sources'][0]['pages'][0]['blocks'][0]['sourceId'];
+    $mapping = emptyGraphMapping();
+    $mapping['items'][] = ['itemKey' => 'goods-1', 'description' => 'ETHYL ACETATE', 'evidence' => [['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE']]];
+    $mapping['results'][] = [
+        'graphId' => 31,
+        'itemKey' => 'goods-1',
+        'status' => 'found',
+        'values' => [[
+            'fieldId' => 'goods.description', 'valueType' => 'string', 'rawValue' => 'ETHYL ACETATE',
+            'normalizedValue' => 'ETHYL ACETATE', 'evidence' => ['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE'],
+        ]],
+        'sourceIds' => [$sourceId],
+    ];
+    $mapper = new Mapper(new MistralClient(new Config(['mistral_api_key' => 'test-placeholder']), fn() => graphMappingResponse($mapping)));
+    $result = $mapper->request($manifest, [], ['maxRepairs' => 0]);
+
+    same(null, $result['failureCode']);
+    same('31', $result['mapping']['results'][0]['graphId']);
+    same([$sourceId], $result['mapping']['results'][0]['searchedSourceIds']);
+    truth(!array_key_exists('sourceIds', $result['mapping']['results'][0]));
+    same([['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE']], $result['mapping']['results'][0]['values'][0]['evidence']);
+    same(null, $result['mapping']['results'][0]['values'][0]['unit']);
+    same(null, $result['mapping']['results'][0]['values'][0]['currency']);
+});
+
+test('graph contract errors name safe unexpected properties and JSON types', function (): void {
+    $contract = new GraphMappingContract();
+    $mapping = emptyGraphMapping();
+    $mapping['results'][] = [
+        'graphId' => '15', 'itemKey' => null, 'status' => 'incomplete', 'values' => [],
+        'positionValue' => null, 'searchedSourceIds' => [], 'reason' => null, 'extraModelField' => 'must not leak',
+    ];
+    try {
+        $contract->validateResponse($mapping);
+        throw new RuntimeException('Expected additional-property rejection.');
+    } catch (Customs\Http\ApiError $error) {
+        same('GRAPH_MAPPING_SCHEMA', $error->errorCode);
+        same(['extraModelField'], $error->details['schemaAdditionalProperties']);
+    }
+
+    $mapping['results'][0]['graphId'] = 15;
+    unset($mapping['results'][0]['extraModelField']);
+    try {
+        $contract->validateResponse($mapping);
+        throw new RuntimeException('Expected graphId type rejection.');
+    } catch (Customs\Http\ApiError $error) {
+        same('integer', $error->details['schemaActualType']);
+        same(['string'], $error->details['schemaExpectedType']);
+    }
+});
+
 test('Mapper stops after two bounded citation repairs and reports an incomplete result', function (): void {
     $manifest = (new SourceManifest())->build([['documentId' => str_repeat('b', 32), 'name' => 'cmr.pdf', 'contentHash' => 'hash-b', 'pages' => [['page' => 1, 'blocks' => [['id' => 'p1-b0', 'text' => 'Gross 27860 kg']]]], 'sheets' => []]], 'session-b');
     $payload = emptyGraphMapping();

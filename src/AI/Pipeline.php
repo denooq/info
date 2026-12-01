@@ -317,7 +317,7 @@ final class Pipeline
                 'requestBytes' => (int)($payload['response']['inputBytes'] ?? 0),
                 'promptVersion' => $payload['response']['promptVersion'] ?? Mapper::PROMPT_VERSION,
             ];
-            $diagnostics = array_intersect_key((array)($payload['response']['failureDetails'] ?? []), array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','dataPath','jsonErrorCode']));
+            $diagnostics = array_intersect_key((array)($payload['response']['failureDetails'] ?? []), array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','schemaAdditionalProperties','schemaExpectedType','schemaActualType','dataPath','jsonErrorCode']));
             if ($diagnostics !== []) $failure['diagnostics'] = $diagnostics;
             $state['graphMappingFailures'][] = $failure;
         }

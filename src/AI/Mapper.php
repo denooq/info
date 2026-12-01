@@ -9,7 +9,7 @@ use Customs\Http\ApiError;
 /** Whole-bundle semantic mapper with bounded source windows and repairs. */
 final class Mapper
 {
-    public const PROMPT_VERSION = 'customs-graph-mapping-v2.7.0';
+    public const PROMPT_VERSION = 'customs-graph-mapping-v2.8.0';
     private const REPAIR_CONTEXT_RESERVE_BYTES = 24_000;
     private GraphMappingContract $contract;
 
@@ -187,6 +187,7 @@ final class Mapper
                 if (!is_string($content)) throw new ApiError('GRAPH_MAPPING_SCHEMA', 'В ответе сопоставления отсутствует JSON.', 502);
                 $wireResponse = json_decode($content, true, 256, JSON_THROW_ON_ERROR);
                 if (!is_array($wireResponse) || array_is_list($wireResponse)) throw new ApiError('GRAPH_MAPPING_SCHEMA', 'Ответ Mistral должен быть JSON-объектом.', 502, ['schemaStage' => 'provider_json_shape']);
+                $wireResponse = $this->normalizeWireResponse($wireResponse, $window);
                 $candidate = $this->bindWindowCoverage($wireResponse, $window);
                 $this->contract->validateResponse($candidate);
                 $this->verifyEvidence($candidate, $manifest['sources'], $allIds);
@@ -203,7 +204,7 @@ final class Mapper
             } catch (ApiError $error) {
                 if (!in_array($error->errorCode, ['GRAPH_MAPPING_SCHEMA', 'GRAPH_MAPPING_VALUE', 'EVIDENCE_INVALID', 'GRAPH_VALUE_CANONICAL', 'GRAPH_VALUE_CURRENCY', 'GRAPH_VALUE_SEMANTIC', 'UNIT_UNCONFIRMED'], true)) throw $error;
                 $failure = $error->errorCode;
-                $failureDetails = array_intersect_key($error->details, array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','dataPath','jsonErrorCode']));
+                $failureDetails = array_intersect_key($error->details, array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','schemaAdditionalProperties','schemaExpectedType','schemaActualType','dataPath','jsonErrorCode']));
                 if ($attempt < $maxRepairs) {
                     $repairRequest = ['reason' => $error->errorCode, 'diagnostic' => $failureDetails, 'instruction' => 'Верни корректный JSON-объект graph-mapping-v2 напрямую. Исправь только указанную структурную проблему. Перепроверь значения и цитаты по sourceId; не повторяй непроверенное предложение.', 'attempt' => $attempt + 1];
                     continue;
@@ -281,6 +282,45 @@ final class Mapper
             }
         }
         return $missing;
+    }
+
+    /** Normalize only bounded protocol metadata; evidence and declaration facts remain strict. */
+    private function normalizeWireResponse(array $mapping, array $window): array
+    {
+        $allowedSourceIds = array_fill_keys(array_values(array_filter($window['sourceIds'] ?? [], 'is_string')), true);
+        $graphIds = array_fill_keys(array_map('strval', array_keys($this->contract->positions())), true);
+        foreach ($mapping['results'] ?? [] as $index => $result) {
+            if (!is_array($result)) continue;
+            $graphId = $result['graphId'] ?? null;
+            if (is_int($graphId) && isset($graphIds[(string)$graphId])) $mapping['results'][$index]['graphId'] = (string)$graphId;
+
+            // The backend owns window coverage; accept and discard only a redundant list of IDs
+            // when every claimed ID is already present in this exact window.
+            if (array_key_exists('sourceIds', $result) && is_array($result['sourceIds']) && array_is_list($result['sourceIds'])) {
+                foreach ($result['sourceIds'] as $sourceId) {
+                    if (!is_string($sourceId) || !isset($allowedSourceIds[$sourceId])) {
+                        throw new ApiError('EVIDENCE_INVALID', 'Сопоставление указало источник вне текущего окна.');
+                    }
+                }
+                unset($mapping['results'][$index]['sourceIds']);
+            }
+        }
+        return $this->normalizeSingletonEvidence($mapping);
+    }
+
+    /** Convert a single, exact citation object to its canonical one-element list. */
+    private function normalizeSingletonEvidence(array $value): array
+    {
+        foreach ($value as $key => $child) {
+            if ($key === 'evidence' && is_array($child) && !array_is_list($child)
+                && count($child) === 2 && isset($child['sourceId'], $child['quote'])
+                && is_string($child['sourceId']) && is_string($child['quote'])) {
+                $value[$key] = [$child];
+            } elseif (is_array($child)) {
+                $value[$key] = $this->normalizeSingletonEvidence($child);
+            }
+        }
+        return $value;
     }
 
     /** Bind source coverage once per result on the backend instead of asking the model to repeat long ID lists. */

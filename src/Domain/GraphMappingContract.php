@@ -165,12 +165,20 @@ final class GraphMappingContract
             foreach ($error?->data()->fullPath() ?? [] as $part) {
                 if (is_int($part) || (is_string($part) && preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $part))) $path[] = $part;
             }
-            throw new ApiError('GRAPH_MAPPING_SCHEMA', 'AI вернул данные вне контракта сопоставления граф.', 502, [
+            $args = $error?->args() ?? [];
+            $details = [
                 'schemaStage' => 'local_contract',
                 'schemaKeyword' => $error?->keyword(),
                 'schemaMissingProperties' => array_values(array_filter($error?->args()['missing'] ?? [], static fn($name): bool => is_string($name) && preg_match('/^[A-Za-z][A-Za-z0-9]{0,63}$/D', $name))),
                 'dataPath' => $path,
-            ]);
+            ];
+            $unexpected = array_values(array_unique(array_filter((array)($args['properties'] ?? []), static fn($name): bool => is_string($name) && preg_match('/^[A-Za-z][A-Za-z0-9]{0,63}$/D', $name))));
+            if ($unexpected !== []) $details['schemaAdditionalProperties'] = array_slice($unexpected, 0, 20);
+            $jsonTypes = ['array','object','string','integer','number','boolean','null'];
+            $expectedTypes = array_values(array_filter((array)($args['expected'] ?? []), static fn($type): bool => is_string($type) && in_array($type, $jsonTypes, true)));
+            if ($expectedTypes !== []) $details['schemaExpectedType'] = $expectedTypes;
+            if (is_string($args['type'] ?? null) && in_array($args['type'], $jsonTypes, true)) $details['schemaActualType'] = $args['type'];
+            throw new ApiError('GRAPH_MAPPING_SCHEMA', 'AI вернул данные вне контракта сопоставления граф.', 502, $details);
         }
 
         $itemKeys = array_column($response['items'], 'itemKey');

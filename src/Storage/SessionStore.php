@@ -166,12 +166,16 @@ final class SessionStore
             $diagnostics = $failure['diagnostics'] ?? $failure;
             if (is_array($diagnostics)) {
                 $safeDiagnostics = [];
-                foreach (['schemaStage','schemaKeyword'] as $key) {
+                foreach (['schemaStage','schemaKeyword','schemaActualType'] as $key) {
                     $value = $this->safeMappingIdentifier($diagnostics[$key] ?? null);
                     if ($value !== null) $safeDiagnostics[$key] = $value;
                 }
+                $expectedTypes = array_values(array_filter((array)($diagnostics['schemaExpectedType'] ?? []), static fn($type): bool => is_string($type) && in_array($type, ['array','object','string','integer','number','boolean','null'], true)));
+                if ($expectedTypes !== []) $safeDiagnostics['schemaExpectedType'] = array_values(array_unique($expectedTypes));
                 $missing = array_slice(array_values(array_filter((array)($diagnostics['schemaMissingProperties'] ?? []), fn($name): bool => $this->safeMappingIdentifier($name) !== null)), 0, 40);
                 if ($missing !== []) $safeDiagnostics['schemaMissingProperties'] = $missing;
+                $additional = array_slice(array_values(array_filter((array)($diagnostics['schemaAdditionalProperties'] ?? []), fn($name): bool => $this->safeMappingIdentifier($name) !== null)), 0, 20);
+                if ($additional !== []) $safeDiagnostics['schemaAdditionalProperties'] = $additional;
                 $path = array_slice((array)($diagnostics['dataPath'] ?? []), 0, 12);
                 $safePath = [];
                 foreach ($path as $part) {

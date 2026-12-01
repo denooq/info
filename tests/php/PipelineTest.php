@@ -81,7 +81,7 @@ test('the OCR pipeline sends all graph targets once and persists the structured 
     same('reviewing', $state['phase']);
     same('ETHYL ACETATE', $state['graphMapping']['items'][0]['description']);
     same(1, $ocrCalls); same(1, $mappingCalls);
-    same('customs-graph-mapping-v2.7.0', $state['graphMappingPromptVersion']);
+    same('customs-graph-mapping-v2.8.0', $state['graphMappingPromptVersion']);
     same(true,$state['graphMappingRunComplete']);
     same(57,count(array_unique(array_column($state['graphMappingResults']['targets'],'graphId'))));
 });
@@ -93,7 +93,9 @@ test('a local graph contract rejection is visible in the public session without 
     (new Uploads($config, $store))->addFromPath($id, dirname(__DIR__, 2) . '/reference/source-documents/example2/авиа.pdf', 'invoice.pdf', $typed['dataRevision'], false, 'kind-04021');
     $client = new MistralClient($config, static function (string $url): array {
         if (str_ends_with($url, '/ocr')) return ['status' => 200, 'body' => json_encode(['pages' => [['index' => 0, 'markdown' => 'Invoice ETHYL ACETATE']]])];
-        return ['status' => 200, 'body' => json_encode(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode(['schemaVersion' => 'invalid', 'privateOcrEcho' => 'CONFIDENTIAL SOURCE TEXT'])]]]])];
+        $mapping = ['schemaVersion' => 'graph-mapping-v2', 'items' => [], 'results' => [], 'documentRecords' => [], 'dtsFacts' => [], 'referenceSelections' => [], 'catalogRequests' => [], 'contextRequests' => [], 'warnings' => []];
+        $mapping['opaqueField'] = 'CONFIDENTIAL SOURCE TEXT';
+        return ['status' => 200, 'body' => json_encode(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode($mapping)]]]])];
     });
     $pipeline = new Pipeline($config, $store, $client); $pipeline->start($id); $pipeline->tick();
     $state = $store->read($id);
@@ -101,7 +103,8 @@ test('a local graph contract rejection is visible in the public session without 
     same('completed_with_errors', $state['graphMappingOutcome']);
     same('GRAPH_MAPPING_SCHEMA', $state['graphMappingFailures'][0]['code']);
     same('local_contract', $state['graphMappingFailures'][0]['diagnostics']['schemaStage']);
-    same('customs-graph-mapping-v2.7.0', $state['graphMappingPromptVersion']);
+    same(['opaqueField'], $state['graphMappingFailures'][0]['diagnostics']['schemaAdditionalProperties']);
+    same('customs-graph-mapping-v2.8.0', $state['graphMappingPromptVersion']);
 
     $hadSessionCookie = array_key_exists('customs_session', $_COOKIE);
     $previousSessionCookie = $_COOKIE['customs_session'] ?? null;
@@ -115,6 +118,7 @@ test('a local graph contract rejection is visible in the public session without 
     same('completed_with_errors', $view['graphMappingResults']['outcome']);
     same('GRAPH_MAPPING_SCHEMA', $view['graphMappingFailures'][0]['code']);
     same('local_contract', $view['graphMappingFailures'][0]['diagnostics']['schemaStage']);
+    same(['opaqueField'], $view['graphMappingFailures'][0]['diagnostics']['schemaAdditionalProperties']);
     same($config->get('mapping_model'), $view['graphMappingFailures'][0]['mappingModel']);
     truth($view['graphMappingFailures'][0]['requestBytes'] > 0);
     $serialized = json_encode($view, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
