@@ -56,6 +56,9 @@ final class GraphMappingResultStore
         $state['graphMappingFingerprint'] = $fingerprint;
         $state['graphMappingExpectedSourceIds'] = array_values(array_unique($expectedSourceIds));
         $state['graphMappingRunComplete'] = false;
+        $state['graphMappingOutcome'] = 'running';
+        $state['graphMappingFailures'] = [];
+        $state['graphMappingPromptVersion'] = Mapper::PROMPT_VERSION;
         $state['graphMappingParts'] = [];
         $state['graphMappingResults'] = null;
         $state = (new CandidateMerger($this->registry))->reconcile($state);
@@ -235,6 +238,9 @@ final class GraphMappingResultStore
         }
         return [
             'version' => '1.0.0', 'complete' => (bool)($state['graphMappingRunComplete'] ?? false),
+            'outcome' => $state['graphMappingOutcome'] ?? ((bool)($state['graphMappingRunComplete'] ?? false)
+                ? (($state['graphMappingFailures'] ?? []) === [] ? 'completed' : 'completed_with_errors')
+                : (isset($state['graphMappingFingerprint']) ? 'running' : 'idle')),
             'targets' => $targets, 'dtsFacts' => $this->projectDtsFacts($state, $dtsFacts),
         ];
     }

@@ -19,6 +19,9 @@ export type Session = {
   documents: { id: string; name: string; mime: string; size: number; pages: number; status: string; groupId?:string|null;documentKind?:string|null;classifierVersion?:string|null;error?: { code: string; message: string } | null }[];
   jobs: { id: string; kind: string; documentId?: string; status: string; error?: ProcessingError | null }[];
   candidates: Record<string, Candidate>; evidence: Record<string, Evidence>; mappingIssues?: { message: string }[];
+  graphMappingOutcome?: 'idle'|'running'|'completed'|'completed_with_errors'|'failed';
+  graphMappingPromptVersion?: string|null;
+  graphMappingFailures?: {code:string;window?:number;requestBytes?:number;mappingModel?:string;promptVersion?:string;providerStatus?:number;providerType?:string;providerCode?:string;providerParam?:string;providerMessage?:string;diagnostics?:{schemaStage?:string;schemaKeyword?:string;schemaMissingProperties?:string[];dataPath?:(string|number)[];jsonErrorCode?:number}}[];
   error: ProcessingError | null;
   mappingWindowProgress?: { completed: number; lastWindow?: { index?: number; count?: number } | null; contextRequestsServed?: number; calls?: number; attemptedCalls?: number; repairs?: number; inputBytes?: number; contextFallbacks?:number; effectiveContextBytes?:number; lastFailure?:ProcessingError['details'] };
   ready: boolean; calculation: unknown;

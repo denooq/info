@@ -198,7 +198,18 @@ final class Queue
                         $current['documents'][$job['documentId']]['error'] = $safe;
                     }
                     if (!$retry) $current['error'] = $safe;
-                    if(!$retry&&$job['kind']==='mapping')$current['phase']='reviewing';
+                    if(!$retry&&$job['kind']==='mapping') {
+                        $current['phase']='reviewing';
+                        $current['graphMappingRunComplete'] = false;
+                        $current['graphMappingOutcome'] = 'failed';
+                        $current['graphMappingFailures'][] = [
+                            'code' => $safe['code'],
+                            'window' => $safe['details']['windowIndex'] ?? null,
+                            'mappingModel' => $safe['details']['mappingModel'] ?? $this->config->get('mapping_model'),
+                            'requestBytes' => $safe['details']['requestBytes'] ?? null,
+                            ...($safe['details'] ?? []),
+                        ];
+                    }
                     return $current;
                 }, false);
             } catch (ApiError $storageError) {

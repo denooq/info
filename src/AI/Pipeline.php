@@ -90,6 +90,8 @@ final class Pipeline
                 $safe = ['code' => 'MAPPING_OCR_CACHE_REQUIRED', 'message' => 'Не найден сохранённый текст распознавания. Вернитесь к документам и повторите распознавание.'];
                 $this->store->mutate($sessionId, null, function (array $current) use ($safe): array {
                     $current['phase'] = 'reviewing'; $current['error'] = $safe; $current['graphMappingRunComplete'] = false;
+                    $current['graphMappingOutcome'] = 'failed';
+                    $current['graphMappingFailures'] = [['code' => $safe['code']]];
                     return $current;
                 }, false);
                 return;
@@ -102,7 +104,14 @@ final class Pipeline
                 $this->store->mutate($sessionId, null, function (array $current) use ($safe): array {
                     $current['phase'] = 'reviewing'; $current['error'] = $safe;
                     $current['graphMappingRunComplete'] = false;
-                    $current['graphMappingFailures'][] = ['code' => $safe['code'], 'details' => $safe['details'] ?? null];
+                    $current['graphMappingOutcome'] = 'failed';
+                    $current['graphMappingFailures'] = [[
+                        'code' => $safe['code'],
+                        'mappingModel' => $this->config->get('mapping_model'),
+                        'promptVersion' => Mapper::PROMPT_VERSION,
+                        'requestBytes' => $safe['details']['requestBytes'] ?? $safe['details']['measuredBytes'] ?? null,
+                        ...($safe['details'] ?? []),
+                    ]];
                     return $current;
                 }, false);
                 return;
@@ -271,17 +280,15 @@ final class Pipeline
                 'attemptedCalls' => (int) (($state['mappingWindowProgress']['attemptedCalls'] ?? 0) + 1),
                 'lastFailure' => array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','windowIndex','mappingModel'])),
             ];
-            $state['graphMappingFailures'][] = [
-                'code' => 'MAPPING_PROVIDER_CONTEXT_LIMIT',
-                ...array_intersect_key($request, array_flip(['providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','windowIndex'])),
-            ];
             $state['phase'] = 'recognizing';
             $state['graphMappingRunComplete'] = false;
+            $state['graphMappingOutcome'] = 'running';
             return $state;
         }
         if (($payload['window'] ?? null) === null) {
             $state['mappingProgress'][$job['fingerprint']] = $payload['cursor'];
             $state['graphMappingRunComplete'] = true;
+            $state['graphMappingOutcome'] = ($state['graphMappingFailures'] ?? []) === [] ? 'completed' : 'completed_with_errors';
             $state['graphMappingResults'] = (new GraphMappingResultStore())->project($state);
             $state['phase'] = 'reviewing';
             return $state;
@@ -303,7 +310,13 @@ final class Pipeline
         $state['graphMappingRepairs'] = ($state['graphMappingRepairs'] ?? 0) + (int)($payload['response']['repairs'] ?? 0);
         $state['graphMappingInputBytes'] = ($state['graphMappingInputBytes'] ?? 0) + (int)($payload['response']['inputBytes'] ?? 0);
         if (($payload['response']['failureCode'] ?? null) !== null) {
-            $failure = ['code' => $payload['response']['failureCode'], 'window' => $payload['window']['index'] ?? null];
+            $failure = [
+                'code' => $payload['response']['failureCode'],
+                'window' => $payload['window']['index'] ?? null,
+                'mappingModel' => $this->config->get('mapping_model'),
+                'requestBytes' => (int)($payload['response']['inputBytes'] ?? 0),
+                'promptVersion' => $payload['response']['promptVersion'] ?? Mapper::PROMPT_VERSION,
+            ];
             $diagnostics = array_intersect_key((array)($payload['response']['failureDetails'] ?? []), array_flip(['schemaStage','schemaKeyword','schemaMissingProperties','dataPath','jsonErrorCode']));
             if ($diagnostics !== []) $failure['diagnostics'] = $diagnostics;
             $state['graphMappingFailures'][] = $failure;
@@ -318,6 +331,9 @@ final class Pipeline
         }
         $state['phase'] = $payload['more'] ? 'recognizing' : 'reviewing';
         $state['graphMappingRunComplete'] = !$payload['more'];
+        $state['graphMappingOutcome'] = !$payload['more']
+            ? (($state['graphMappingFailures'] ?? []) === [] ? 'completed' : 'completed_with_errors')
+            : 'running';
         if (($payload['servedContextRequests'] ?? []) !== []) {
             $served = [];
             foreach ($payload['servedContextRequests'] as $request) foreach ($request['sourceIds'] ?? [] as $id) $served[$id] = true;

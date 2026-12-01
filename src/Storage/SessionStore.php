@@ -110,6 +110,9 @@ final class SessionStore
     {
         $state = (new \Customs\Domain\StatutoryRules())->apply($state);
         $copy = array_intersect_key($state, array_flip(['createdAt','expiresAt','dataRevision','phase','csrfToken','draft','candidates','evidence','calculation','error','registryVersion','mappingIssues','exchangeRates','migrationNotices','graphMappingResults','mappingWindowProgress']));
+        $copy['graphMappingOutcome'] = $this->graphMappingOutcome($state);
+        $copy['graphMappingFailures'] = $this->publicGraphMappingFailures($state['graphMappingFailures'] ?? []);
+        $copy['graphMappingPromptVersion'] = $this->safeMappingIdentifier($state['graphMappingPromptVersion'] ?? null);
         $copy['capabilities']=['nbkRates'=>true,'graphs'=>true,'export'=>false];
         $copy['profile']='im40-kz-graphs';$copy['uploadGroups']=array_values($state['uploadGroups']??[]);
         $copy['graphProjection']=(new \Customs\Domain\GraphProjection())->project($state);
@@ -122,6 +125,73 @@ final class SessionStore
         $copy['calculationValidation']=(new \Customs\Domain\Validator(new \Customs\Domain\Registry()))->validate($state);
         $copy['validation']=$copy['reviewValidation'];
         return $copy;
+    }
+
+    private function graphMappingOutcome(array $state): string
+    {
+        $outcome = $state['graphMappingOutcome'] ?? null;
+        if (in_array($outcome, ['idle','running','completed','completed_with_errors','failed'], true)) return $outcome;
+        if ((bool)($state['graphMappingRunComplete'] ?? false)) {
+            return ($state['graphMappingFailures'] ?? []) === [] ? 'completed' : 'completed_with_errors';
+        }
+        if (isset($state['graphMappingFingerprint'])) return 'running';
+        return 'idle';
+    }
+
+    /** Project only bounded diagnostics; never serialize provider payloads or document content. */
+    private function publicGraphMappingFailures(array $failures): array
+    {
+        $public = [];
+        foreach (array_slice($failures, -50) as $failure) {
+            if (!is_array($failure)) continue;
+            $entry = [];
+            $code = $this->safeMappingIdentifier($failure['code'] ?? null);
+            if ($code === null) continue;
+            $entry['code'] = $code;
+            if (is_int($failure['window'] ?? null) && $failure['window'] >= 0) $entry['window'] = $failure['window'];
+            foreach (['providerStatus','requestBytes','measuredBytes','limitBytes','effectiveContextBytes','fallbackCount','jsonErrorCode'] as $key) {
+                if (is_int($failure[$key] ?? null) && $failure[$key] >= 0) $entry[$key] = $failure[$key];
+            }
+            foreach (['providerType','providerCode','providerParam','mappingModel','promptVersion'] as $key) {
+                $value = $this->safeMappingIdentifier($failure[$key] ?? null, $key === 'providerParam' ? '/^[A-Za-z0-9_.\[\]-]{1,120}$/D' : null);
+                if ($value !== null) $entry[$key] = $value;
+            }
+            if (is_string($failure['providerMessage'] ?? null)) {
+                $message = trim(preg_replace('/[\x00-\x1F\x7F]/u', ' ', $failure['providerMessage']) ?? '');
+                if ($message !== '' && strlen($message) <= 320
+                    && !preg_match('/\bmstrl_[A-Za-z0-9_-]{12,}\b|\bBearer\s+\S+|\b(?:api[_-]?key|access[_-]?token|authorization)\s*[:=]\s*[^\s,;]+|\b[A-Za-z0-9_-]{40,}\b/i', $message)) {
+                    $entry['providerMessage'] = $message;
+                }
+            }
+            $diagnostics = $failure['diagnostics'] ?? $failure;
+            if (is_array($diagnostics)) {
+                $safeDiagnostics = [];
+                foreach (['schemaStage','schemaKeyword'] as $key) {
+                    $value = $this->safeMappingIdentifier($diagnostics[$key] ?? null);
+                    if ($value !== null) $safeDiagnostics[$key] = $value;
+                }
+                $missing = array_slice(array_values(array_filter((array)($diagnostics['schemaMissingProperties'] ?? []), fn($name): bool => $this->safeMappingIdentifier($name) !== null)), 0, 40);
+                if ($missing !== []) $safeDiagnostics['schemaMissingProperties'] = $missing;
+                $path = array_slice((array)($diagnostics['dataPath'] ?? []), 0, 12);
+                $safePath = [];
+                foreach ($path as $part) {
+                    if (is_int($part) && $part >= 0) $safePath[] = $part;
+                    elseif ($this->safeMappingIdentifier($part) !== null) $safePath[] = $part;
+                }
+                if ($safePath !== []) $safeDiagnostics['dataPath'] = $safePath;
+                if (is_int($diagnostics['jsonErrorCode'] ?? null)) $safeDiagnostics['jsonErrorCode'] = $diagnostics['jsonErrorCode'];
+                if ($safeDiagnostics !== []) $entry['diagnostics'] = $safeDiagnostics;
+            }
+            $public[] = $entry;
+        }
+        return $public;
+    }
+
+    private function safeMappingIdentifier(mixed $value, ?string $pattern = null): ?string
+    {
+        if (!is_string($value)) return null;
+        $pattern ??= '/^[A-Za-z0-9_.-]{1,100}$/D';
+        return preg_match($pattern, $value) ? $value : null;
     }
 
     /** Retry only server-recorded file removals; never accept these paths over HTTP. */
