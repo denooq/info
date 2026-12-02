@@ -81,7 +81,7 @@ test('the OCR pipeline sends all graph targets once and persists the structured 
     same('reviewing', $state['phase']);
     same('ETHYL ACETATE', $state['graphMapping']['items'][0]['description']);
     same(1, $ocrCalls); same(1, $mappingCalls);
-    same('customs-graph-mapping-v2.9.0', $state['graphMappingPromptVersion']);
+    same('customs-graph-mapping-v2.10.0', $state['graphMappingPromptVersion']);
     same(true,$state['graphMappingRunComplete']);
     same(57,count(array_unique(array_column($state['graphMappingResults']['targets'],'graphId'))));
 });
@@ -104,7 +104,7 @@ test('a local graph contract rejection is visible in the public session without 
     same('GRAPH_MAPPING_SCHEMA', $state['graphMappingFailures'][0]['code']);
     same('local_contract', $state['graphMappingFailures'][0]['diagnostics']['schemaStage']);
     same(['opaqueField'], $state['graphMappingFailures'][0]['diagnostics']['schemaAdditionalProperties']);
-    same('customs-graph-mapping-v2.9.0', $state['graphMappingPromptVersion']);
+    same('customs-graph-mapping-v2.10.0', $state['graphMappingPromptVersion']);
 
     $hadSessionCookie = array_key_exists('customs_session', $_COOKIE);
     $previousSessionCookie = $_COOKIE['customs_session'] ?? null;
@@ -116,9 +116,9 @@ test('a local graph contract rejection is visible in the public session without 
     }
     same('completed_with_errors', $view['graphMappingOutcome']);
     same('completed_with_errors', $view['graphMappingResults']['outcome']);
-    same('customs-graph-mapping-v2.9.0', $view['graphMappingPromptVersion']);
+    same('customs-graph-mapping-v2.10.0', $view['graphMappingPromptVersion']);
     same('GRAPH_MAPPING_SCHEMA', $view['graphMappingFailures'][0]['code']);
-    same('customs-graph-mapping-v2.9.0', $view['graphMappingFailures'][0]['promptVersion']);
+    same('customs-graph-mapping-v2.10.0', $view['graphMappingFailures'][0]['promptVersion']);
     same('local_contract', $view['graphMappingFailures'][0]['diagnostics']['schemaStage']);
     same(['opaqueField'], $view['graphMappingFailures'][0]['diagnostics']['schemaAdditionalProperties']);
     same($config->get('mapping_model'), $view['graphMappingFailures'][0]['mappingModel']);

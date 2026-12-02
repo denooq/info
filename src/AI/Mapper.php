@@ -9,7 +9,7 @@ use Customs\Http\ApiError;
 /** Whole-bundle semantic mapper with bounded source windows and repairs. */
 final class Mapper
 {
-    public const PROMPT_VERSION = 'customs-graph-mapping-v2.9.0';
+    public const PROMPT_VERSION = 'customs-graph-mapping-v2.10.0';
     private const REPAIR_CONTEXT_RESERVE_BYTES = 24_000;
     private GraphMappingContract $contract;
 
@@ -157,6 +157,7 @@ final class Mapper
                 break;
             }
             $totalInputBytes += $requestBytes;
+            $candidate = null;
             try {
                 $response = $this->client->structured($prompt, $input);
             } catch (ApiError $error) {
@@ -209,7 +210,11 @@ final class Mapper
                     $repairRequest = ['reason' => $error->errorCode, 'diagnostic' => $failureDetails, 'instruction' => 'Верни корректный JSON-объект graph-mapping-v2 напрямую. Исправь только указанную структурную проблему. Перепроверь значения и цитаты по sourceId; не повторяй непроверенное предложение.', 'attempt' => $attempt + 1];
                     continue;
                 }
-                $mapping = $this->incompleteMapping([], $error->getMessage());
+                $mapping = is_array($candidate)
+                    ? $this->retainVerifiedCandidates($candidate, $manifest['sources'], $allIds, $window)
+                    : null;
+                $mapping = $mapping
+                    ?? $this->incompleteMapping([], $error->getMessage());
             } catch (\JsonException $error) {
                 $failure = 'GRAPH_MAPPING_SCHEMA';
                 $failureDetails = ['schemaStage' => 'provider_json_decode', 'jsonErrorCode' => $error->getCode()];
@@ -291,17 +296,24 @@ final class Mapper
         // Normalize their shape before validating document facts against the strict contract.
         $mapping['schemaVersion'] = GraphMappingContract::SCHEMA_VERSION;
         foreach (['items','results','documentRecords','dtsFacts','referenceSelections','catalogRequests','contextRequests'] as $key) {
-            if (!is_array($mapping[$key] ?? null) || !array_is_list($mapping[$key])) $mapping[$key] = [];
+            if (!array_key_exists($key, $mapping)) { $mapping[$key] = []; continue; }
+            if (!is_array($mapping[$key]) || !array_is_list($mapping[$key])) {
+                throw new ApiError('GRAPH_MAPPING_SCHEMA', 'Ответ Mistral содержит некорректную структуру сопоставления.', 502, [
+                    'schemaStage' => 'provider_shape', 'dataPath' => [$key],
+                ]);
+            }
         }
         if (!is_array($mapping['warnings'] ?? null) || !array_is_list($mapping['warnings'])) $mapping['warnings'] = [];
         else $mapping['warnings'] = array_values(array_filter($mapping['warnings'], static fn($warning): bool => is_string($warning) && trim($warning) !== ''));
 
         $mapping = $this->normalizeSingletonEvidence($mapping);
         $this->promoteNestedGoods($mapping);
-        $allowedSourceIds = array_fill_keys(array_values(array_filter($window['sourceIds'] ?? [], 'is_string')), true);
         $graphIds = array_fill_keys(array_map('strval', array_keys($this->contract->positions())), true);
         foreach ($mapping['results'] ?? [] as $index => $result) {
             if (!is_array($result)) continue;
+            // This is model-added explanatory metadata, not a declaration fact. The backend
+            // owns the binding-priority rule, so discard this exact known extra property.
+            unset($mapping['results'][$index]['ruleSource']);
             $graphId = $result['graphId'] ?? null;
             if (is_int($graphId) && isset($graphIds[(string)$graphId])) $mapping['results'][$index]['graphId'] = (string)$graphId;
 
@@ -314,16 +326,9 @@ final class Mapper
                 if (is_array($positionValue) && isset($position['positionValue']['type'])) $mapping['results'][$index]['positionValue']['valueType'] = $position['positionValue']['type'];
             }
 
-            // The backend owns window coverage; accept and discard only a redundant list of IDs
-            // when every claimed ID is already present in this exact window.
-            if (array_key_exists('sourceIds', $result) && is_array($result['sourceIds']) && array_is_list($result['sourceIds'])) {
-                foreach ($result['sourceIds'] as $sourceId) {
-                    if (!is_string($sourceId) || !isset($allowedSourceIds[$sourceId])) {
-                        throw new ApiError('EVIDENCE_INVALID', 'Сопоставление указало источник вне текущего окна.');
-                    }
-                }
-                unset($mapping['results'][$index]['sourceIds']);
-            }
+            // Window coverage is backend-owned. This redundant model field is discarded;
+            // actual cited sourceIds in evidence are validated separately and remain strict.
+            unset($mapping['results'][$index]['sourceIds']);
             if (!is_string($mapping['results'][$index]['reason'] ?? null)) $mapping['results'][$index]['reason'] = null;
         }
 
@@ -338,6 +343,120 @@ final class Mapper
             if (isset($normalized[0])) $mapping['dtsFacts'][$index]['value'] = $normalized[0];
         }
         return $this->normalizeSingletonEvidence($mapping);
+    }
+
+    /** Keep only independently valid candidates after a bounded repair sequence fails. */
+    private function retainVerifiedCandidates(array $candidate, array $sources, array $knownIds, array $window): ?array
+    {
+        $mapping = $candidate;
+        for ($attempt = 0; $attempt < 32; $attempt++) {
+            try {
+                $this->contract->validateResponse($mapping);
+                $this->verifyEvidence($mapping, $sources, $knownIds);
+                (new GraphMappingVerifier($this->contract))->verify($mapping, $sources);
+                $existingTargets = [];
+                foreach ($mapping['results'] as $result) $existingTargets[$result['graphId'] . '/' . ($result['itemKey'] ?? '_')] = true;
+                foreach ($this->missingTargets($mapping, $window) as $target) {
+                    $key = $target['graphId'] . '/' . ($target['itemKey'] ?? '_');
+                    if (isset($existingTargets[$key])) continue;
+                    $this->upsertIncompleteResult($mapping, $target, 'AI не вернул проверенное значение для этой графы.', array_values($window['sourceIds'] ?? []));
+                }
+                return $this->normalizeWindowAbsence($mapping, $window);
+            } catch (ApiError $validationError) {
+                if (!$this->discardRejectedCandidate($mapping, $validationError)) return null;
+            }
+        }
+        return null;
+    }
+
+    /** Drop one unsafe model proposal using its safe contract path; never rewrite its facts. */
+    private function discardRejectedCandidate(array &$mapping, ApiError $error): bool
+    {
+        $path = $error->details['dataPath'] ?? [];
+        if (!is_array($path) || $path === []) return false;
+
+        $index = $this->pathIndex($path[1] ?? null);
+        if (($error->errorCode === 'GRAPH_MAPPING_SCHEMA') && ($path[0] ?? null) === 'results'
+            && $index !== null && isset($mapping['results'][$index])
+            && ($error->details['schemaAdditionalProperties'] ?? []) === ['ruleSource']) {
+            unset($mapping['results'][$index]['ruleSource']);
+            return true;
+        }
+
+        $collection = $path[0] ?? null;
+        if (!is_string($collection) || $index === null || !isset($mapping[$collection][$index])) return false;
+
+        $valueIndex = $this->pathIndex($path[3] ?? null);
+        if ($collection === 'results' && count($path) >= 4 && ($path[2] ?? null) === 'values' && $valueIndex !== null
+            && array_key_exists($valueIndex, $mapping['results'][$index]['values'] ?? [])) {
+            unset($mapping['results'][$index]['values'][$valueIndex]);
+            $mapping['results'][$index]['values'] = array_values($mapping['results'][$index]['values']);
+            $this->refreshResultStatus($mapping['results'][$index]);
+            return true;
+        }
+        if ($collection === 'results' && ($path[2] ?? null) === 'positionValue') {
+            $mapping['results'][$index]['positionValue'] = null;
+            $this->refreshResultStatus($mapping['results'][$index]);
+            return true;
+        }
+        if ($collection === 'documentRecords' && count($path) >= 4 && ($path[2] ?? null) === 'values' && $valueIndex !== null) {
+            unset($mapping['documentRecords'][$index]['values'][$valueIndex]);
+            $mapping['documentRecords'][$index]['values'] = array_values($mapping['documentRecords'][$index]['values']);
+            if ($mapping['documentRecords'][$index]['values'] === []) unset($mapping['documentRecords'][$index]);
+            return true;
+        }
+        if ($collection === 'dtsFacts' || $collection === 'referenceSelections' || $collection === 'catalogRequests' || $collection === 'contextRequests') {
+            unset($mapping[$collection][$index]);
+            $mapping[$collection] = array_values($mapping[$collection]);
+            return true;
+        }
+        if ($collection === 'items') {
+            $itemKey = $mapping['items'][$index]['itemKey'] ?? null;
+            unset($mapping['items'][$index]);
+            $mapping['items'] = array_values($mapping['items']);
+            if (is_string($itemKey)) {
+                foreach ($mapping['results'] as $resultIndex => $result) if (($result['itemKey'] ?? null) === $itemKey) unset($mapping['results'][$resultIndex]);
+                foreach ($mapping['documentRecords'] as $recordIndex => $record) if (in_array($itemKey, $record['itemKeys'] ?? [], true)) unset($mapping['documentRecords'][$recordIndex]);
+                foreach ($mapping['dtsFacts'] as $factIndex => $fact) if (($fact['itemKey'] ?? null) === $itemKey) unset($mapping['dtsFacts'][$factIndex]);
+                foreach ($mapping['catalogRequests'] as $requestIndex => $request) if (($request['itemKey'] ?? null) === $itemKey) unset($mapping['catalogRequests'][$requestIndex]);
+                $mapping['results'] = array_values($mapping['results']);
+                $mapping['documentRecords'] = array_values($mapping['documentRecords']);
+                $mapping['dtsFacts'] = array_values($mapping['dtsFacts']);
+                $mapping['catalogRequests'] = array_values($mapping['catalogRequests']);
+            }
+            return true;
+        }
+        if ($collection === 'results' || $collection === 'documentRecords') {
+            unset($mapping[$collection][$index]);
+            $mapping[$collection] = array_values($mapping[$collection]);
+            return true;
+        }
+        return false;
+    }
+
+    private function pathIndex(mixed $value): ?int
+    {
+        if (is_int($value) && $value >= 0) return $value;
+        if (is_string($value) && preg_match('/^(?:0|[1-9]\d{0,8})$/D', $value)) return (int)$value;
+        return null;
+    }
+
+    private function refreshResultStatus(array &$result): void
+    {
+        $values = $result['values'] ?? [];
+        $hasPosition = is_array($result['positionValue'] ?? null);
+        if ($values === [] && !$hasPosition) {
+            $result['status'] = 'incomplete';
+            $result['reason'] = 'Предложение не прошло локальную проверку источника или типа поля.';
+            return;
+        }
+        $seen = [];
+        foreach ($values as $value) {
+            $fieldId = $value['fieldId'] ?? '';
+            $canonical = json_encode($value['normalizedValue'] ?? null, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            $seen[$fieldId][$canonical] = true;
+        }
+        $result['status'] = count(array_filter($seen, static fn(array $options): bool => count($options) > 1)) > 0 ? 'conflict' : 'found';
     }
 
     /** Move only canonical, evidence-bearing goods rows out of a commonly nested model shape. */
@@ -452,20 +571,20 @@ final class Mapper
         return $values;
     }
 
-    private function incompleteResult(array $target, string $reason): array
+    private function incompleteResult(array $target, string $reason, array $searchedSourceIds = []): array
     {
-        return ['graphId' => $target['graphId'], 'itemKey' => $target['itemKey'], 'status' => 'incomplete', 'values' => [], 'positionValue' => null, 'searchedSourceIds' => [], 'reason' => $reason];
+        return ['graphId' => $target['graphId'], 'itemKey' => $target['itemKey'], 'status' => 'incomplete', 'values' => [], 'positionValue' => null, 'searchedSourceIds' => $searchedSourceIds, 'reason' => $reason];
     }
 
-    private function upsertIncompleteResult(array &$mapping, array $target, string $reason): void
+    private function upsertIncompleteResult(array &$mapping, array $target, string $reason, array $searchedSourceIds = []): void
     {
         foreach ($mapping['results'] as $index => $result) {
             if ($result['graphId'] === $target['graphId'] && ($result['itemKey'] ?? null) === ($target['itemKey'] ?? null)) {
-                $mapping['results'][$index] = $this->incompleteResult($target, $reason);
+                $mapping['results'][$index] = $this->incompleteResult($target, $reason, $searchedSourceIds);
                 return;
             }
         }
-        $mapping['results'][] = $this->incompleteResult($target, $reason);
+        $mapping['results'][] = $this->incompleteResult($target, $reason, $searchedSourceIds);
     }
 
     private function incompleteMapping(array $mapping, string $reason): array
@@ -550,17 +669,18 @@ final class Mapper
     private function verifyEvidence(array $mapping, array $sources, array $knownIds): void
     {
         $index = new SourceIndex($sources);
-        $walk = function (mixed $value) use (&$walk, $index, $knownIds): void {
+        $walk = function (mixed $value, array $path = []) use (&$walk, $index, $knownIds): void {
             if (!is_array($value)) return;
             if (isset($value['sourceId'], $value['quote'])) {
-                if (!isset($knownIds[$value['sourceId']])) throw new ApiError('EVIDENCE_INVALID', 'Сопоставление сослалось на источник вне текущего комплекта.');
-                $index->verify($value);
+                if (!isset($knownIds[$value['sourceId']])) throw new ApiError('EVIDENCE_INVALID', 'Сопоставление сослалось на источник вне текущего комплекта.', 502, ['dataPath' => $path]);
+                try { $index->verify($value); }
+                catch (ApiError $error) { throw new ApiError('EVIDENCE_INVALID', $error->getMessage(), 502, ['dataPath' => $path]); }
                 return;
             }
             foreach ($value as $key => $child) {
                 if (in_array($key, ['searchedSourceIds', 'sourceIds'], true) && is_array($child))
-                    foreach ($child as $sourceId) if (!is_string($sourceId) || !isset($knownIds[$sourceId])) throw new ApiError('EVIDENCE_INVALID', 'Сопоставление указало неизвестный источник.');
-                $walk($child);
+                    foreach ($child as $indexInList => $sourceId) if (!is_string($sourceId) || !isset($knownIds[$sourceId])) throw new ApiError('EVIDENCE_INVALID', 'Сопоставление указало неизвестный источник.', 502, ['dataPath' => [...$path, $key, $indexInList]]);
+                $walk($child, [...$path, $key]);
             }
         };
         $walk($mapping);

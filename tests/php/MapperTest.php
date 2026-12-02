@@ -174,7 +174,7 @@ test('Mapper losslessly normalizes service fields before full evidence and graph
             'fieldId' => 'goods.description', 'valueType' => 'string', 'rawValue' => 'ETHYL ACETATE',
             'normalizedValue' => 'ETHYL ACETATE', 'evidence' => ['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE'],
         ]],
-        'sourceIds' => [$sourceId],
+        'sourceIds' => ['model-added-source-outside-session'],
     ];
     $mapper = new Mapper(new MistralClient(new Config(['mistral_api_key' => 'test-placeholder']), fn() => graphMappingResponse($mapping)));
     $result = $mapper->request($manifest, [], ['maxRepairs' => 0]);
@@ -218,6 +218,42 @@ test('Mapper repairs known protocol shape drift while keeping fact evidence stri
     same('decimal', $result['mapping']['results'][0]['values'][0]['valueType']);
     same([], $result['mapping']['warnings']);
     truth(!array_key_exists('items', $result['mapping']['results'][0]));
+});
+
+test('Mapper keeps verified declaration values when other candidates in the same window are malformed', function (): void {
+    $manifest = (new SourceManifest())->build([[
+        'documentId' => str_repeat('c', 32), 'name' => 'invoice.pdf', 'contentHash' => 'hash-partial-candidates',
+        'documentKind' => '04021', 'allowsNewGoods' => true,
+        'pages' => [['page' => 1, 'blocks' => [['id' => 'p1-b0', 'text' => 'ANHUI RUIBAI NEW MATERIAL CO., LTD. Huaibei ETHYL ACETATE gross 27860 KGS']]]], 'sheets' => [],
+    ]], 'session-partial-candidates');
+    $sourceId = $manifest['sources'][0]['pages'][0]['blocks'][0]['sourceId'];
+    $mapping = emptyGraphMapping();
+    $mapping['items'][] = ['itemKey' => 'goods-1', 'description' => 'ETHYL ACETATE', 'evidence' => [['sourceId' => $sourceId, 'quote' => 'ETHYL ACETATE']]];
+    $mapping['results'][] = [
+        'graphId' => '2', 'itemKey' => null, 'status' => 'found', 'positionValue' => null,
+        'values' => [
+            ['fieldId' => 'party.name', 'valueType' => 'string', 'rawValue' => 'ANHUI RUIBAI NEW MATERIAL CO., LTD.', 'normalizedValue' => 'ANHUI RUIBAI NEW MATERIAL CO., LTD.', 'unit' => null, 'currency' => null, 'evidence' => [['sourceId' => $sourceId, 'quote' => 'ANHUI RUIBAI NEW MATERIAL CO., LTD.']]],
+            ['fieldId' => 'party.city', 'valueType' => 'string', 'rawValue' => 'Huaibei', 'normalizedValue' => 'Huaibei', 'unit' => null, 'currency' => null, 'evidence' => [['sourceId' => $sourceId, 'quote' => 'Huaibei']]],
+            ['fieldId' => 'party.unknown', 'valueType' => 'string', 'rawValue' => 'unsafe-binding', 'normalizedValue' => 'unsafe-binding', 'unit' => null, 'currency' => null, 'evidence' => [['sourceId' => $sourceId, 'quote' => 'unsafe-binding']]],
+        ],
+        'searchedSourceIds' => [], 'reason' => null, 'ruleSource' => 'model-added metadata',
+    ];
+    $mapping['results'][] = [
+        'graphId' => '35', 'itemKey' => 'goods-1', 'status' => 'found', 'positionValue' => null,
+        'values' => [['fieldId' => 'goods.grossMass', 'valueType' => 'decimal', 'rawValue' => null, 'normalizedValue' => '27860', 'unit' => 'kg', 'currency' => null, 'evidence' => [['sourceId' => $sourceId, 'quote' => 'gross 27860 KGS']]]],
+        'searchedSourceIds' => [], 'reason' => null,
+    ];
+    $mapper = new Mapper(new MistralClient(new Config(['mistral_api_key' => 'test-placeholder']), fn() => graphMappingResponse($mapping)));
+    $result = $mapper->request($manifest, [], ['maxRepairs' => 0]);
+
+    same('GRAPH_MAPPING_SCHEMA', $result['failureCode']);
+    $sender = array_values(array_filter($result['mapping']['results'], static fn(array $row): bool => $row['graphId'] === '2'))[0];
+    same(['party.name', 'party.city'], array_column($sender['values'], 'fieldId'));
+    same('ANHUI RUIBAI NEW MATERIAL CO., LTD.', $sender['values'][0]['normalizedValue']);
+    truth(!array_key_exists('ruleSource', $sender));
+    $mass = array_values(array_filter($result['mapping']['results'], static fn(array $row): bool => $row['graphId'] === '35'))[0];
+    same('incomplete', $mass['status']);
+    same([], $mass['values']);
 });
 
 test('graph contract errors name safe unexpected properties and JSON types', function (): void {
