@@ -26,3 +26,23 @@ test('session reader migrates a persisted legacy JSON and rejects unknown schema
     $store->mutate($s['id'],0,fn($s)=>$s,false);same(2,json_decode(file_get_contents($path),true)['schemaVersion']);
     $read['schemaVersion']=42;file_put_contents($path,json_encode($read,JSON_THROW_ON_ERROR));errorCode('SESSION_VERSION',fn()=>$store->read($s['id']));
 });
+test('most recently touched upload group moves last on the server so the first page lists it first',function():void {
+    $config=new Customs\Config(['runtime_dir'=>sys_get_temp_dir().'/customs-group-order-'.bin2hex(random_bytes(6))]);$store=new Customs\Storage\SessionStore($config);
+    $groups=new Customs\Documents\UploadGroups();$uploads=new Customs\Documents\Uploads($config,$store);$version=(new Customs\Domain\Classifiers())->version();
+    $order=static fn(array $s):array=>array_column(array_values($s['uploadGroups']),'code');
+    $s=$store->create()['state'];
+    foreach(['02016','03011','11004'] as $code)$s=$store->mutate($s['id'],null,fn($s)=>$groups->change($s,['code'=>$code,'version'=>$version]));
+    same(['02016','03011','11004'],$order($s));
+    $file=dirname(__DIR__,2).'/reference/source-documents/example3-sd20260995/04023-SWIFT.pdf';
+    $s=$uploads->addFromPath($s['id'],$file,'contract.pdf',$s['dataRevision'],false,'kind-03011');
+    same(['02016','11004','03011'],$order($s));
+    $documentsBefore=$s['documents'];
+    $s=$store->mutate($s['id'],null,fn($s)=>$groups->change($s,['code'=>'02016','version'=>$version]));
+    same(['11004','03011','02016'],$order($s));same(3,count($s['uploadGroups']));same($documentsBefore,$s['documents']);
+    $s=$store->mutate($s['id'],null,fn($s)=>$groups->change($s,['action'=>'type','id'=>'kind-03011','code'=>'03012','version'=>$version]));
+    same(['11004','02016','03012'],$order($s));same('03012',array_values($s['documents'])[0]['documentKind']);
+    $s=$uploads->addFromPath($s['id'],$file,'untyped.pdf',$s['dataRevision']);$untyped=array_key_last($s['documents']);
+    $s=$store->mutate($s['id'],null,fn($s)=>$groups->assign($s,$untyped,'kind-11004'));
+    same(['02016','03012','11004'],$order($s));
+    same(['02016','03012','11004'],array_column($store->publicView($store->read($s['id']))['uploadGroups'],'code'));
+});

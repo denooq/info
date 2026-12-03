@@ -53,7 +53,7 @@ final class Uploads
                 @chmod($destination, 0600);
                 $state['documents'][$id] = ['id' => $id, 'name' => $name, 'mime' => $info['mime'], 'size' => $info['size'], 'pages' => $info['pages'], 'hash' => $info['hash'], 'storageName' => basename($destination), 'extension' => $info['extension'], 'status' => 'pending', 'error' => null,...$identity];
                 $state['phase'] = 'uploading';
-                return $state;
+                return $groupId === null ? $state : UploadGroups::touch($state, $groupId);
             },true,$userActivity);
             $committed = true;
             return $state;
