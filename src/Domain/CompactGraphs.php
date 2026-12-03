@@ -25,8 +25,10 @@ final class CompactGraphs
                     [$manual,$newConflict]=$this->legacyManual($draft,$graph,$id);
                     if($manual)$saved=['value'=>$value,'status'=>'manual','evidenceIds'=>$evidence,'reviewedCandidateIds'=>$newConflict?[]:array_column($choices,'id')];
                 }
-                if ($saved === null && $editor['editorKind']!=='documents' && count($choices) === 1) { $value = $choices[0]['value']; $evidence = $choices[0]['evidenceIds']; }
-                if ($saved === null && $editor['editorKind']!=='documents' && count($choices) > 1) $value = null;
+                // The pipeline selects every field by document priority, so the composed draft value stands; alternatives stay as choices.
+                $selectedByPriority = isset($state['fieldMapping']) && $saved === null && $editor['editorKind'] !== 'documents' && !Conditions::missing($value);
+                if (!$selectedByPriority && $saved === null && $editor['editorKind']!=='documents' && count($choices) === 1) { $value = $choices[0]['value']; $evidence = $choices[0]['evidenceIds']; }
+                if (!$selectedByPriority && $saved === null && $editor['editorKind']!=='documents' && count($choices) > 1) $value = null;
                 $inputs = [];
                 foreach ($editor['visibleInputs'] as $fieldId) {
                     $field = $registry->field($fieldId);
@@ -41,7 +43,7 @@ final class CompactGraphs
                 }
                 $pending = $graph['calculationStage'] === 'result' && !$this->current($state);
                 $status = $editor['editorKind'] === 'inactive' ? 'not_applicable' : ($pending ? 'pending_calculation' : (Conditions::missing($value) && $inputs === [] ? 'missing' : ($saved['status'] ?? 'auto')));
-                if ($saved === null && count($choices) > 1) $status = 'conflict';
+                if ($saved === null && count($choices) > 1) $status = $selectedByPriority ? ($this->fieldConflict($draft, $graph, $id) ? 'conflict' : 'auto') : 'conflict';
                 if ($saved !== null) foreach ($choices as $choice) if (!in_array($choice['id'], $saved['reviewedCandidateIds'] ?? [], true) && $choice['value'] !== $saved['value']) $status = 'conflict';
                 if($editor['editorKind']==='documents'&&$choices!==[])$status='conflict';
                 $currentValue=$saved['value']??$value;
@@ -54,6 +56,21 @@ final class CompactGraphs
     }
 
     public static function address(string $graphId, ?string $entityId): string { return 'graph/'.$graphId.'/'.($entityId ?? '_'); }
+
+    /** True when any field of the graph was marked as a conflict between priority documents. */
+    private function fieldConflict(array $draft, array $graph, ?string $goodsId): bool
+    {
+        $registry = new Registry();
+        foreach ($graph['fieldBindings'] as $fieldId) {
+            $field = $registry->field($fieldId);
+            foreach ((new GraphRegistry())->rows($draft, $graph, $field) as $row) {
+                if ($field['scope'] === 'goods' && $row['id'] !== $goodsId) continue;
+                $address = Draft::address($field['scope'], $field['scope'] === 'declaration' ? null : $row['id'], $field['key']);
+                if ($draft['fieldStates'][$address]['conflict'] ?? false) return true;
+            }
+        }
+        return false;
+    }
 
     public function item(array $state, string $graphId, ?string $entityId): array
     {

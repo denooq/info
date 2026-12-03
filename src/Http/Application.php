@@ -52,6 +52,14 @@ final class Application
             if($defaults!==$state['draft'])$state=$this->store->mutate($state['id'],$state['dataRevision'],function($s)use($defaults){$s['draft']=$defaults;return $s;});
             return $this->view($state);
         }
+        if ($method === 'GET' && $path === '/api/session/ocr.json') {
+            // Live view of the OCR caches, so the result is inspectable while recognition is still running.
+            return (new \Customs\FieldMapping\OcrAssembler($this->config))->assemble($state, $this->store->directory($state['id']));
+        }
+        if ($method === 'GET' && $path === '/api/session/mapping.json') {
+            $mapping = \Customs\FieldMapping\FieldMappingRun::read($this->store->directory($state['id']));
+            return $mapping ?? ['version' => \Customs\FieldMapping\MappingAssembler::VERSION, 'status' => 'pending', 'error' => null, 'fields' => [], 'goods' => [], 'documentRecords' => []];
+        }
         if ($method === 'POST' && $path === '/api/rates/manual') {
             $body=$this->body();if(!is_int($body['revision']??null)||!is_string($body['currency']??null)||!is_string($body['value']??null))throw new ApiError('RATES_REQUEST','Укажите текущую версию данных, валюту и курс.',422);
             $service=new \Customs\Rates\ExchangeRates($this->store,$this->bank??new \Customs\Rates\NationalBankClient());

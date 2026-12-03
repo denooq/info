@@ -109,10 +109,10 @@ final class SessionStore
     public function publicView(array $state): array
     {
         $state = (new \Customs\Domain\StatutoryRules())->apply($state);
-        $copy = array_intersect_key($state, array_flip(['createdAt','expiresAt','dataRevision','phase','csrfToken','draft','candidates','evidence','calculation','error','registryVersion','mappingIssues','exchangeRates','migrationNotices','graphMappingResults','mappingWindowProgress']));
-        $copy['graphMappingOutcome'] = $this->graphMappingOutcome($state);
-        $copy['graphMappingFailures'] = $this->publicGraphMappingFailures($state['graphMappingFailures'] ?? []);
-        $copy['graphMappingPromptVersion'] = $this->safeMappingIdentifier($state['graphMappingPromptVersion'] ?? null);
+        $copy = array_intersect_key($state, array_flip(['createdAt','expiresAt','dataRevision','phase','csrfToken','draft','candidates','evidence','calculation','error','registryVersion','mappingIssues','exchangeRates','migrationNotices','fieldMapping']));
+        $copy['graphMappingOutcome'] = \Customs\FieldMapping\FieldMappingRun::projection($state)['outcome'];
+        $copy['graphMappingFailures'] = $this->publicMappingFailures($state['fieldMapping'] ?? []);
+        $copy['graphMappingPromptVersion'] = $this->safeMappingIdentifier($state['fieldMapping']['promptVersion'] ?? null);
         $copy['capabilities']=['nbkRates'=>true,'graphs'=>true,'export'=>false];
         $copy['profile']='im40-kz-graphs';$copy['uploadGroups']=array_values($state['uploadGroups']??[]);
         $copy['graphProjection']=(new \Customs\Domain\GraphProjection())->project($state);
@@ -127,71 +127,28 @@ final class SessionStore
         return $copy;
     }
 
-    private function graphMappingOutcome(array $state): string
+    /** A failed mapping run becomes one entry with bounded, allowlisted diagnostics; never provider payloads or document text. */
+    private function publicMappingFailures(array $summary): array
     {
-        $outcome = $state['graphMappingOutcome'] ?? null;
-        if (in_array($outcome, ['idle','running','completed','completed_with_errors','failed'], true)) return $outcome;
-        if ((bool)($state['graphMappingRunComplete'] ?? false)) {
-            return ($state['graphMappingFailures'] ?? []) === [] ? 'completed' : 'completed_with_errors';
+        $error = $summary['error'] ?? null;
+        if (($summary['status'] ?? null) !== 'failed' || !is_array($error)) return [];
+        $code = $this->safeMappingIdentifier($error['code'] ?? null);
+        if ($code === null) return [];
+        $details = is_array($error['details'] ?? null) ? $error['details'] : [];
+        $entry = ['code' => $code];
+        foreach (['providerStatus','requestBytes','limitBytes','transportErrno','transportElapsedMs','transportConnectMs'] as $key) {
+            if (is_int($details[$key] ?? null) && $details[$key] >= 0) $entry[$key] = $details[$key];
         }
-        if (isset($state['graphMappingFingerprint'])) return 'running';
-        return 'idle';
-    }
-
-    /** Project only bounded diagnostics; never serialize provider payloads or document content. */
-    private function publicGraphMappingFailures(array $failures): array
-    {
-        $public = [];
-        foreach (array_slice($failures, -50) as $failure) {
-            if (!is_array($failure)) continue;
-            $entry = [];
-            $code = $this->safeMappingIdentifier($failure['code'] ?? null);
-            if ($code === null) continue;
-            $entry['code'] = $code;
-            if (is_int($failure['window'] ?? null) && $failure['window'] >= 0) $entry['window'] = $failure['window'];
-            foreach (['providerStatus','requestBytes','measuredBytes','limitBytes','effectiveContextBytes','fallbackCount','jsonErrorCode','transportErrno','transportElapsedMs','transportConnectMs'] as $key) {
-                if (is_int($failure[$key] ?? null) && $failure[$key] >= 0) $entry[$key] = $failure[$key];
-            }
-            foreach (['providerType','providerCode','providerParam','mappingModel','promptVersion','transportCode'] as $key) {
-                $value = $this->safeMappingIdentifier($failure[$key] ?? null, $key === 'providerParam' ? '/^[A-Za-z0-9_.\[\]-]{1,120}$/D' : null);
-                if ($value !== null) $entry[$key] = $value;
-            }
-            if (isset($entry['transportCode']) && !in_array($entry['transportCode'], ['timeout','dns','connect','tls','send','receive','network'], true)) unset($entry['transportCode']);
-            if (is_string($failure['providerMessage'] ?? null)) {
-                $message = trim(preg_replace('/[\x00-\x1F\x7F]/u', ' ', $failure['providerMessage']) ?? '');
-                if ($message !== '' && strlen($message) <= 320
-                    && !preg_match('/\bmstrl_[A-Za-z0-9_-]{12,}\b|\bBearer\s+\S+|\b(?:api[_-]?key|access[_-]?token|authorization)\s*[:=]\s*[^\s,;]+|\b[A-Za-z0-9_-]{40,}\b/i', $message)) {
-                    $entry['providerMessage'] = $message;
-                }
-            }
-            $diagnostics = $failure['diagnostics'] ?? $failure;
-            if (is_array($diagnostics)) {
-                $safeDiagnostics = [];
-                foreach (['schemaStage','schemaKeyword','schemaActualType'] as $key) {
-                    $value = $this->safeMappingIdentifier($diagnostics[$key] ?? null);
-                    if ($value !== null) $safeDiagnostics[$key] = $value;
-                }
-                $expectedTypes = array_values(array_filter((array)($diagnostics['schemaExpectedType'] ?? []), static fn($type): bool => is_string($type) && in_array($type, ['array','object','string','integer','number','boolean','null'], true)));
-                if ($expectedTypes !== []) $safeDiagnostics['schemaExpectedType'] = array_values(array_unique($expectedTypes));
-                $allowedValues = array_slice(array_values(array_filter((array)($diagnostics['schemaAllowedValues'] ?? []), fn($value): bool => $this->safeMappingIdentifier($value) !== null)), 0, 80);
-                if ($allowedValues !== []) $safeDiagnostics['schemaAllowedValues'] = array_values(array_unique($allowedValues));
-                $missing = array_slice(array_values(array_filter((array)($diagnostics['schemaMissingProperties'] ?? []), fn($name): bool => $this->safeMappingIdentifier($name) !== null)), 0, 40);
-                if ($missing !== []) $safeDiagnostics['schemaMissingProperties'] = $missing;
-                $additional = array_slice(array_values(array_filter((array)($diagnostics['schemaAdditionalProperties'] ?? []), fn($name): bool => $this->safeMappingIdentifier($name) !== null)), 0, 20);
-                if ($additional !== []) $safeDiagnostics['schemaAdditionalProperties'] = $additional;
-                $path = array_slice((array)($diagnostics['dataPath'] ?? []), 0, 12);
-                $safePath = [];
-                foreach ($path as $part) {
-                    if (is_int($part) && $part >= 0) $safePath[] = $part;
-                    elseif ($this->safeMappingIdentifier($part) !== null) $safePath[] = $part;
-                }
-                if ($safePath !== []) $safeDiagnostics['dataPath'] = $safePath;
-                if (is_int($diagnostics['jsonErrorCode'] ?? null)) $safeDiagnostics['jsonErrorCode'] = $diagnostics['jsonErrorCode'];
-                if ($safeDiagnostics !== []) $entry['diagnostics'] = $safeDiagnostics;
-            }
-            $public[] = $entry;
+        foreach (['providerType','providerCode','transportCode','reason'] as $key) {
+            $value = $this->safeMappingIdentifier($details[$key] ?? null);
+            if ($value !== null) $entry[$key] = $value;
         }
-        return $public;
+        $model = $this->safeMappingIdentifier($details['model'] ?? $summary['model'] ?? null);
+        if ($model !== null) $entry['mappingModel'] = $model;
+        $prompt = $this->safeMappingIdentifier($summary['promptVersion'] ?? null);
+        if ($prompt !== null) $entry['promptVersion'] = $prompt;
+        if (isset($entry['transportCode']) && !in_array($entry['transportCode'], ['timeout','dns','connect','tls','send','receive','network'], true)) unset($entry['transportCode']);
+        return [$entry];
     }
 
     private function safeMappingIdentifier(mixed $value, ?string $pattern = null): ?string

@@ -53,8 +53,19 @@ final class Inspector
         } catch (ApiError $error) { throw $error; }
         catch (\Throwable $error) {
             $encrypted = str_contains(strtolower($error->getMessage()), 'secur') || str_contains(strtolower($error->getMessage()), 'encrypt');
+            // Some scanner-produced PDFs have object references the parser rejects although the page tree is intact.
+            if (!$encrypted && ($fallback = $this->rawPageCount($path)) !== null) return $fallback;
             throw new ApiError($encrypted ? 'PDF_ENCRYPTED' : 'PDF_INVALID', $encrypted ? 'Защищённый PDF: предоставьте файл без пароля.' : 'Не удалось проверить структуру PDF.');
         } finally { unset($document, $parser); gc_collect_cycles(); }
+    }
+
+    /** Counts uncompressed page objects; null when the file is encrypted or pages may hide in object streams. */
+    private function rawPageCount(string $path): ?int
+    {
+        $bytes = (string) file_get_contents($path);
+        if (str_contains($bytes, '/Encrypt') || str_contains($bytes, '/ObjStm')) return null;
+        $count = preg_match_all('#/Type\s*/Page(?![A-Za-z])#', $bytes);
+        return $count >= 1 ? $count : null;
     }
 
     private function validateImage(string $path, string $extension, int $size): void

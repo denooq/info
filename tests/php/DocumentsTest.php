@@ -17,6 +17,16 @@ test('all primary documents from both supplied sets pass format and readability 
     }
 });
 
+test('every file of corpus SD20260995 is accepted with its page count, including a scan the PDF parser rejects', function (): void {
+    $inspector = new Inspector(new Config());
+    $directory = dirname(__DIR__, 2) . '/reference/source-documents/example3-sd20260995';
+    $expected = ['02016' => 1, '03011' => 5, '03031' => 1, '04021' => 1, '04023' => 1, '04031' => 1, '04131' => 1, '09013' => 1, '11002' => 3, '11004' => 1];
+    $actual = [];
+    foreach (glob($directory . '/*.{pdf,PDF}', GLOB_BRACE) as $path) $actual[substr(basename($path), 0, 5)] = $inspector->inspect($path, basename($path))['pages'];
+    ksort($actual);
+    same($expected, $actual);
+});
+
 test('mislabelled, truncated, protected and oversized documents are rejected', function (): void {
     $config = new Config(); $inspector = new Inspector($config);
     $pdf = dirname(__DIR__, 2) . '/reference/source-documents/example2/авиа.pdf';

@@ -62,37 +62,17 @@ final class MistralClient
         ];
     }
 
-    public function structured(string $system, string $input): array
+    /** Chat completion in JSON mode (no JSON Schema) for the field mapping. Returns the decoded provider response. */
+    public function chatJson(string $model, string $system, string $input, int $maxTokens, ?int $timeout = null): array
     {
-        $payload = $this->structuredPayload($system, $input);
-        $requestBytes = strlen(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
-        try {
-            return $this->request('/chat/completions', $payload);
-        } catch (ApiError $error) {
-            throw new ApiError($error->errorCode, $error->getMessage(), $error->status, [
-                ...$error->details,
-                'mappingModel' => (string) $payload['model'],
-                'requestBytes' => $requestBytes,
-            ]);
-        }
-    }
-
-    /** Build the exact JSON body used for a structured mapping request. */
-    public function structuredPayload(string $system, string $input): array
-    {
-        return [
-            'model' => $this->config->get('mapping_model'), 'temperature' => 0, 'max_tokens' => 16000,
-            'messages' => [['role' => 'system','content' => $system], ['role' => 'user','content' => $input]],
+        return $this->request('/chat/completions', [
+            'model' => $model, 'temperature' => 0, 'max_tokens' => $maxTokens,
+            'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $input]],
             'response_format' => ['type' => 'json_object'],
-        ];
+        ], $timeout);
     }
 
-    public function structuredPayloadBytes(string $system, string $input): int
-    {
-        return strlen(json_encode($this->structuredPayload($system, $input), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
-    }
-
-    private function request(string $endpoint, array $payload): array
+    private function request(string $endpoint, array $payload, ?int $timeout = null): array
     {
         $key = (string) $this->config->get('mistral_api_key');
         if ($key === '') throw new ApiError('MISTRAL_NOT_CONFIGURED', 'Ключ Mistral не настроен на backend.', 503);
@@ -106,7 +86,7 @@ final class MistralClient
                 CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $this->config->get('http_timeout'),
+                CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $timeout ?? $this->config->get('http_timeout'),
                 CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$body, &$oversized): int {
                     if (strlen($body) + strlen($chunk) > 16_777_216) { $oversized = true; return 0; }
                     $body .= $chunk; return strlen($chunk);

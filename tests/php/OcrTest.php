@@ -42,12 +42,12 @@ test('server OCR request pins model and preserves page structure without image c
 test('provider errors never expose keys or raw document text', function (): void {
     foreach ([401=>'MISTRAL_AUTH',402=>'MISTRAL_BILLING',400=>'MISTRAL_REQUEST',429=>'MISTRAL_RATE_LIMIT',503=>'MISTRAL_TEMPORARY'] as $status=>$code) {
         $client=new MistralClient(new Config(['mistral_api_key'=>'test-placeholder']),fn()=>['status'=>$status,'body'=>'private document text and test-placeholder']);
-        try { $client->structured('system','input'); throw new RuntimeException('Expected provider error'); }
+        try { $client->chatJson('mistral-large-latest','system','input',100); throw new RuntimeException('Expected provider error'); }
         catch(Customs\Http\ApiError $error) { same($code,$error->errorCode); truth(!str_contains($error->getMessage(),'test-placeholder')); truth(!str_contains($error->getMessage(),'private document')); }
     }
     $called=false;
     $client=new MistralClient(new Config(),function()use(&$called){$called=true;});
-    errorCode('MISTRAL_NOT_CONFIGURED',fn()=>$client->structured('s','i')); same(false,$called);
+    errorCode('MISTRAL_NOT_CONFIGURED',fn()=>$client->chatJson('mistral-large-latest','s','i',100)); same(false,$called);
 });
 
 test('OCR rejects missing and incorrectly indexed pages and preserves table text', function (): void {
