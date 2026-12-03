@@ -1,0 +1,45 @@
+{
+  "corpus": "SD20260995",
+  "note": "Эталон выведен вручную из документов комплекта: итоговой ДТ по поставке нет. match: equals (нормализованное равенство), contains (эталон входит в значение), number (числовое равенство). status: ожидаемый статус поля. documentCode: ожидаемый код документа выбранного варианта; null — любой.",
+  "goodsLines": [
+    { "line": 1, "contains": "Travel reducer" }
+  ],
+  "fields": [
+    { "graphId": "2", "field": "party.name", "line": null, "value": "Shandong Xilong Machinery Equipment Co. LTD", "match": "equals", "status": "found", "documentCode": "02016" },
+    { "graphId": "2", "field": "party.country", "line": null, "value": "CN", "match": "equals", "documentCode": null },
+    { "graphId": "6", "field": "declaration.packageCount", "line": null, "value": "1", "match": "number", "documentCode": "02016" },
+    { "graphId": "8", "field": "party.name", "line": null, "value": "GEOFIX", "match": "contains", "documentCode": "04021" },
+    { "graphId": "8", "field": "party.street", "line": null, "value": "Tole bi", "match": "contains", "status": "conflict", "documentCode": "04021" },
+    { "graphId": "8", "field": "party.taxId", "line": null, "value": "210440012368", "match": "equals", "documentCode": null },
+    { "graphId": "11", "field": "declaration.tradeCountry", "line": null, "value": "CN", "match": "equals", "documentCode": "03011" },
+    { "graphId": "14", "field": "party.name", "line": null, "value": "GEOFIX", "match": "contains", "documentCode": "04021" },
+    { "graphId": "16", "field": "declaration.originCountry", "line": null, "value": "CN", "match": "equals", "documentCode": "04021" },
+    { "graphId": "18", "field": "transport.registration", "line": null, "value": "553AID19", "match": "contains", "documentCode": "02016" },
+    { "graphId": "20", "field": "declaration.deliveryCode", "line": null, "value": "EXW", "match": "equals", "documentCode": "04021" },
+    { "graphId": "22", "field": "declaration.invoiceCurrency", "line": null, "value": "CNY", "match": "equals", "documentCode": "04021" },
+    { "graphId": "22", "field": "declaration.invoiceTotal", "line": null, "value": "33920", "match": "number", "status": "found", "documentCode": "04021" },
+    { "graphId": "31", "field": "goods.description", "line": 1, "value": "Travel reducer", "match": "contains", "documentCode": "04021" },
+    { "graphId": "31", "field": "goods.article", "line": 1, "value": "3222329874", "match": "equals", "documentCode": null },
+    { "graphId": "31", "field": "goods.packageQuantity", "line": 1, "value": "1", "match": "number", "documentCode": null },
+    { "graphId": "33", "field": "goods.commodityCode", "line": 1, "value": "8483405900", "match": "equals", "documentCode": "04021" },
+    { "graphId": "34", "field": "goods.originCountry", "line": 1, "value": "CN", "match": "equals", "documentCode": "04021" },
+    { "graphId": "35", "field": "goods.grossMass", "line": 1, "value": "108", "match": "number", "documentCode": "02016" },
+    { "graphId": "38", "field": "goods.netMass", "line": 1, "value": "90", "match": "number", "documentCode": "04131" },
+    { "graphId": "42", "field": "goods.invoiceValue", "line": 1, "value": "33920", "match": "number", "documentCode": "04021" }
+  ],
+  "forbidden": [
+    { "graphId": "22", "field": "declaration.invoiceTotal", "line": null, "documentCode": "04023", "reason": "SWIFT оплачивает два инвойса (44 120 CNY), не сумма по счёту" }
+  ],
+  "documentRecords": [
+    { "code": "02016", "number": ["SD20260995"], "date": ["2026-10-28"] },
+    { "code": "03011", "number": ["SHXL-GFX2026-03"], "date": ["2026-08-06"] },
+    { "code": "03031", "number": ["2/251/1399/72295"], "date": ["2026-08-06"] },
+    { "code": "04021", "number": ["SD20260995"], "date": ["2026-10-21"] },
+    { "code": "04023", "number": ["HSBK261023000738", "default"], "date": ["2026-10-23"] },
+    { "code": "04031", "number": ["429"], "date": ["2026-11-27"] },
+    { "code": "04131", "number": ["default"], "date": ["2026-10-22"] },
+    { "code": "09013", "number": ["*"], "date": ["2026-11-26", "default"] },
+    { "code": "11002", "number": ["166А/2025/0008", "166A/2025/0008"], "date": ["2025-04-06"] },
+    { "code": "11004", "number": ["3"], "date": ["2026-01-01", "default"] }
+  ]
+}
