@@ -105,7 +105,7 @@ test('compact review uses one desktop column, single values without choice butto
     await expect(delivery.locator('textarea')).toHaveValue('CPT; Алматы'); assert.equal(await delivery.locator('.compact-alternatives button').count(), 0);
     assert.equal(await delivery.locator('.compact-error').textContent(), '');
     const graph44 = page.locator('#graph-44');
-    await expect(graph44).toContainText('04021 — Счет-фактура (инвойс) к договору'); await expect(graph44).toContainText('инвойс.pdf');
+    await expect(graph44).toContainText('04021 (Счет-фактура (инвойс) к договору)'); await expect(graph44.locator('.document-record-kind')).toHaveAttribute('title', /инвойс.pdf/);
     const invoiceNumber = graph44.locator('[data-address="document/record-invoice/number"] input');
     await invoiceNumber.fill('INV-43'); await invoiceNumber.press('Tab'); await expect(invoiceNumber).toHaveValue('INV-43'); assert.equal(session.draft.documents[0].number, 'INV-43');
     const tnved = page.locator('#tnved-search-goods-1');

@@ -8,7 +8,7 @@ final class GraphProjection
     public function project(array $state): array
     {
         $registry=new Registry();$graphs=new GraphRegistry();$draft=GraphDefaults::apply($state['draft']);$result=[];
-        $mappingResults=(new \Customs\AI\GraphMappingResultStore())->project($state);
+        $mappingResults=\Customs\FieldMapping\FieldMappingRun::projection($state);
         $calculation=($state['calculation']['dataRevision']??null)===($state['dataRevision']??0)?($state['calculation']??null):null;
         foreach($graphs->graphs() as $graph) {
             $entries=[];

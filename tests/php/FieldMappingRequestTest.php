@@ -1,0 +1,60 @@
+<?php
+declare(strict_types=1);
+
+use Customs\FieldMapping\FieldCatalog;
+use Customs\FieldMapping\MappingRequestBuilder;
+
+function sd20260995Ocr(): array
+{
+    return json_decode((string) file_get_contents(dirname(__DIR__) . '/fixtures/ocr-sd20260995.json'), true, 512, JSON_THROW_ON_ERROR);
+}
+
+test('field catalog targets extract/mixed graphs, skips not-applicable, calculated and graph 44, keeps document-backed sums', function (): void {
+    $catalog = new FieldCatalog();
+    $targets = $catalog->targets();
+    $keys = array_map(static fn(array $t): string => $t['graphId'] . ':' . $t['field'], $targets);
+    foreach (['2:party.name', '8:party.street', '14:party.taxId', '18:transport.registration', '20:declaration.deliveryCode', '22:declaration.invoiceCurrency', '22:declaration.invoiceTotal', '6:declaration.packageCount', '31:goods.description', '33:goods.commodityCode', '35:goods.grossMass', '38:goods.netMass', '42:goods.invoiceValue', '54:declaration.representativeContractNumber'] as $key) {
+        truth(in_array($key, $keys, true), 'Missing target ' . $key);
+    }
+    foreach (['party.sameAsRole', 'goods.groupConfirmed', 'goods.packageIds', 'goods.ordinal'] as $field) {
+        truth(!in_array($field, array_column($targets, 'field'), true), 'Unexpected target ' . $field);
+    }
+    $graphs = [];
+    foreach ($catalog->graphs() as $graph) $graphs[$graph['id']] = $graph;
+    foreach ($targets as $target) {
+        truth(in_array($graphs[$target['graphId']]['fillMode'], ['extract', 'mixed'], true), 'Only extract/mixed graphs');
+        truth($target['graphId'] !== '44', 'Graph 44 is built from documentRecords');
+    }
+    foreach ($graphs as $id => $graph) if (in_array($graph['fillMode'], ['not_applicable', 'calculated'], true)) truth(!in_array($id, array_column($targets, 'graphId'), true), 'Graph ' . $id . ' must not be requested');
+    same(['transport', 'invoice', 'contract'], array_column($graphs['2']['priority'], 'role'));
+    same('consignor', $graphs['2']['entityRole']);
+});
+
+test('request carries the full text of every recognized document and all targets, without priorities', function (): void {
+    $ocr = sd20260995Ocr();
+    $ocr['documents'][] = ['documentId' => 'x', 'documentCode' => '01401', 'documentName' => 'Сертификат', 'fileName' => 'failed.pdf', 'status' => 'failed', 'error' => null, 'provider' => null, 'model' => null, 'pages' => []];
+    $builder = new MappingRequestBuilder();
+    $targets = (new FieldCatalog())->targets();
+    $json = $builder->user($ocr, $targets);
+    $request = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+    same(['goodsLines', 'documentRecords', 'candidates'], $request['tasks']);
+    same(10, count($request['documents']));
+    same(count($targets), count($request['fields']));
+    same(['graphId', 'graph', 'field', 'label', 'type', 'scope'], array_keys($request['fields'][0]));
+    truth(!str_contains($json, 'priority') && !str_contains($json, 'товаротранспортный документ >'), 'Priorities must not be sent');
+    truth(!str_contains($json, '![img-'), 'Image placeholders are dropped');
+    foreach ($ocr['documents'] as $document) {
+        if ($document['status'] !== 'recognized') continue;
+        foreach ($document['pages'] as $page) truth(str_contains($json, json_encode(MappingRequestBuilder::cleanText($page['text']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'Full page text of ' . $document['fileName']);
+    }
+    truth(str_contains($builder->system(), 'field-mapping-v1'), 'Prompt version');
+});
+
+test('targets split into declaration, parties and goods groups with their own tasks', function (): void {
+    $groups = [];
+    foreach ((new FieldCatalog())->targets() as $target) $groups[MappingRequestBuilder::group($target)][] = $target['graphId'];
+    same(MappingRequestBuilder::GROUPS, array_keys(array_intersect_key(array_flip(MappingRequestBuilder::GROUPS), $groups)));
+    truth(in_array('31', $groups['goods'], true) && in_array('2', $groups['parties'], true) && in_array('22', $groups['declaration'], true), 'Group membership');
+    same(['goodsLines', 'candidates'], MappingRequestBuilder::groupTasks('goods'));
+    same(['documentRecords', 'candidates'], MappingRequestBuilder::groupTasks('declaration'));
+});

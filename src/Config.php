@@ -22,23 +22,26 @@ final class Config
             'max_unpacked_bytes' => 64 * 1024 * 1024,
             'max_runtime_bytes' => 256 * 1024 * 1024,
             'ocr_model' => 'mistral-ocr-4-1',
-            'mapping_model' => 'mistral-small-2603',
-            'mapping_context_bytes' => 180000,
-            'mapping_max_windows' => 12,
-            'mapping_max_repairs' => 2,
-            'mapping_max_context_requests' => 2,
+            'ocr_provider' => 'mistral',
+            'mapping_provider' => 'mistral',
+            'field_mapping_model' => 'mistral-large-latest',
+            'field_mapping_context_bytes' => 400000,
+            'field_mapping_timeout' => 300,
             'http_timeout' => 120,
-            'job_lease_seconds' => 180,
+            'job_lease_seconds' => 360,
             'job_attempts' => 3,
             'secure_cookie' => true,
         ], $overrides);
-        foreach (['session_ttl','max_files','max_file_bytes','max_session_bytes','max_pages','max_unpacked_bytes','max_runtime_bytes','http_timeout','job_lease_seconds','job_attempts','mapping_context_bytes','mapping_max_windows','mapping_max_context_requests'] as $key) {
+        foreach (['session_ttl','max_files','max_file_bytes','max_session_bytes','max_pages','max_unpacked_bytes','max_runtime_bytes','http_timeout','job_lease_seconds','job_attempts','field_mapping_context_bytes','field_mapping_timeout'] as $key) {
             if (!is_int($this->values[$key]) || $this->values[$key] < 1) {
                 throw new ApiError('CONFIG_INVALID', 'Неверный положительный параметр конфигурации: ' . $key, 503);
             }
         }
-        if (!is_int($this->values['mapping_max_repairs']) || $this->values['mapping_max_repairs'] < 0 || $this->values['mapping_max_repairs'] > 2) {
-            throw new ApiError('CONFIG_INVALID', 'Лимит исправлений сопоставления должен быть от 0 до 2.', 503);
+        if ($this->values['ocr_provider'] !== 'mistral') {
+            throw new ApiError('CONFIG_INVALID', 'Неизвестный OCR-провайдер: ' . (string) $this->values['ocr_provider'], 503);
+        }
+        if ($this->values['mapping_provider'] !== 'mistral') {
+            throw new ApiError('CONFIG_INVALID', 'Неизвестный провайдер сопоставления: ' . (string) $this->values['mapping_provider'], 503);
         }
         if ($this->values['job_lease_seconds'] <= $this->values['http_timeout']) {
             throw new ApiError('CONFIG_INVALID', 'Срок аренды задания должен превышать тайм-аут HTTP.', 503);
@@ -77,6 +80,12 @@ final class Config
     }
 
     public function get(string $key): mixed { return $this->values[$key] ?? null; }
+
+    /** Mapping completion timeout, kept inside the job lease so a slow reply never outlives its job. */
+    public function fieldMappingTimeout(): int
+    {
+        return max(1, min($this->values['field_mapping_timeout'], $this->values['job_lease_seconds'] - 30));
+    }
 
     public function clientLimits(): array
     {

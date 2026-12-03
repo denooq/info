@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+
+namespace Customs\FieldMapping;
+
+/**
+ * Accepts a model citation only when the quote is found in the OCR text of the named document
+ * and the value occurs inside the quote. Comparison ignores case, whitespace, quote/dash variants
+ * and markdown table/heading markup.
+ */
+final class QuoteVerifier
+{
+    /** @var array<string, array> fileName => ocr document */
+    private array $byFile = [];
+    /** @var array<string, list<array>> documentCode => ocr documents */
+    private array $byCode = [];
+    /** @var array<string, array<int, string>> fileName => page => normalized text */
+    private array $pages = [];
+
+    public function __construct(array $ocr)
+    {
+        foreach ($ocr['documents'] ?? [] as $document) {
+            if (($document['status'] ?? null) !== 'recognized') continue;
+            $this->byFile[self::normalize($document['fileName'])] = $document;
+            if (is_string($document['documentCode'] ?? null)) $this->byCode[$document['documentCode']][] = $document;
+            foreach ($document['pages'] as $page) $this->pages[$document['fileName']][(int) $page['page']] = self::normalize((string) $page['text']);
+        }
+    }
+
+    /** Resolves the cited document: by file name first, by document code when it is unambiguous. */
+    public function document(?string $fileName, ?string $documentCode): ?array
+    {
+        if ($fileName !== null && isset($this->byFile[self::normalize($fileName)])) return $this->byFile[self::normalize($fileName)];
+        if ($documentCode !== null && count($this->byCode[$documentCode] ?? []) === 1) return $this->byCode[$documentCode][0];
+        return null;
+    }
+
+    /** @return list<array> recognized OCR documents with this code */
+    public function documentsWithCode(string $code): array
+    {
+        return $this->byCode[$code] ?? [];
+    }
+
+    /**
+     * @return array{verified: bool, reason: ?string, documentCode: ?string, fileName: ?string, page: ?int, pageCorrected: bool}
+     */
+    public function verify(?string $fileName, ?string $documentCode, ?int $page, string $quote, ?string $value, string $type = 'string'): array
+    {
+        $document = $this->document($fileName, $documentCode);
+        if ($document === null) return self::result(false, 'unknown_document', $documentCode, $fileName, $page);
+        $file = $document['fileName'];
+        $code = $document['documentCode'];
+        $needle = trim(self::normalize($quote), " .,;:");
+        if ($needle === '') return self::result(false, 'quote_not_found', $code, $file, $page);
+        $foundPage = null;
+        if ($page !== null && str_contains($this->pages[$file][$page] ?? '', $needle)) $foundPage = $page;
+        else foreach ($this->pages[$file] ?? [] as $number => $text) if (str_contains($text, $needle)) { $foundPage = $number; break; }
+        if ($foundPage === null) return self::result(false, 'quote_not_found', $code, $file, $page);
+        if ($value !== null && !self::valueInQuote($value, $quote, $type)) return self::result(false, 'value_not_in_quote', $code, $file, $foundPage, $foundPage !== $page);
+        return self::result(true, null, $code, $file, $foundPage, $page !== null && $foundPage !== $page);
+    }
+
+    public static function valueInQuote(string $value, string $quote, string $type = 'string'): bool
+    {
+        if ($type === 'boolean') return true;
+        $normalizedValue = self::normalize($value);
+        $normalizedQuote = self::normalize($quote);
+        if ($normalizedValue === '' || str_contains($normalizedQuote, $normalizedValue)) return true;
+        // OCR often splits identifiers ("39857505/ 26/00") and documents quote numbers («13» февраля); compare letters and digits only.
+        $compact = static fn(string $text): string => preg_replace('/[^\p{L}\p{N}]+/u', '', $text) ?? $text;
+        if (mb_strlen($compact($normalizedValue)) >= 3 && str_contains($compact($normalizedQuote), $compact($normalizedValue))) return true;
+        if (in_array($type, ['decimal', 'integer'], true)) {
+            $number = self::number($value);
+            if ($number === null) return false;
+            preg_match_all('/\d[\d\s\x{00A0}\x{202F}]*(?:[.,]\d+)*/u', $quote, $matches);
+            foreach ($matches[0] as $token) if (self::number($token) === $number) return true;
+        }
+        return false;
+    }
+
+    /** "33 920,00", "33920.00", "1,234.50" -> float; null when not a number. */
+    public static function number(string $text): ?float
+    {
+        $text = preg_replace('/[^\d.,]/u', '', $text) ?? '';
+        if ($text === '' || !preg_match('/\d/', $text)) return null;
+        if (str_contains($text, '.') && str_contains($text, ',')) $text = str_replace(',', '', $text);
+        elseif (str_contains($text, ',')) $text = str_replace(',', '.', $text);
+        if (substr_count($text, '.') > 1) $text = str_replace('.', '', $text);
+        return is_numeric($text) ? (float) $text : null;
+    }
+
+    public static function normalize(string $text): string
+    {
+        $text = mb_strtolower($text);
+        $text = str_replace(['«', '»', '“', '”', '„', '‟', '″', '’', '‘', '`'], ['"', '"', '"', '"', '"', '"', '"', "'", "'", "'"], $text);
+        $text = str_replace(['–', '—', '−', '‐', '‑'], '-', $text);
+        $text = str_replace(['\\(', '\\)', '\\%', '\\'], ['', '', '%', ''], $text);
+        $text = preg_replace('/!\[[^\]]*\]\([^)]*\)/u', ' ', $text) ?? $text;
+        $text = preg_replace('/[|#*_]+/u', ' ', $text) ?? $text;
+        return trim(preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', $text) ?? $text);
+    }
+
+    private static function result(bool $verified, ?string $reason, ?string $documentCode, ?string $fileName, ?int $page, bool $pageCorrected = false): array
+    {
+        return compact('verified', 'reason', 'documentCode', 'fileName', 'page', 'pageCorrected');
+    }
+}

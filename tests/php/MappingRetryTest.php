@@ -53,17 +53,22 @@ test('mapping retry queues only mapping when successful OCR is already cached', 
     same($before, hash_file('sha256', $cacheFiles[0]));
 });
 
-test('four-document mapping context failure is reported with safe serialized-size diagnostics', function (): void {
-    [$config, $store, $state, $pipeline] = mappingRetryFixture([
+test('four-document set that exceeds the context even per graph group fails honestly without calling the model', function (): void {
+    [$config, $store, $state] = mappingRetryFixture([
         'Invoice number INV-1', 'Contract number CON-1', 'CMR gross mass 27860 kg', str_repeat('large source text ', 15000),
     ]);
+    $config = new Config(['runtime_dir' => $config->get('runtime_dir'), 'field_mapping_context_bytes' => 180000]);
+    $client = new MistralClient($config, static fn() => throw new RuntimeException('An oversized set must not call Mistral.'));
+    $pipeline = new Pipeline($config, $store, $client);
 
     $pipeline->start($state['id'], true, true);
+    $pipeline->tick(100, $state['id']);
 
     $after = $store->read($state['id']);
     same('reviewing', $after['phase']);
-    same('MAPPING_CONTEXT_LIMIT', $after['error']['code']);
-    truth($after['error']['details']['measuredBytes'] > $after['error']['details']['limitBytes']);
+    same('MAPPING_CONTEXT_TOO_LARGE', $after['error']['code']);
     same(180000, $after['error']['details']['limitBytes']);
-    same([], $after['jobs']);
+    truth($after['error']['details']['measuredBytes']['all'] > 180000, 'Measured size is reported');
+    same('failed', $after['fieldMapping']['status']);
+    same('failed', $store->publicView($after)['graphMappingOutcome']);
 });

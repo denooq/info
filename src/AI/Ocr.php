@@ -10,7 +10,12 @@ use Customs\Http\ApiError;
 final class Ocr
 {
     public const CHUNK_PAGES = 8;
-    public function __construct(private readonly Config $config, private readonly MistralClient $client) {}
+    private readonly OcrProvider $provider;
+
+    public function __construct(private readonly Config $config, MistralClient|OcrProvider $provider)
+    {
+        $this->provider = $provider instanceof OcrProvider ? $provider : MistralOcrProvider::fromConfig($config, $provider);
+    }
 
     public function run(array $job, array $state, string $directory): array
     {
@@ -42,7 +47,7 @@ final class Ocr
         }
         if ($remote === []) return;
         try {
-            $this->client->ocrBatch($remote, $directory . '/ocr', function (string $id, ?array $response, ?\Throwable $error) use (&$pending, $prepared, $complete): void {
+            $this->provider->recognizeBatch($remote, $directory . '/ocr', function (string $id, ?array $response, ?\Throwable $error) use (&$pending, $prepared, $complete): void {
                 $job = $pending[$id]; unset($pending[$id]);
                 $payload = null;
                 if ($error === null) {
@@ -79,7 +84,7 @@ final class Ocr
     private function save(array $item, array $normalized): array
     {
         ['document' => $document, 'pages' => $pages, 'fingerprint' => $fingerprint, 'cache' => $cache] = $item;
-        $saved = ['fingerprint' => $fingerprint, 'documentId' => $document['id'], 'sourceHash' => $document['hash'], 'ocrModel' => $this->config->get('ocr_model'), 'pageIndexes' => $document['extension'] === 'xlsx' ? range(0, $document['pages'] - 1) : $pages, 'result' => $normalized];
+        $saved = ['fingerprint' => $fingerprint, 'documentId' => $document['id'], 'sourceHash' => $document['hash'], 'ocrModel' => $this->config->get('ocr_model'), 'ocrProvider' => $normalized['kind'] === 'spreadsheet' ? 'programmatic-xlsx' : $this->provider->name(), 'pageIndexes' => $document['extension'] === 'xlsx' ? range(0, $document['pages'] - 1) : $pages, 'result' => $normalized];
         $this->writeCache($cache, $saved);
         return $saved;
     }

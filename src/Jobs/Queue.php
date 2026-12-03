@@ -43,12 +43,8 @@ final class Queue
         $parts = [$kind, $this->config->get('ocr_model')];
         if ($kind !== 'ocr') {
             $parts[] = $state['registryVersion'];
-            $parts[] = $this->config->get('mapping_model');
-            $parts[] = hash('sha256',json_encode((new \Customs\Domain\GraphMappingContract())->data(),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
-            $parts[] = hash_file('sha256', dirname(__DIR__, 2) . '/resources/prompts/graph-mapping.v2.txt');
-            $parts[] = hash_file('sha256', dirname(__DIR__, 2) . '/resources/schemas/graph-mapping.v2.json');
-            $parts[] = \Customs\AI\Pipeline::MAPPING_PLAN_VERSION;
-            $parts[] = \Customs\AI\Mapper::PROMPT_VERSION;
+            $parts[] = [$this->config->get('mapping_provider'), $this->config->get('field_mapping_model'), \Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION, hash_file('sha256', dirname(__DIR__, 2) . '/resources/prompts/field-mapping.v1.txt')];
+            foreach (['graph-bindings.v2.json', 'graphs.sources.v2.json', 'fields.v1.json'] as $registry) $parts[] = hash_file('sha256', dirname(__DIR__, 2) . '/resources/registry/' . $registry);
             $parts[] = (new \Customs\Domain\TnvedCatalogue())->version();
             $parts[] = \Customs\Domain\TariffDefaults::VERSION;
             $parts[] = hash_file('sha256',dirname(__DIR__,2).'/resources/registry/graphs.im40.v2.json');
@@ -170,8 +166,8 @@ final class Queue
             $safe = $error instanceof ApiError ? ['code' => $error->errorCode, 'message' => $error->getMessage()] : ['code' => 'JOB_FAILED','message' => 'Не удалось завершить этап обработки.'];
             if ($error instanceof ApiError) {
                 $safeDetails = array_intersect_key($error->details, array_flip([
-                    'measuredBytes','limitBytes','requiredWindows','limitWindows','providerStatus','providerType',
-                    'providerCode','providerParam','providerMessage','requestBytes','effectiveContextBytes','windowIndex','mappingModel','fallbackCount',
+                    'measuredBytes','limitBytes','providerStatus','providerType',
+                    'providerCode','providerParam','providerMessage','requestBytes','provider','model',
                     'transportCode','transportErrno','transportElapsedMs','transportConnectMs',
                 ]));
                 if ($safeDetails !== []) $safe['details'] = $safeDetails;
@@ -188,28 +184,16 @@ final class Queue
                     $job['nextAttemptAt'] = $this->store->now() + $delay;
                     $job['leaseOwner'] = null; $job['leaseUntil'] = null; $job['error'] = $safe;
                     $current['jobs'][$job['id']] = $job;
-                    if ($job['kind'] === 'mapping' && isset($safe['details']['requestBytes'])) {
-                        $progress = $current['mappingWindowProgress'] ?? [];
-                        $progress['attemptedCalls'] = (int) ($progress['attemptedCalls'] ?? 0) + 1;
-                        $progress['lastFailure'] = array_intersect_key($safe['details'], array_flip(['providerStatus','providerType','providerCode','providerParam','providerMessage','requestBytes','windowIndex','mappingModel','transportCode','transportErrno','transportElapsedMs','transportConnectMs']));
-                        $current['mappingWindowProgress'] = $progress;
-                    }
                     if ($job['kind'] === 'ocr' && isset($current['documents'][$job['documentId']])) {
                         $current['documents'][$job['documentId']]['status'] = $retry ? 'recognizing' : 'error';
                         $current['documents'][$job['documentId']]['error'] = $safe;
                     }
                     if (!$retry) $current['error'] = $safe;
-                    if(!$retry&&$job['kind']==='mapping') {
-                        $current['phase']='reviewing';
-                        $current['graphMappingRunComplete'] = false;
-                        $current['graphMappingOutcome'] = 'failed';
-                        $current['graphMappingFailures'][] = [
-                            'code' => $safe['code'],
-                            'window' => $safe['details']['windowIndex'] ?? null,
-                            'mappingModel' => $safe['details']['mappingModel'] ?? $this->config->get('mapping_model'),
-                            'requestBytes' => $safe['details']['requestBytes'] ?? null,
-                            ...($safe['details'] ?? []),
-                        ];
+                    if (!$retry && $job['kind'] === 'mapping') {
+                        // The fieldMapping summary carries the outcome; no field is claimed as not found.
+                        $current['phase'] = 'reviewing';
+                        $current['fieldMapping'] = [...($current['fieldMapping'] ?? []), 'status' => 'failed', 'error' => ['code' => $safe['code'], 'message' => $safe['message'], 'details' => $safe['details'] ?? []]];
+                        $current['error'] = ['code' => 'MAPPING_' . $safe['code'], 'message' => $safe['message'], 'details' => $safe['details'] ?? []];
                     }
                     return $current;
                 }, false);

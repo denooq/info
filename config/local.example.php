@@ -13,13 +13,13 @@ return [
     'max_unpacked_bytes' => 64 * 1024 * 1024,
     'max_runtime_bytes' => 256 * 1024 * 1024,
     'ocr_model' => 'mistral-ocr-4-1',
-    'mapping_model' => 'mistral-small-2603',
-    'mapping_context_bytes' => 180000,
-    'mapping_max_windows' => 12,
-    'mapping_max_repairs' => 2,
-    'mapping_max_context_requests' => 2,
+    'ocr_provider' => 'mistral',
+    'mapping_provider' => 'mistral',
+    'field_mapping_model' => 'mistral-large-latest', // Model that maps document text to declaration fields.
+    'field_mapping_context_bytes' => 400000, // Larger requests are split by graph groups.
+    'field_mapping_timeout' => 300, // Seconds for one mapping completion.
     'http_timeout' => 120,
-    'job_lease_seconds' => 180,
+    'job_lease_seconds' => 360, // Must exceed http_timeout; the mapping timeout is capped at lease - 30 s.
     'job_attempts' => 3,
     'secure_cookie' => true, // false only for local HTTP development.
 ];

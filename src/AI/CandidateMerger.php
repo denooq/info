@@ -126,6 +126,12 @@ final class CandidateMerger
                 unset($row); continue;
             }
             $eligible = array_values(array_filter($candidates, fn(array $candidate): bool => $candidate['valid']));
+            // A pipeline selection by document priority stays while its candidate is still valid.
+            $chosen = array_values(array_filter($eligible, fn(array $candidate): bool => ($meta['status'] ?? null) === 'auto' && $candidate['id'] === ($meta['candidateId'] ?? null) && str_starts_with($candidate['id'], \Customs\FieldMapping\DraftFiller::PREFIX)));
+            if ($chosen !== [] && count($eligible) > 1) {
+                $row[$key] = $chosen[0]['value'];
+                unset($row); continue;
+            }
             $one = count($eligible) === 1;
             $row[$key] = $one ? $eligible[0]['value'] : null;
             $status = $one ? (($eligible[0]['origin'] ?? '') === 'tnved' ? 'reference' : 'auto') : 'unknown';

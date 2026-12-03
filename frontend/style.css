@@ -179,6 +179,15 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .graph-card .field-meta { font-size: 10px; }
 .graph-card .document-record { padding: 8px 0; border-bottom: 1px solid #eee; }
 .graph-card .entity-heading { font-size: 11px; overflow-wrap: anywhere; }
+.compact-records { display: grid; gap: 0; }
+.document-record-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(90px,140px) minmax(110px,130px); gap: 8px; align-items: start; padding: 5px 0; border-bottom: 1px solid #eee; font-size: 12px; }
+.document-record-kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 26px; }
+.document-record-number, .document-record-date { display: grid; gap: 2px; min-width: 0; }
+.document-record-row input { width: 100%; min-width: 0; height: 26px; border: 1px solid #dedede; background: white; color: #222; padding: 3px 7px; font-size: 12px; border-radius: 0; }
+.document-record-row input:focus { border: 2px solid #2860f5; outline: none; padding: 2px 6px; }
+.document-record-row .is-default input, .is-default > input { color: #929292; font-style: italic; background: #fafafa; }
+.document-record-hint { font-size: 10px; color: #896027; }
+@media (max-width: 600px) { .document-record-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .document-record-kind { grid-column: 1/-1; white-space: normal; line-height: 1.35; } }
 .graph-card .package-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .graph-card .package-row input { flex: 1; min-width: 70px; }
 .graph-value, .graph-values { font-size: 12px; margin: 5px 0; }
