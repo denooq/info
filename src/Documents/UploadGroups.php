@@ -24,6 +24,16 @@ final class UploadGroups
             foreach($state['documents'] as &$doc)if(($doc['groupId']??null)===$id)$doc=array_replace($doc,self::identity($state,$target));unset($doc);
             if($id!==$target)unset($state['uploadGroups'][$id]);
         }
+        return self::touch($state,$target);
+    }
+
+    /** Marks a group as most recently touched: it moves to the end, and the first page lists groups newest first. */
+    public static function touch(array $state,string $groupId):array
+    {
+        if(!isset($state['uploadGroups'][$groupId]))return $state;
+        $group=$state['uploadGroups'][$groupId];
+        unset($state['uploadGroups'][$groupId]);
+        $state['uploadGroups'][$groupId]=$group;
         return $state;
     }
     public function assign(array $state,string $documentId,string $groupId):array
@@ -31,7 +41,7 @@ final class UploadGroups
         self::requireMutable($state);
         if(!isset($state['documents'][$documentId]))throw new ApiError('DOCUMENT_NOT_FOUND','Файл не найден.',404);
         $state['documents'][$documentId]=array_replace($state['documents'][$documentId],self::identity($state,$groupId));
-        return $state;
+        return self::touch($state,$groupId);
     }
     public static function identity(array $state,string $groupId):array
     {
