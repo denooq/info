@@ -25,7 +25,11 @@ test('pipeline config rejects unknown providers and invalid limits', function ()
     }
 });
 
-test('existing configs with a short job lease or removed legacy keys stay valid; mapping timeout is capped by the lease', function (): void {
-    same(150, (new Config(['job_lease_seconds' => 180, 'mapping_model' => 'mistral-small-2603', 'mapping_max_repairs' => 2, 'mapping_pipeline' => 'v2']))->fieldMappingTimeout());
+test('existing configs with a short job lease or removed legacy keys stay valid; the mapping lease grows to fit the timeout', function (): void {
+    // Hosting kept job_lease_seconds = 180 and the mapping call was cut at 150 s; the lease must not shrink the timeout.
+    $legacy = new Config(['job_lease_seconds' => 180, 'mapping_model' => 'mistral-small-2603', 'mapping_max_repairs' => 2, 'mapping_pipeline' => 'v2']);
+    same(300, $legacy->fieldMappingTimeout());
+    same(360, $legacy->jobLeaseSeconds('mapping'));
+    same(180, $legacy->jobLeaseSeconds('ocr'));
     same(300, (new Config())->fieldMappingTimeout());
 });

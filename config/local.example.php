@@ -19,7 +19,7 @@ return [
     'field_mapping_context_bytes' => 400000, // Larger requests are split by graph groups.
     'field_mapping_timeout' => 300, // Seconds for one mapping completion.
     'http_timeout' => 120,
-    'job_lease_seconds' => 360, // Must exceed http_timeout; the mapping timeout is capped at lease - 30 s.
+    'job_lease_seconds' => 360, // Must exceed http_timeout; mapping jobs get at least field_mapping_timeout + 60 s.
     'job_attempts' => 3,
     'secure_cookie' => true, // false only for local HTTP development.
 ];

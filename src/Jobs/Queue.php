@@ -104,7 +104,7 @@ final class Queue
                                 if ($claimed !== [] && ($job['kind'] !== 'ocr' || $claimed[0]['kind'] !== 'ocr')) continue;
                                 $job['status'] = 'running'; $job['attempts']++;
                                 $job['leaseOwner'] = bin2hex(random_bytes(16));
-                                $job['leaseUntil'] = $this->store->now() + $this->config->get('job_lease_seconds');
+                                $job['leaseUntil'] = $this->store->now() + $this->config->jobLeaseSeconds($job['kind']);
                                 if ($job['kind'] === 'ocr' && isset($state['documents'][$job['documentId']])) $state['documents'][$job['documentId']]['status'] = 'recognizing';
                                 $claimed[] = $job;
                                 if (!isset($handlers[$job['kind']]['runBatch']) || count($claimed) >= $limit) break;

@@ -133,7 +133,7 @@ test('GET /api/session/mapping.json returns the owner\'s mapping; /api/session c
 });
 
 test('docs/declaration-field-mapping.md example has exactly the structure MappingAssembler produces', function (): void {
-    preg_match_all('/```json\n(.*?)\n```/s', (string) file_get_contents(dirname(__DIR__, 2) . '/docs/declaration-field-mapping.md'), $blocks);
+    preg_match_all('/```json\r?\n(.*?)\r?\n```/s', (string) file_get_contents(dirname(__DIR__, 2) . '/docs/declaration-field-mapping.md'), $blocks);
     $example = json_decode(end($blocks[1]), true, 512, JSON_THROW_ON_ERROR);
     $actual = (new MappingAssembler())->assemble(assemblerOcr(), assemblerModel(), '2026-12-03');
     same(array_keys($actual), array_keys($example));
