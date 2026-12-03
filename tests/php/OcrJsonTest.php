@@ -142,7 +142,7 @@ test('GET /api/session/ocr.json returns the owner\'s OCR text; other sessions an
 
 test('docs/document-ocr.md example has exactly the structure OcrAssembler produces', function () use ($corpus): void {
     $markdown = (string) file_get_contents(dirname(__DIR__, 2) . '/docs/document-ocr.md');
-    preg_match('/```json\n(.*?)\n```/s', $markdown, $match);
+    preg_match('/```json\r?\n(.*?)\r?\n```/s', $markdown, $match);
     $example = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
     [$config, $store, $id] = ocrJsonSession();
     ocrJsonUpload($config, $store, $id, $corpus . '/11004-Доверенность для Ирины.pdf', '11004.pdf', '11004');

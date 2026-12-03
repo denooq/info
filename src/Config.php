@@ -81,10 +81,17 @@ final class Config
 
     public function get(string $key): mixed { return $this->values[$key] ?? null; }
 
-    /** Mapping completion timeout, kept inside the job lease so a slow reply never outlives its job. */
+    /** Mapping completion timeout; the mapping job lease is derived from it, never the other way round. */
     public function fieldMappingTimeout(): int
     {
-        return max(1, min($this->values['field_mapping_timeout'], $this->values['job_lease_seconds'] - 30));
+        return $this->values['field_mapping_timeout'];
+    }
+
+    /** Lease for a claimed job: a mapping job always outlives its completion timeout, whatever job_lease_seconds says. */
+    public function jobLeaseSeconds(string $kind): int
+    {
+        $lease = $this->values['job_lease_seconds'];
+        return $kind === 'mapping' ? max($lease, $this->values['field_mapping_timeout'] + 60) : $lease;
     }
 
     public function clientLimits(): array
