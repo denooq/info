@@ -6,7 +6,8 @@ test('all required initial data is checked; zero, false and inapplicability are 
     $v=new Customs\Domain\Validator(new Customs\Domain\Registry());$s=completeDraftState();$valid=$v->validate($s);
     truth($valid['valid'],json_encode($valid['errors'],JSON_UNESCAPED_UNICODE));
     foreach(['relatedParties','royaltiesApplicable','paymentFactsAvailable'] as $key){$copy=$s;$copy['draft']['declaration'][$key]=null;truth(!$v->validate($copy)['valid']);}
-    $s['draft']['declaration']['container']=true;truth(!$v->validate($s)['valid']);
+    // Graph 19 is outside the calculation: an incomplete container answer is a review warning, not a calculation error.
+    $s['draft']['declaration']['container']=true;truth($v->validate($s)['valid']);truth((bool)array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['graphId']==='19'&&$e['severity']==='warning'));
     $s['draft']['declaration']['container']=false;same(true,$v->validate($s)['valid']);
     $s['draft']['parties'][0]['name']=null;errorCode('DECLARATION_INVALID',fn()=>$v->requireValid($s));
 });
@@ -37,7 +38,8 @@ test('missing document types and an unconfirmed cost identify the declaration re
     $s=completeDraftState();foreach($s['draft']['documents'] as &$document)$document['kind']='99999';unset($document);
     $s['draft']['costs'][]=['id'=>'test-cost','kind'=>'freight','direction'=>'addition','amount'=>'1','currency'=>'KZT','includedInPrice'=>false,'basis'=>'Проверочный участок','evidenceIds'=>[],'allocationBasis'=>'value','allocationConfirmed'=>true,'goodsIds'=>['goods-1']];
     $errors=(new Customs\Domain\Validator(new Customs\Domain\Registry()))->validate($s)['errors'];
-    $documents=array_values(array_filter($errors,fn($e)=>$e['code']==='DOCUMENT_REQUIRED'));same(2,count($documents));
+    // Graph 44 does not feed the calculation: missing document kinds are review warnings.
+    $documents=array_values(array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['code']==='DOCUMENT_REQUIRED'));same(2,count($documents));same(['warning'],array_values(array_unique(array_column($documents,'severity'))));
     truth(str_contains($documents[0]['message'],'инвойса'));truth(str_contains($documents[1]['message'],'контракта'));
     $cost=array_values(array_filter($errors,fn($e)=>$e['code']==='COST_APPLICABILITY'))[0];same('declaration/_/freightApplicable',$cost['address']);
     truth(str_contains($cost['message'],'«Да»'));

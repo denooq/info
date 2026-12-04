@@ -18,6 +18,8 @@ final class GraphProjection
                     $entityId=$f['scope']==='declaration'?null:$row['id'];$value=$row[$f['key']]??null;$address=Draft::address($f['scope'],$entityId,$f['key']);
                     $meta=$draft['fieldStates'][$address]??[];$required=Conditions::evaluate($f['requiredWhen'],$row);
                     $status=($meta['conflict']??false)||($meta['needsReview']??false)?'conflict':(Conditions::missing($value)?($graph['emptyState']==='auto_unavailable'?'auto_unavailable':'missing'):($meta['status']??'manual'));
+                    // An empty restriction list in graph 33 states "no restrictions", not a missing value.
+                    if($f['id']==='goods.prohibitionCodes'&&$value===[]&&$status==='missing')$status='rule';
                     if(!$required && is_array($f['requiredWhen']))$status='not_applicable';
                     if($graph['calculationStage']==='result') {
                         if($calculation===null){$value=null;$status='pending_calculation';}

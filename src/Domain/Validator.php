@@ -129,7 +129,8 @@ final class Validator
         if ($d['declaration']['paymentFactsAvailable'] === true && $d['payments'] === []) $this->error('payments','PAYMENT_REQUIRED','Укажите фактическую уплату с основанием.');
         foreach($d['invalidInputs']??[] as $address=>$invalid)$this->error($address,'VALUE',$invalid['message']);
         foreach($d['statutoryRules']['errors'] as $error)$this->errors[]=$error;
-        foreach((new ReviewValidator())->validate($state)['errors'] as $error)if(!array_filter($this->errors,fn($e)=>$e['address']===$error['address']&&$e['code']===$error['code']&&$e['message']===$error['message']))$this->errors[]=$error;
+        // Review warnings (graphs outside the calculation) do not block calculation; export checks them separately.
+        foreach((new ReviewValidator())->validate($state)['errors'] as $error)if($error['severity']==='blocking'&&!array_filter($this->errors,fn($e)=>$e['address']===$error['address']&&$e['code']===$error['code']&&$e['message']===$error['message']))$this->errors[]=$error;
         return ['valid' => $this->errors === [], 'errors' => $this->errors, 'count' => count($this->errors), 'registryVersion' => $this->registry->data()['version'],'stage'=>'calculation'];
     }
 

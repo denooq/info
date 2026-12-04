@@ -187,6 +187,8 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .document-record-row input:focus { border: 2px solid #2860f5; outline: none; padding: 2px 6px; }
 .document-record-row .is-default input, .is-default > input { color: #929292; font-style: italic; background: #fafafa; }
 .document-record-hint { font-size: 10px; color: #896027; }
+.document-record-errors { grid-column: 1/-1; font-size: 11px; }
+.document-record-row.has-error .document-record-kind { color: #b42318; }
 @media (max-width: 600px) { .document-record-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .document-record-kind { grid-column: 1/-1; white-space: normal; line-height: 1.35; } }
 .graph-card .package-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .graph-card .package-row input { flex: 1; min-width: 70px; }
@@ -250,11 +252,13 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .tnved-result:hover,.tnved-result:focus-visible { background: #f3f6ff; outline: 2px solid #2860f5; outline-offset: -2px; }
 .tnved-result span { overflow-wrap: anywhere; }
 .tnved-result small { grid-column: 2; color: #777; }
-.graph-rates { display: grid; gap: 5px; }
-.graph-rate-row { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; gap: 3px 8px; margin: 0; font-size: 11px; }
-.graph-rate-row > span { min-width: 0; }
-.graph-rate-row input { width: min(130px,55%); height: 25px; padding: 3px 6px; font-size: 12px; }
-.graph-rate-row small { grid-column: 2; color: #888; font-size: 10px; }
+.graph-rates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.graph-rate-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; max-width: 100%; margin: 0; font-size: 11px; }
+.graph-rate-row > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.graph-rate-row input { width: 110px; max-width: 100%; min-width: 0; height: 25px; padding: 3px 6px; font-size: 12px; }
+.graph-rate-row small, .graph-rate-source { color: #888; font-size: 10px; }
+.graph-rate-row.is-manual small { color: #896027; }
+.graph-rates > .muted, .graph-rates > .field-error { flex-basis: 100%; margin: 0; }
 .graph-card-body { display: grid; grid-template-columns: minmax(90px,.36fr) minmax(0,1fr); gap: 12px; height: auto; min-height: 0; align-items: start; }
 .graph-card-body > h2 { font-size: 12px; line-height: 1.3; margin: 3px 0 0; overflow-wrap: anywhere; min-width: 0; }
 .graph-editor-scroll { min-width: 0; min-height: 0; height: auto; overflow: visible; padding: 0; }
@@ -262,6 +266,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .graph-editor-scroll textarea:focus { outline: 2px solid #2860f5; outline-offset: -2px; }
 .floating-source.source-tooltip { display: block; position: fixed; z-index: 1000; width: min(480px,calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: 220px; overflow: auto; padding: 10px 12px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #222; background: #fff; border: 1px solid #cbd5ec; box-shadow: 0 4px 14px #0002; font-size: 12px; line-height: 1.5; }
 .floating-source span { display: block; }
+.floating-source .source-value { font-weight: 600; color: #222; margin-bottom: 4px; }
 .graph-editor-scroll .field-meta { min-height: 0; }
 .graph-editor-scroll .candidate-list { min-height: 0; }
 .graph-editor-scroll .text-button { font-size: 11px; padding: 2px 4px; }
@@ -269,6 +274,9 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .compact-controls.single .field-row { grid-template-columns: minmax(0,1fr); }
 .compact-meta { display: flex; gap: 6px; align-items: center; min-height: 18px; color: #888; font-size: 10px; margin: 2px 0; }
 .compact-error { display: flex; align-items: start; gap: 4px; color: #b63f33; font-size: 10px; }
+.has-warning .field-error, .has-warning .compact-error, .document-record-row.has-warning .document-record-errors { color: #896027; }
+.has-warning .field-control input, .has-warning .field-control select { border-color: #e2c48f; }
+.document-record-row.has-warning .document-record-kind { color: inherit; }
 .compact-error > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .compact-alternatives { display: flex; gap: 4px; overflow: auto; }
 .compact-alternatives .candidate { max-width: 100%; min-width: 60px; padding: 3px 6px; font-size: 11px; overflow-wrap: anywhere; }

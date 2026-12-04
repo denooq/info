@@ -1,10 +1,10 @@
 export type Value = string | number | boolean | null | string[];
 export type UploadFailure = {groupId:string;name:string;message:string};
 export type Entity = { id: string; [key: string]: unknown };
-export type FieldState = { status: string; candidateId: string | null; evidenceIds: string[]; conflict?: boolean; needsReview?: boolean; tnved?: { status: string; message: string; total?: number } };
+export type FieldState = { status: string; rule?: string; candidateId: string | null; evidenceIds: string[]; conflict?: boolean; needsReview?: boolean; tnved?: { status: string; message: string; total?: number } };
 export type Candidate = { id: string; address: string; fieldId: string; entityId: string | null; value: Value; unit: string | null; valid: boolean; issues: string[]; evidenceIds: string[];rank?:number|null };
 export type Evidence = { documentId: string; documentName: string; page?: number; sheet?: string; cell?: string; quote: string; kind?: string; url?: string };
-export type CompactGraphValue={graphId:string;entityId:string|null;address:string;kind:string;value:string|null;status:string;evidenceIds:string[];error:string|null;inputs:{fieldId:string;entityId:string|null;address:string;value:Value;required:boolean}[];choices:{id:string;value:string;label?:string;evidenceIds:string[]}[]};
+export type CompactGraphValue={graphId:string;entityId:string|null;address:string;kind:string;value:string|null;status:string;origin?:'profile'|'transport_document'|null;evidenceIds:string[];error:string|null;inputs:{fieldId:string;entityId:string|null;address:string;value:Value;required:boolean}[];choices:{id:string;value:string;label?:string;evidenceIds:string[]}[]};
 export type ProcessingError={code:string;message:string;details?:{measuredBytes?:number;limitBytes?:number;requiredWindows?:number;limitWindows?:number;providerStatus?:number;providerType?:string;providerCode?:string;providerParam?:string;providerMessage?:string;requestBytes?:number;effectiveContextBytes?:number;windowIndex?:number;mappingModel?:string;fallbackCount?:number;transportCode?:'timeout'|'dns'|'connect'|'tls'|'send'|'receive'|'network';transportErrno?:number;transportElapsedMs?:number;transportConnectMs?:number}};
 export type StatutorySnapshot={version:string;hash:string;status:string;date:string;mrp:string;feeMultiplier:string;fee:string|null;vatRate:string;effectiveFrom:string;effectiveTo:string;verifiedOn:string;sources:Record<string,string>;coverage:string;goods:Record<string,{status:string;vatRate:string|null;message:string|null;sourceUrl:string}>};
 export type Session = {
@@ -25,7 +25,7 @@ export type Session = {
   error: ProcessingError | null;
   mappingWindowProgress?: { completed: number; lastWindow?: { index?: number; count?: number } | null; contextRequestsServed?: number; calls?: number; attemptedCalls?: number; repairs?: number; inputBytes?: number; contextFallbacks?:number; effectiveContextBytes?:number; lastFailure?:ProcessingError['details'] };
   ready: boolean; calculation: unknown;
-  validation: { valid: boolean; count: number; errors: { address: string; code: string; message: string;graphId?:string }[] };
+  validation: { valid: boolean; count: number; blocking?: number; warnings?: number; errors: { address: string; code: string; message: string;graphId?:string;severity?:'blocking'|'warning' }[] };
   limits: { session_ttl: number; max_files: number; max_file_bytes: number; max_session_bytes: number; max_pages: number };
 };
 export type Condition = boolean | { op: string; field?: string; value?: unknown; args?: Condition[]; arg?: Condition };

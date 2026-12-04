@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__).'/support/fixtures.php';
-test('review gate requires all applicable input graphs while allowing manual records and future calculations',function():void {
+test('review gate blocks on calculation graphs, warns on others and allows manual records and future calculations',function():void {
     $s=completeDraftState();$review=new Customs\Domain\ReviewValidator();$s['draft']['declaration']['methodOneConfirmed']=null;$s['draft']['declaration']['feeBase']=null;$s['draft']['goods'][0]['dutyRate']=null;
     $r=$review->validate($s);truth($r['valid'],json_encode($r['errors'],JSON_UNESCAPED_UNICODE));
     truth(!(new Customs\Domain\Validator(new Customs\Domain\Registry()))->validate($s)['valid']);
     same([], $s['documents']);$s=(new Customs\Domain\GraphEdits())->edit($s,'8',null,'');
-    $r=$review->validate($s);truth(!$r['valid']);truth((bool)array_filter($r['errors'],fn($e)=>$e['graphId']==='8'&&$e['address']==='graph/8/_'));
+    $r=$review->validate($s);truth($r['valid']);truth((bool)array_filter($r['errors'],fn($e)=>$e['graphId']==='8'&&$e['address']==='graph/8/_'&&$e['severity']==='warning'));
+    $s['draft']['goods'][0]['grossMass']=null;$r=$review->validate($s);truth(!$r['valid']);truth((bool)array_filter($r['errors'],fn($e)=>$e['graphId']==='35'&&$e['severity']==='blocking'));
     errorCode('DECLARATION_INVALID',fn()=>$review->requireValid($s));
 });
 test('two and five goods preserve exact fee allocation, shared places and independent payment facts',function():void {

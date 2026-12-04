@@ -29,3 +29,13 @@ test('graph 36 defaults only an untouched ordinary product to no preference and 
     $next=Customs\Domain\GraphDefaults::apply($draft);same(true,$next['goods'][0]['hasPreference']);same('ОО',$next['goods'][0]['preferenceDuty']);
     $draft=(new Customs\Domain\Draft($registry))->empty();$draft['goods'][0]['commodityCode']='3004900000';$next=Customs\Domain\GraphDefaults::apply($draft);same(null,$next['goods'][0]['hasPreference']);
 });
+
+test('graph 33 with a code, no restrictions and the default IP sign is not missing',function():void {
+    $draft=(new Customs\Domain\Draft(new Customs\Domain\Registry()))->empty(strtotime('2026-12-03T12:00:00Z'));
+    $draft['goods'][0]['commodityCode']='8483405900';
+    $graphs=array_column((new Customs\Domain\GraphProjection())->project(['draft'=>$draft,'dataRevision'=>1,'calculation'=>null])['graphs'],null,'id');
+    same('N',array_values(array_filter($graphs['33']['entries'],fn($e)=>$e['fieldId']==='goods.intellectualPropertyCode'))[0]['value']);
+    truth($graphs['33']['status']!=='missing','Graph 33 status: '.$graphs['33']['status']);
+    $draft['goods'][0]['commodityCode']=null;
+    same('missing',array_column((new Customs\Domain\GraphProjection())->project(['draft'=>$draft,'dataRevision'=>1,'calculation'=>null])['graphs'],null,'id')['33']['status']);
+});

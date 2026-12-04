@@ -229,6 +229,13 @@
     ],
     "transactions": [
       {
+        "code": "010",
+        "label": "Характер сделки по умолчанию (формат графы 24)",
+        "source": "user-confirmed default",
+        "status": "user-default",
+        "verifiedOn": "2026-12-03"
+      },
+      {
         "code": "021",
         "label": "Характер сделки из примеров",
         "source": "reference/expected-output/S116510021328.xml",

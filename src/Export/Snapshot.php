@@ -12,6 +12,7 @@ final class Snapshot
     public function confirm(array $state, string $calculationHash): array
     {
         (new Validator(new Registry()))->requireValid($state);
+        (new \Customs\Domain\ReviewValidator())->requireComplete($state);
         $calculation=$state['calculation'];
         if($calculation===null || $calculation['dataRevision']!==$state['dataRevision'])throw new ApiError('CALC_STALE','Пересчитайте текущие данные.',409);
         if(!$calculation['consistent'])throw new ApiError('CALC_INCONSISTENT','Ручные результаты расходятся с формулой.',422);

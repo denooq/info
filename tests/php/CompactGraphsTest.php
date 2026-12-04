@@ -39,3 +39,14 @@ test('compact source proposals keep conflicting document facts together and merg
     $state['draft']['graphTexts']['graph/2/_']=['value'=>'Ручной адрес','status'=>'manual','evidenceIds'=>['invoice-name'],'reviewedCandidateIds'=>array_column($item['choices'],'id')];
     unset($state['evidence']['invoice-name']);same('Ручной адрес',$compact->item($state,'2',null)['value']);same([],$compact->item($state,'2',null)['evidenceIds']);
 });
+
+test('graph text variants that differ only in case or .,; marks form one proposal', function(): void {
+    $state=['draft'=>(new Customs\Domain\Draft(new Customs\Domain\Registry()))->empty(),'dataRevision'=>1,'calculation'=>null,'candidates'=>[],'evidence'=>[]];
+    foreach (['cmr'=>'Shandong Xilong Machinery Equipment Co. LTD','packing'=>'SHANDONG XILONG MACHINERY EQUIPMENT CO, LTD'] as $document=>$value) {
+        $state['evidence'][$document]=['documentId'=>$document,'documentName'=>$document.'.pdf','page'=>1,'quote'=>$value];
+        $state['candidates'][$document]=['id'=>$document,'address'=>'party/party-consignor/name','fieldId'=>'party.name','entityId'=>'party-consignor','valid'=>true,'value'=>$value,'evidenceIds'=>[$document],'rank'=>$document==='cmr'?1:null];
+    }
+    $choices=(new Customs\Domain\CompactGraphs())->item($state,'2',null)['choices'];
+    same(1,count($choices));
+    same(2,count($choices[0]['evidenceIds']));
+});
