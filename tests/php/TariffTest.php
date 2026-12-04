@@ -7,7 +7,7 @@ use Customs\Domain\{Calculator,Draft,Registry,TariffCatalogue,TariffDefaults,Tar
 function tariffState(string $code): array
 {
     $state=completeDraftState(); $goods=&$state['draft']['goods'][0]; $goods['commodityCode']=$code;
-    foreach([...TariffEngine::OPERANDS,'tariffFromCatalogue','tariffConfirmed','rateBasis','ratesDate'] as $key) {
+    foreach([...TariffEngine::OPERANDS,'tariffFromCatalogue','tariffConfirmed'] as $key) {
         $goods[$key]=null; unset($state['draft']['fieldStates']['goods/goods-1/'.$key]);
     }
     unset($goods);
@@ -41,9 +41,8 @@ test('tariff autofill requires context confirmation, owns rates and resets confi
     truth($validator->validate($s)['valid'],json_encode($validator->validate($s)['errors'],JSON_UNESCAPED_UNICODE));
     same($s,$service->apply($s));
     $changed=$service->apply($model->edit($s,'goods.originCountry','goods-1','DE')); same(false,$changed['draft']['goods'][0]['tariffConfirmed']);
-    $changed=$service->apply($model->edit($s,'declaration.calculationDate',null,'2026-11-13')); same(false,$changed['draft']['goods'][0]['tariffConfirmed']); same('2026-11-13',$changed['draft']['goods'][0]['ratesDate']);
+    $changed=$service->apply($model->edit($s,'declaration.calculationDate',null,'2026-11-13')); same(false,$changed['draft']['goods'][0]['tariffConfirmed']);
     errorCode('FIELD_READ_ONLY',fn()=>$model->edit($s,'goods.dutyRate','goods-1','7'));
-    errorCode('FIELD_READ_ONLY',fn()=>$model->edit($s,'goods.rateBasis','goods-1','Произвольное основание'));
     $manual=completeDraftState(); $manual['draft']['goods'][0]['dutyRate']='7'; $manual=$service->apply($manual);
     same('5',$manual['draft']['goods'][0]['dutyRate']); same(true,$manual['draft']['goods'][0]['tariffFromCatalogue']);
     truth($validator->validate($manual)['valid'],json_encode($validator->validate($manual)['errors'],JSON_UNESCAPED_UNICODE));

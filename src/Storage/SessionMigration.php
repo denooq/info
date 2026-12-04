@@ -7,6 +7,10 @@ use Customs\Http\ApiError;
 
 final class SessionMigration
 {
+    /** Fields removed from the calculation profile (calculation-inputs-only); stripped from older drafts. */
+    public const REMOVED_DECLARATION_FIELDS = ['buyerConsumablesApplicable','buyerEngineeringApplicable','buyerMaterialsApplicable','buyerToolsApplicable','conditionsQuantifiable','containersCostApplicable','freightApplicable','importTaxesApplicable','indirectPaymentsApplicable','inlandTransportApplicable','insuranceApplicable','loadingApplicable','methodOneConfirmed','packingCostApplicable','postImportWorkApplicable','relatedParties','relationshipAffectedPrice','relationshipEvidence','resaleProceedsApplicable','restrictionsCompatible','royaltiesApplicable','royaltyContract','royaltyFees','sellingCommissionApplicable','subsequentProceeds','useRestrictions','valuationDocumentIds','valuationPlace','valueConditions'];
+    public const REMOVED_GOODS_FIELDS = ['ntinCode','paymentFeature','rateBasis','ratesDate','statisticalBasisConfirmed'];
+
     public static function upgrade(array $state, bool $new = false): array
     {
         $version=$state['schemaVersion']??1;
@@ -18,6 +22,7 @@ final class SessionMigration
             foreach($state['jobs'] as &$job)if($job['kind']==='generate')$job['status']='cancelled';unset($job);
             foreach($state['documents'] as &$doc){$doc['groupId']??=null;$doc['documentKind']??=null;$doc['classifierVersion']??=null;}unset($doc);
         }
+        $state['draft']=self::withoutRemovedFields($state['draft']);
         $state['confirmed']=$state['artifactSet']=null;
         if(in_array($state['phase'],['ready','generating','confirmed'],true))$state['phase']='reviewing';
         foreach($state['jobs'] as &$job)if($job['kind']==='generate')$job['status']='cancelled';unset($job);
@@ -56,5 +61,14 @@ final class SessionMigration
             $state['_migrationPending'] = true;
         }
         return $state;
+    }
+
+    public static function withoutRemovedFields(array $draft): array
+    {
+        foreach (self::REMOVED_DECLARATION_FIELDS as $key) { unset($draft['declaration'][$key], $draft['fieldStates']['declaration/_/'.$key]); }
+        foreach ($draft['goods'] ?? [] as $index => $goods) foreach (self::REMOVED_GOODS_FIELDS as $key) {
+            unset($draft['goods'][$index][$key], $draft['fieldStates']['goods/'.($goods['id'] ?? '').'/'.$key]);
+        }
+        return $draft;
     }
 }

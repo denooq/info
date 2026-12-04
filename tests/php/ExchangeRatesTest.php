@@ -17,9 +17,8 @@ test('new declaration uses the Kazakhstan calendar day and date edits synchroniz
     try {
         $timestamp=(new DateTimeImmutable('2026-11-12T20:05:00+00:00'))->getTimestamp();
         $store=sessionFixture(fn()=>$timestamp);$s=$store->create()['state'];
-        same('2026-11-13',$s['draft']['declaration']['signatureDate']);same('2026-11-13',$s['draft']['declaration']['calculationDate']);same('2026-11-13',$s['draft']['goods'][0]['ratesDate']);
+        same('2026-11-13',$s['draft']['declaration']['signatureDate']);same('2026-11-13',$s['draft']['declaration']['calculationDate']);truth(!array_key_exists('ratesDate',$s['draft']['goods'][0]));
         $s=(new Draft(new Registry()))->edit($s,'declaration.signatureDate',null,'2026-10-28');same('2026-10-28',$s['draft']['declaration']['calculationDate']);
-        same('2026-10-28',$s['draft']['goods'][0]['ratesDate']);
     }finally{date_default_timezone_set($old);}
 });
 

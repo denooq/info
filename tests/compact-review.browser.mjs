@@ -127,9 +127,9 @@ test('compact review uses one desktop column, single values without choice butto
     await usdRate.fill('450.123'); await usdRate.press('Tab'); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
     const gross = page.locator('[data-address="goods/goods-1/grossMass"]');
     assert.equal(await gross.getByRole('button').count(), 2);
-    assert.deepEqual(await gross.locator('.candidate-list button').allTextContents(), ['Экспортная декларация', 'CMR']);
-    await gross.getByRole('button', { name: 'CMR', exact: true }).hover(); await expect(page.locator('.floating-source')).toHaveText('27860 кг\nCMR');
-    await gross.getByRole('button', { name: 'CMR', exact: true }).click(); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange)); await expect(gross.locator('input')).toHaveValue('27860');
+    assert.deepEqual(await gross.locator('.candidate-list button').allTextContents(), ['26792 кг', '27860 кг']);
+    await gross.getByRole('button', { name: '27860 кг', exact: true }).hover(); await expect(page.locator('.floating-source')).toHaveText('CMR');
+    await gross.getByRole('button', { name: '27860 кг', exact: true }).click(); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange)); await expect(gross.locator('input')).toHaveValue('27860');
     await gross.locator('input').fill('28000'); await gross.locator('input').press('Tab');
     await expect(gross.getByText('Введено вручную', { exact: true })).toBeVisible();
     await page.screenshot({ path: '.local-tools/compact-review-desktop.png', fullPage: false });

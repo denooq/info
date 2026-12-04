@@ -14,3 +14,17 @@ test('legacy statutory migration preserves facts files and text and is idempoten
     // Additive representation retains the previous schema marker for rollback readers.
     same(2,$m['schemaVersion']);same($s['documents'],$m['documents']);
 });
+
+test('sessions saved before calculation-inputs-only lose removed DTS answers and still calculate', function(): void {
+    $s=completeDraftState();$s+=['schemaVersion'=>2,'jobs'=>[],'createdAt'=>10,'expiresAt'=>10000,'id'=>str_repeat('b',64),'csrfToken'=>'kept','confirmed'=>null,'artifactSet'=>null];
+    $s['draft']['declaration']+=['methodOneConfirmed'=>false,'valuationPlace'=>'rwer','freightApplicable'=>true,'valuationDocumentIds'=>['doc-invoice']];
+    $s['draft']['fieldStates']['declaration/_/methodOneConfirmed']=['status'=>'manual','candidateId'=>null,'evidenceIds'=>[]];
+    $s['draft']['goods'][0]+=['ratesDate'=>'2026-10-28','rateBasis'=>'old','paymentFeature'=>'ИУ'];
+    $m=Customs\Storage\SessionMigration::upgrade($s);
+    foreach(['methodOneConfirmed','valuationPlace','freightApplicable','valuationDocumentIds'] as $key)truth(!array_key_exists($key,$m['draft']['declaration']),$key);
+    foreach(['ratesDate','rateBasis','paymentFeature'] as $key)truth(!array_key_exists($key,$m['draft']['goods'][0]),$key);
+    truth(!isset($m['draft']['fieldStates']['declaration/_/methodOneConfirmed']));
+    foreach($m['draft']['goods'] as &$goods)$goods['tariffConfirmed']=true;unset($goods);
+    $m=(new Customs\Domain\StatutoryRules())->apply($m);foreach($m['draft']['goods'] as &$goods)$goods['tariffConfirmed']=true;unset($goods);
+    $result=(new Customs\Domain\Validator(new Customs\Domain\Registry()))->validate($m);truth($result['valid'],json_encode($result['errors'],JSON_UNESCAPED_UNICODE));
+});

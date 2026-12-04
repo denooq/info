@@ -8,7 +8,7 @@ $model=new Customs\Domain\Draft(new Customs\Domain\Registry());
 $defaults=new Customs\Domain\TariffDefaults();
 $state=$input['state']??completeDraftState();
 if(!isset($input['state'])) {
-    foreach([...Customs\Domain\TariffEngine::OPERANDS,'tariffFromCatalogue','tariffConfirmed','rateBasis','ratesDate'] as $key) {
+    foreach([...Customs\Domain\TariffEngine::OPERANDS,'tariffFromCatalogue','tariffConfirmed'] as $key) {
         $state['draft']['goods'][0][$key]=null;
         unset($state['draft']['fieldStates']['goods/goods-1/'.$key]);
     }

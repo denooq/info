@@ -5,7 +5,7 @@ require dirname(__DIR__,2).'/src/bootstrap.php';require __DIR__.'/fixtures.php';
 $input=json_decode(stream_get_contents(STDIN)?:'{}',true,64,JSON_THROW_ON_ERROR);
 $state=$input['state']??completeDraftState();
 if(!isset($input['state'])) {
-    $state['draft']['documents']=[];$state['draft']['declaration']['valuationDocumentIds']=[];
+    $state['draft']['documents']=[];
     $state['csrfToken']='test-only';$state['createdAt']=time();$state['expiresAt']=time()+7200;
     $state['jobs']=[];$state['limits']=[];$state['error']=null;$state['calculation']=null;
 }

@@ -5,7 +5,6 @@ require dirname(__DIR__,2).'/src/bootstrap.php';require __DIR__.'/fixtures.php';
 $input=json_decode(stream_get_contents(STDIN)?:'{}',true,64,JSON_THROW_ON_ERROR);$state=$input['state']??completeDraftState();
 if(!isset($input['state'])) {
     $state['draft']['rates']=[];$state['draft']['declaration']['invoiceCurrency']='KRW';$state['capabilities']=['nbkRates'=>true];
-    $state['draft']['fieldStates']['goods/goods-1/ratesDate']['status']='linked';
     $state['createdAt']=time();$state['expiresAt']=time()+7200;$state['csrfToken']='test-only';$state['jobs']=[];$state['limits']=[];$state['error']=null;$state['calculation']=null;
 }
 foreach($input['changes']??[] as $change)$state=(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($state,$change['fieldId'],$change['entityId']??null,$change['value']??null);

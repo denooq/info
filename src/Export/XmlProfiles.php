@@ -13,7 +13,7 @@ final class XmlProfiles
     public function requireSupported(array $snapshot):void
     {
         $d=$snapshot['data']['draft'];$unsupported=[];
-        foreach(['container','specificationsApplicable','referenceApplicable','deferment','relatedParties','useRestrictions','valueConditions'] as $key)if($d['declaration'][$key]===true)$unsupported[]='declaration/_/'.$key;
+        foreach(['container','specificationsApplicable','referenceApplicable','deferment'] as $key)if($d['declaration'][$key]===true)$unsupported[]='declaration/_/'.$key;
         foreach($d['goods'] as $g) {
             foreach(['hasQuota','hasPreviousDocument','additionalUnitRequired','secondaryAdditionalUnitRequired','hasPreference'] as $key)if(($g[$key]??null)===true)$unsupported[]='goods/'.$g['id'].'/'.$key;
             if (($g['dutyFormula']??'advalorem')!=='advalorem') $unsupported[]='goods/'.$g['id'].'/dutyFormula';
@@ -70,13 +70,13 @@ final class XmlProfiles
             foreach($d['documents'] as $doc)if(in_array($g['id'],$doc['goodsIds'],true))$this->document($x,$item,'cacdo:PresentedDocDetails',$doc,true);
             foreach($calc['payments'] as $payment){$p=$x->add($item,'cacdo:CustomsPaymentDetails');$x->add($p,'casdo:CustomsTaxModeCode',$payment['code'],['codeListId'=>'2010']);
                 if($payment['rate']!==null){$x->add($p,'casdo:TaxBaseMeasure',$payment['base']);$x->add($p,'csdo:UnifiedCurrencyN3Code','398',['codeListId'=>'2022']);$rate=$x->add($p,'cacdo:EffectiveCustomsRateDetails');$x->add($rate,'casdo:DutyTaxFeeRateKindCode','%');$x->add($rate,'casdo:DutyTaxFeeRateValue',$payment['rate']);}
-                $x->add($p,'casdo:DutyTaxFeeRateDate',$g['ratesDate']);$x->optional($p,'casdo:CustomsTaxPaymentFeatureCode',$g['paymentFeature']??null,['codeListId'=>'2011']);$this->amount($x,$p,'CAPaymentNAmount',$payment['amount'],'398');
+                $x->add($p,'casdo:DutyTaxFeeRateDate',$d['declaration']['calculationDate']);$this->amount($x,$p,'CAPaymentNAmount',$payment['amount'],'398');
             }
         }
         foreach($d['payments'] as $p)if($v['paymentFactsAvailable']===true){$node=$x->add($s,'cacdo:GDFactPaymentDetails');$x->add($node,'casdo:CustomsTaxModeCode',$p['code'],['codeListId'=>'2010']);$x->add($node,'casdo:CAPaymentNAmount',(string)D::of($p['amount'])->toScale(0,R::HalfUp),['currencyCodeListId'=>'2022']);$doc=$x->add($node,'cacdo:GDPaymentDocDetails');$x->optional($doc,'csdo:DocCreationDate',$p['date']);$x->optional($doc,'casdo:PaymentDate',$p['date']);}
         if($v['representativeUsed']===true){$rep=$x->add($gd,'cacdo:SignatoryRepresentativeDetails');$r=$x->add($rep,'cacdo:RegisterDocumentIdDetails');$x->add($r,'casdo:RegistrationNumberId',$v['representativeRegistry']);$x->add($rep,'cacdo:RepresentativeContractDetails');}
         $this->signatory($x,$gd,$v);
-        foreach($d['goods'] as $i=>$g){$ki=$x->add($root,'ccecd:KedenGoodsItemDetails');$x->add($ki,'ccecd:GoodsItemOrder',$i+1);$x->optional($ki,'ccecd:Ntincode',$g['ntinCode']);}
+        foreach($d['goods'] as $i=>$g){$ki=$x->add($root,'ccecd:KedenGoodsItemDetails');$x->add($ki,'ccecd:GoodsItemOrder',$i+1);}
         $x->add($root,'ccecd:CustomsOfficeCode',$d['keden']['officeCode']);$x->add($root,'ccecd:RateType',$d['keden']['rateType']);$f=$x->add($root,'ccecd:FillerInformation');foreach(['FillerType'=>'fillerType','FilledBy'=>'filledBy','PersonId'=>'personId'] as $name=>$key)$x->add($f,'ccecd:'.$name,$d['keden'][$key]);
         return $x->bytes();
     }
@@ -87,9 +87,6 @@ final class XmlProfiles
         foreach(['SellerDetails'=>'seller','BuyerDetails'=>'buyer','DeclarantDetails'=>'declarant'] as $name=>$role)$this->subject($x,$root,'cacdo:'.$name,$this->party($d,$role));
         $delivery=$x->add($root,'cacdo:DeliveryTermsDetails');$x->add($delivery,'casdo:DeliveryTermsCode',$v['deliveryCode'],['codeListId'=>'2014']);$x->add($delivery,'casdo:PlaceName',$v['deliveryPlace']);
         $method=$x->add($root,'cacdo:CVDMethod1Details');
-        foreach(['cacdo:PaymentInvoiceDetails'=>['04021','04023'],'cacdo:ContractDetails'=>['03011','03012']] as $name=>$kinds)foreach($d['documents'] as $doc)if(in_array($doc['id'],$v['valuationDocumentIds'],true)&&in_array($doc['kind'],$kinds,true))$this->document($x,$method,$name,$doc,false);
-        $relation=$x->add($method,'cacdo:BuyerSellerRelationDetails');$x->add($relation,'casdo:RelationIndicator',$v['relatedParties']);$restriction=$x->add($method,'cacdo:GoodsUseRestrictionDetails');$x->add($restriction,'casdo:RestrictionIndicator',$v['useRestrictions']);$x->add($restriction,'casdo:ValueConditionIndicator',$v['valueConditions']);
-        $royalty=$x->add($method,'cacdo:BuyerSellerRoyaltyFeeDetails');foreach(['RoyaltyContractIndicator'=>'royaltyContract','RoyaltyFeeIndicator'=>'royaltyFees','SubsequentResaleIndicator'=>'subsequentProceeds'] as $name=>$key)$x->add($royalty,'casdo:'.$name,$v[$key]);
         $rate=$this->rate($d,$v['invoiceCurrency']);$usd=$this->rate($d,'USD');
         foreach($d['goods'] as $i=>$g){$calc=$c['items'][$i];$item=$x->add($root,'cacdo:CVDGoodsItemDetails');$x->add($item,'casdo:ConsignmentItemOrdinal',$i+1);$x->add($item,'casdo:PageOrdinal',$calc['dtsPageOrdinal']);$x->add($item,'csdo:CommodityCode',$g['commodityCode']);$x->add($item,'casdo:ValuationMethodCode','1',['codeListId'=>'2005']);$this->amount($x,$item,'CustomsValueAmount',$calc['customsValue'],'KZT');$this->amount($x,$item,'CustomsValueAmount',$calc['customsValueUsd'],'USD');$this->amount($x,$item,'ExchangeRate',$usd,'KZT');
             $details=$x->add($item,'cacdo:CVDMethod1CalculationDetails');$basis=$x->add($details,'cacdo:Method1BasisCalculationDetails');$this->amount($x,$basis,'InvoicePriceAmount',$g['invoiceValue'],$v['invoiceCurrency']);$this->amount($x,$basis,'NationalInvoicePriceAmount',$calc['nationalInvoiceValue'],'KZT');$this->amount($x,$basis,'PriceCurrencyRate',$rate,$v['invoiceCurrency']);$this->amount($x,$basis,'TotalAmount',$calc['basisValue'],'KZT');$add=$x->add($details,'cacdo:Method1AddCostsDetails');$x->add($add,'casdo:PlaceName',$v['valuationPlace']);$this->amount($x,$add,'TotalAmount',$calc['additionValue'],'KZT');

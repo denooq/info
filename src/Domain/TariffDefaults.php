@@ -16,11 +16,10 @@ final class TariffDefaults
             $previousQuantityContext=[$goods['dutyQuantityBasis']??null,$goods['dutyUnitCode']??null,$previous['units']['qualifier']??null];
             $entry = $catalogue->get((string) ($goods['commodityCode'] ?? ''));
             if ($entry === null) {
-                    foreach ([...TariffEngine::OPERANDS, ...self::UNIT_FIELDS, 'rateBasis','ratesDate','tariffFromCatalogue','tariffConfirmed'] as $key) {
+                    foreach ([...TariffEngine::OPERANDS, ...self::UNIT_FIELDS, 'tariffFromCatalogue','tariffConfirmed'] as $key) {
                         if ($key !== 'dutyQuantity') $this->set($state, $goods, $key, null, []);
                     }
                     unset($goods['_tariff']);
-                    $this->set($state,$goods,'ratesDate',$state['draft']['declaration']['calculationDate'],[],'linked');
                 continue;
             }
             $evidenceId = 'tariff-' . $entry['code'] . '-' . substr($entry['version'], 0, 12);
@@ -33,9 +32,6 @@ final class TariffDefaults
             if ($imported) {
                 foreach ($params as $key=>$value) {
                     $this->set($state, $goods, $key, $value, $evidence);
-                }
-                foreach (['rateBasis'=>'Базовая ЕТТ ЕАЭС, код '.$entry['code'].'; применимость проверяется отдельно.', 'ratesDate'=>$state['draft']['declaration']['calculationDate']] as $key=>$value) {
-                    $this->set($state, $goods, $key, $value, $key==='ratesDate'?[]:$evidence, $key==='ratesDate'?'linked':'reference');
                 }
             }
             $units = $entry['units']['additional_unit_codes'];
@@ -71,7 +67,7 @@ final class TariffDefaults
 
     public static function contextHash(array $draft, array $goods): string
     {
-        $keys = [...TariffEngine::OPERANDS, 'commodityCode','originCountry','preferenceFee','preferenceDuty','preferenceExcise','preferenceVat','exciseApplicable','hasPreference','preferenceBasis','ratesDate','rateBasis'];
+        $keys = [...TariffEngine::OPERANDS, 'commodityCode','originCountry','preferenceFee','preferenceDuty','preferenceExcise','preferenceVat','exciseApplicable','hasPreference','preferenceBasis'];
         return hash('sha256', json_encode([StatutoryRules::resource(), $goods['_tariff']['version'] ?? null, array_intersect_key($goods, array_flip($keys)), array_intersect_key($draft['declaration'], array_flip(['calculationDate','destinationCountry','tradeCountry','dispatchCountry']))], JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
     }
 

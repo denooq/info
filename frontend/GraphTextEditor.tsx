@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {domId} from './FieldRow';
 import {SourcePopover} from './SourcePopover';
 import {pendingInput,rememberInput,forgetInput} from './inputCache';
-import {sourceFiles,sourceLabels} from './sourceLabels';
+import {sourceFiles} from './sourceFiles';
 import type {CompactGraphValue,FieldChange,Graph,Registry,Session} from './types';
 
 export function GraphTextEditor({item,graph,session,registry,busy,hint,onChange,showValidationErrors=true}:{item:CompactGraphValue;graph:Graph;session:Session;registry:Registry;busy:boolean;hint?:string;onChange:(c:FieldChange)=>Promise<void>;showValidationErrors?:boolean}) {
@@ -16,13 +16,12 @@ export function GraphTextEditor({item,graph,session,registry,busy,hint,onChange,
     catch(e){setError((e as Error).message);}finally{setSaving(false);}
   }
   const issues=showValidationErrors?[...new Set(session.validation.errors.filter(e=>e.address===item.address).map(e=>e.message))]:[];const message=error||(showValidationErrors?(item.error||issues.join(' ')):'');
-  const context={evidence:session.evidence,documents:session.documents,kindLabels:registry.catalogs.lists.documentKinds};
   const evidence=item.evidenceIds.map(id=>session.evidence[id]).filter(Boolean);
   const warningOnly=!error&&!item.error&&issues.length>0&&session.validation.errors.filter(e=>e.address===item.address).every(e=>e.severity==='warning');
   return <div className={`graph-text-editor ${message?'has-error':''}${warningOnly?' has-warning':''}`} data-address={item.address}>
     <textarea id={domId(item.address)} aria-labelledby={`graph-title-${graph.id}`} aria-invalid={!!message} value={local} disabled={busy||saving} placeholder="не удалось заполнить автоматически" onChange={e=>change(e.target.value)} onBlur={()=>{if(localRef.current!==remote||item.status==='conflict')void save();}}/>
     <div className="compact-meta"><span>{item.status==='manual'?'Введено вручную':item.status==='selected'?'Выбран источник':item.origin==='transport_document'?'По виду транспортного документа':item.origin==='profile'?'По умолчанию':remote?'Из документов':'Не заполнено'}</span>{evidence.length>0&&<SourcePopover label="Источник">{[...new Set(evidence.map(e=>e.documentName).filter(Boolean))].map(name=><span key={name}>{name}</span>)}</SourcePopover>}{hint&&<SourcePopover label="Формат">{hint}</SourcePopover>}</div>
     <div className="compact-error" role={message?'alert':undefined}>{message&&<span>{message}</span>}</div>
-    <div className="compact-alternatives">{item.choices.length>1&&item.choices.map(choice=><SourcePopover key={choice.id} label={choice.evidenceIds.length===0?(choice.label??'Введено вручную'):sourceLabels(choice.evidenceIds,context)||choice.value} className={`candidate ${remote===choice.value?'selected':''}`} disabled={busy||saving} onSelect={()=>void save(choice.id,choice.value)}><span className="source-value">{choice.value}</span>{choice.evidenceIds.length===0?<span>Введено вручную</span>:sourceFiles(choice.evidenceIds,context).map(name=><span key={name}>{name}</span>)}</SourcePopover>)}</div>
+    <div className="compact-alternatives">{item.choices.length>1&&item.choices.map(choice=><SourcePopover key={choice.id} label={choice.value} className={`candidate ${remote===choice.value?'selected':''}`} disabled={busy||saving} onSelect={()=>void save(choice.id,choice.value)}>{choice.evidenceIds.length===0?<span>Введено вручную</span>:sourceFiles(choice.evidenceIds,session.evidence).map(name=><span key={name}>{name}</span>)}</SourcePopover>)}</div>
   </div>;
 }

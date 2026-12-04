@@ -116,7 +116,6 @@ final class GraphCodecs
             $records[]=$record;
         }
         $state['draft']['documents']=$records;
-        $state['draft']['declaration']['valuationDocumentIds']=array_values(array_intersect($state['draft']['declaration']['valuationDocumentIds'],array_column($records,'id')));
         foreach(array_keys($state['draft']['graphTexts']??[]) as $address) if(str_starts_with($address,'graph/44/')&&($state['draft']['graphTexts'][$address]['error']??null)===null)$state['draft']['graphTexts'][$address]['value']=self::documentText($records,substr($address,9));
         return $state;
     }
