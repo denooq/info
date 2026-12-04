@@ -46,10 +46,6 @@ final class Validator
                 if (isset($f['fixedValue']) && $value !== $f['fixedValue']) $this->error($address, 'PROFILE', 'Значение не поддерживается профилем ИМ 40 / метод 1.');
             }
         }
-        foreach (Registry::resource('rules')['applicability']['conditions'] as $rule) {
-            if (isset($rule['if']) && !Conditions::evaluate($rule['if'], $d['declaration'])) continue;
-            if (!Conditions::evaluate($rule, $d['declaration'])) $this->error('declaration/_/'.$rule['field'], 'METHOD_ONE', $rule['error']);
-        }
         if ($d['goods'] === []) $this->error('goods', 'GOODS_REQUIRED', 'Добавьте хотя бы один товар.');
         $roles = array_column($d['parties'], null, 'role');
         foreach (['seller','buyer'] as $role) {
@@ -60,7 +56,7 @@ final class Validator
                 $seen[$current] = true; $current = $next;
             }
         }
-        $goodsIds = array_column($d['goods'], 'id'); $packageIds = array_column($d['packages'], 'id'); $docIds = array_column($d['documents'], 'id');
+        $goodsIds = array_column($d['goods'], 'id'); $packageIds = array_column($d['packages'], 'id');
         $usedLines = [];
         foreach ($d['goods'] as $g) {
             $prefix = 'goods/'.$g['id'].'/';
@@ -73,8 +69,6 @@ final class Validator
             }
             $this->links($prefix.'packageIds', $g['packageIds'], $packageIds);
             if (array_diff($g['packageIds'], $d['declaration']['shipmentPackageIds'])) $this->error($prefix.'packageIds', 'PACKAGE_SHIPMENT', 'Выбранные места товара должны также входить в грузовые места поставки.');
-            if ($g['ratesDate'] !== $d['declaration']['calculationDate']) $this->error($prefix.'ratesDate', 'RATE_DATE', 'Дата ставок должна совпадать с датой расчёта.');
-            if (($g['statisticalBasisConfirmed'] ?? null) !== true) $this->error($prefix.'statisticalBasisConfirmed', 'STAT_CONFIRM', 'Подтвердите корректировки статистической стоимости.');
         }
         $this->links('declaration/_/shipmentPackageIds', $d['declaration']['shipmentPackageIds'], $packageIds);
         foreach ($d['packages'] as $p) if (!is_int($p['quantity'] ?? null) || $p['quantity'] < 1 || trim($p['label'] ?? '') === '') $this->error('package/'.$p['id'].'/quantity', 'PACKAGE', 'Укажите название группы мест и положительное количество.');
@@ -82,7 +76,6 @@ final class Validator
             $this->links('document/'.$doc['id'].'/goodsIds', $doc['goodsIds'], $goodsIds);
             $this->links('document/'.$doc['id'].'/documentIds', $doc['documentIds'], array_keys($state['documents']));
         }
-        $this->links('declaration/_/valuationDocumentIds', $d['declaration']['valuationDocumentIds'], $docIds);
         $requiredCurrencies = \Customs\Rates\ExchangeRates::required($d);
         $currencies = [];
         foreach ($d['rates'] as $r) {
@@ -97,16 +90,8 @@ final class Validator
             }
         }
         foreach ($requiredCurrencies as $currency) if ($currency !== 'KZT' && !isset($currencies[$currency])) $this->error('rates', 'RATE_REQUIRED', 'Добавьте курс '.$currency.' на расчётную дату.');
-        $costKinds = [];
-        foreach ($d['costs'] as $costIndex=>$c) {
-            $a = 'cost/'.$c['id'].'/'; $costKinds[] = $c['kind'];
-            $applicable = ($d['declaration'][$c['kind'].'Applicable'] ?? null) === true;
-            if (!$applicable) {
-                $question=$this->registry->fields()['declaration.'.$c['kind'].'Applicable']??null;
-                $address=$question===null?$a.'kind':'declaration/_/'.$question['key'];
-                $message=$question===null?'Выберите вид компонента ДТС.':'Для компонента ДТС '.($costIndex+1).' отметьте «'.$question['label'].'» = «Да» или удалите компонент, если он добавлен ошибочно.';
-                $this->error($address, 'COST_APPLICABILITY', $message);
-            }
+        foreach ($d['costs'] as $c) {
+            $a = 'cost/'.$c['id'].'/';
             if (($c['allocationConfirmed'] ?? null) !== true) $this->error($a.'allocationConfirmed', 'ALLOCATION_CONFIRM', 'Подтвердите распределение расхода.');
             $this->links($a.'goodsIds', $c['goodsIds'], $goodsIds);
             if ($c['direction'] === 'deduction' && $c['includedInPrice'] !== true) $this->error($a.'includedInPrice', 'DEDUCTION_PRICE', 'Вычет допускается для суммы, включённой в цену.');
@@ -120,11 +105,6 @@ final class Validator
                 if ($c['amount'] !== null && !$sum->isEqualTo($c['amount'])) $this->error($a.'allocationBasis', 'ALLOCATION_SUM', 'Сумма ручных долей должна равняться сумме расхода в исходной валюте.');
                 if (array_diff(array_keys($allocations), $c['goodsIds'])) $this->error($a.'goodsIds', 'ALLOCATION_LINK', 'Доли содержат посторонний товар.');
             }
-        }
-        foreach ($d['declaration'] as $key => $value) if (str_ends_with($key, 'Applicable') && $value === true) {
-            $kind = substr($key, 0, -10);
-            if (in_array($kind, ['specifications','reference'], true)) continue;
-            if (!in_array($kind, $costKinds, true)) $this->error('declaration/_/'.$key, 'COST_REQUIRED', 'Добавьте строку соответствующего компонента ДТС.');
         }
         if ($d['declaration']['paymentFactsAvailable'] === true && $d['payments'] === []) $this->error('payments','PAYMENT_REQUIRED','Укажите фактическую уплату с основанием.');
         foreach($d['invalidInputs']??[] as $address=>$invalid)$this->error($address,'VALUE',$invalid['message']);
@@ -151,11 +131,7 @@ final class Validator
         }
         if (($goods['tariffFromCatalogue'] ?? false) === true) {
             if ($entry === null || ($goods['tariffConfirmed']??false)!==true || ($entry['contextHash']??'') !== TariffDefaults::contextHash($draft,$goods)) $this->error($prefix.'tariffConfirmed','TARIFF_CONFIRM','Проверьте применимость базовой ставки к дате, стране происхождения, льготам, исключениям Казахстана и сноскам; затем подтвердите её.');
-            $base = $entry === null ? [] : TariffEngine::parameters($entry['duty']['base_rule']);
-            $modified = false;
-            foreach ($base as $key=>$value) if (($goods[$key]??null)!==$value) $modified = true;
-            if ($modified && !in_array($draft['fieldStates'][$prefix.'rateBasis']['status']??'', ['manual','selected'], true)) $this->error($prefix.'rateBasis','TARIFF_BASIS','Ставка отличается от базовой ЕТТ. Укажите основание изменения вручную.');
-        } elseif ($entry !== null && ($draft['fieldStates'][$prefix.'rateBasis']['status']??'')==='reference') $this->error($prefix.'rateBasis','TARIFF_BASIS','Для ручной ставки укажите её основание.');
+        }
         if (in_array($goods['dutyFormula']??'', TariffEngine::FORMULAS, true)) {
             try {
                 TariffEngine::rule($goods);

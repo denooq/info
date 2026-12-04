@@ -5,49 +5,6 @@
   "declarationType": "ИМ",
   "procedure": "40",
   "valuationMethod": "1",
-  "applicability": {
-    "conditions": [
-      {
-        "field": "methodOneConfirmed",
-        "op": "eq",
-        "value": true,
-        "error": "Подтвердите применимость метода 1."
-      },
-      {
-        "if": {
-          "field": "relatedParties",
-          "op": "eq",
-          "value": true
-        },
-        "field": "relationshipAffectedPrice",
-        "op": "eq",
-        "value": false,
-        "error": "Влияние взаимосвязи на цену не позволяет подтвердить метод 1."
-      },
-      {
-        "if": {
-          "field": "useRestrictions",
-          "op": "eq",
-          "value": true
-        },
-        "field": "restrictionsCompatible",
-        "op": "eq",
-        "value": true,
-        "error": "Требуется подтверждение допустимости ограничений для метода 1."
-      },
-      {
-        "if": {
-          "field": "valueConditions",
-          "op": "eq",
-          "value": true
-        },
-        "field": "conditionsQuantifiable",
-        "op": "eq",
-        "value": true,
-        "error": "Неоценимые условия сделки не поддерживаются методом 1 MVP."
-      }
-    ]
-  },
   "collections": {
     "goods": {
       "min": 1,
@@ -198,20 +155,6 @@
   ],
   "acceptanceCases": [
     {
-      "id": "boolean-unknown",
-      "field": "declaration.relatedParties",
-      "values": [
-        {
-          "value": null,
-          "valid": false
-        },
-        {
-          "value": false,
-          "valid": true
-        }
-      ]
-    },
-    {
       "id": "container-dependency",
       "field": "declaration.containerNumbers",
       "condition": {
@@ -278,20 +221,6 @@
         },
         {
           "value": "040340007232",
-          "valid": true
-        }
-      ]
-    },
-    {
-      "id": "royalty-unknown",
-      "field": "declaration.royaltiesApplicable",
-      "values": [
-        {
-          "value": null,
-          "valid": false
-        },
-        {
-          "value": false,
           "valid": true
         }
       ]

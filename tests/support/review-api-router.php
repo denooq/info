@@ -25,7 +25,7 @@ try {
             file_put_contents($directory.'/documents/'.$id.'.pdf','fixture document bytes');
             file_put_contents($directory.'/ocr/source.json','{"fixture":"OCR retained"}');
             $state['documents'][$id]=['id'=>$id,'name'=>'invoice-fixture.pdf','mime'=>'application/pdf','size'=>22,'pages'=>1,'status'=>'recognized','extension'=>'pdf','storageName'=>$id.'.pdf','hash'=>hash('sha256','fixture document bytes')];
-            if(($body['emptyDocuments']??false)===true){$state['draft']['documents']=[];$state['draft']['declaration']['valuationDocumentIds']=[];}
+            if(($body['emptyDocuments']??false)===true){$state['draft']['documents']=[];}
             if(isset($body['recordType'])){$state=(new Customs\Documents\UploadGroups())->change($state,['code'=>$body['recordType'],'version'=>'378-2026-11-23']);$state=(new Customs\Documents\UploadGroups())->assign($state,$id,'kind-'.$body['recordType']);}
             return $state;
         });

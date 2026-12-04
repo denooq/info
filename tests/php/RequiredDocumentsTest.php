@@ -5,7 +5,7 @@ require_once dirname(__DIR__).'/support/fixtures.php';
 use Customs\Domain\{Draft,Entities,GraphCodecs,GraphEdits,Registry,ReviewValidator};
 
 test('graph 44 creates required records without uploaded files and preserves identities on successive edits',function():void {
-    $s=completeDraftState();$s['draft']['documents']=[];$s['draft']['declaration']['valuationDocumentIds']=[];
+    $s=completeDraftState();$s['draft']['documents']=[];
     $edit=new GraphEdits();$text='04021 | INV-42 | 2026-10-28 | 0';
     $s=$edit->edit($s,'44','goods-1',$text);same(null,$s['draft']['graphTexts']['graph/44/goods-1']['error']);
     same(1,count($s['draft']['documents']));$document=$s['draft']['documents'][0];

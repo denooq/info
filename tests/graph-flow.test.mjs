@@ -8,10 +8,10 @@ test('HTTP gates all input graphs, opens calculation parameters separately and n
   async function patch(changes){const r=await call('/api/draft','PATCH',{revision:state.dataRevision,changes});assert.equal(r.response.status,200,JSON.stringify(r.payload));return r;}
   try{
     await call('/api/session','POST');await call('/fixture/seed','POST',{goodsCount:2});assert.equal(state.reviewValidation.valid,true);
-    await patch([{fieldId:'declaration.methodOneConfirmed',value:null}]);assert.equal(state.reviewValidation.valid,true);assert.equal(state.calculationValidation.valid,false);
+    await patch([{fieldId:'goods.tariffConfirmed',entityId:'goods-1',value:false}]);assert.equal(state.reviewValidation.valid,true);assert.equal(state.calculationValidation.valid,false);
     let r=await call('/api/review/complete','POST',{revision:state.dataRevision});assert.equal(r.response.status,200);assert.equal(state.phase,'calculation');assert.equal(state.calculation,null);
     r=await call('/api/calculate','POST',{revision:state.dataRevision});assert.equal(r.response.status,422);assert.equal(r.payload.error.code,'DECLARATION_INVALID');
-    await patch([{fieldId:'declaration.methodOneConfirmed',value:true},{graphId:'8',value:''}]);
+    await patch([{fieldId:'goods.tariffConfirmed',entityId:'goods-1',value:true},{graphId:'8',value:''}]);
     assert.equal(state.reviewValidation.valid,true);assert.ok(state.reviewValidation.errors.some(e=>e.graphId==='8'&&e.severity==='warning'));
     for(const path of ['/api/review/complete','/api/calculate']){r=await call(path,'POST',{revision:state.dataRevision});assert.equal(r.response.status,200,JSON.stringify(r.payload));}
     await patch([{graphId:'8',value:'Получатель'}]);r=await call('/api/calculate','POST',{revision:state.dataRevision});assert.equal(r.response.status,200,JSON.stringify(r.payload));

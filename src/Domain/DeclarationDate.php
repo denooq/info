@@ -20,13 +20,6 @@ final class DeclarationDate
             $draft['declaration']['calculationDate']=$date;
             $draft['fieldStates']['declaration/_/calculationDate']=self::meta('linked');
         }
-        foreach ($draft['goods'] as &$goods) {
-            $address='goods/'.$goods['id'].'/ratesDate';
-            if (($goods['ratesDate']??null)===null || ($draft['fieldStates'][$address]['status']??'')==='linked') {
-                $goods['ratesDate']=$date;$draft['fieldStates'][$address]=self::meta('linked');
-            }
-        }
-        unset($goods);
         return $draft;
     }
 

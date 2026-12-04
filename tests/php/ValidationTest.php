@@ -5,7 +5,8 @@ require_once dirname(__DIR__).'/support/fixtures.php';
 test('all required initial data is checked; zero, false and inapplicability are separate from unknown',function():void{
     $v=new Customs\Domain\Validator(new Customs\Domain\Registry());$s=completeDraftState();$valid=$v->validate($s);
     truth($valid['valid'],json_encode($valid['errors'],JSON_UNESCAPED_UNICODE));
-    foreach(['relatedParties','royaltiesApplicable','paymentFactsAvailable'] as $key){$copy=$s;$copy['draft']['declaration'][$key]=null;truth(!$v->validate($copy)['valid']);}
+    foreach(['paymentFactsAvailable'] as $key){$copy=$s;$copy['draft']['declaration'][$key]=null;truth(!$v->validate($copy)['valid'],$key);}
+    $copy=$s;$copy['draft']['goods'][0]['statisticalAddition']=null;truth(!$v->validate($copy)['valid']);
     // Graph 19 is outside the calculation: an incomplete container answer is a review warning, not a calculation error.
     $s['draft']['declaration']['container']=true;truth($v->validate($s)['valid']);truth((bool)array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['graphId']==='19'&&$e['severity']==='warning'));
     $s['draft']['declaration']['container']=false;same(true,$v->validate($s)['valid']);
@@ -13,13 +14,13 @@ test('all required initial data is checked; zero, false and inapplicability are 
 });
 test('conflicts, party cycles, missing rates and unknown source lines block the server',function():void{
     $v=new Customs\Domain\Validator(new Customs\Domain\Registry());
-    foreach(['conflict','cycle','rate','group','method'] as $case){
+    foreach(['conflict','cycle','rate','group','tariff'] as $case){
         $s=completeDraftState();
         if($case==='conflict')$s['draft']['fieldStates']['goods/goods-1/grossMass']['conflict']=true;
         if($case==='cycle')$s['draft']['parties'][0]['sameAsRole']='seller';
         if($case==='rate')$s['draft']['rates']=[];
         if($case==='group')$s['draft']['goods'][0]['sourceLineIds']=['unknown-source-line'];
-        if($case==='method'){$s['draft']['declaration']['relatedParties']=true;$s['draft']['declaration']['relationshipAffectedPrice']=true;}
+        if($case==='tariff')$s['draft']['goods'][0]['tariffConfirmed']=false;
         truth(!$v->validate($s)['valid'],$case);
     }
 });
@@ -34,13 +35,13 @@ test('shared invoice and pallets do not duplicate identity; grouping rejects inc
     same(2,count($split['draft']['goods']));same(null,$split['draft']['goods'][0]['invoiceValue']);
 });
 
-test('missing document types and an unconfirmed cost identify the declaration records and actual DTS answer',function():void {
+test('missing document types are review warnings and a cost row alone is a calculated DTS component',function():void {
     $s=completeDraftState();foreach($s['draft']['documents'] as &$document)$document['kind']='99999';unset($document);
     $s['draft']['costs'][]=['id'=>'test-cost','kind'=>'freight','direction'=>'addition','amount'=>'1','currency'=>'KZT','includedInPrice'=>false,'basis'=>'Проверочный участок','evidenceIds'=>[],'allocationBasis'=>'value','allocationConfirmed'=>true,'goodsIds'=>['goods-1']];
     $errors=(new Customs\Domain\Validator(new Customs\Domain\Registry()))->validate($s)['errors'];
     // Graph 44 does not feed the calculation: missing document kinds are review warnings.
     $documents=array_values(array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['code']==='DOCUMENT_REQUIRED'));same(2,count($documents));same(['warning'],array_values(array_unique(array_column($documents,'severity'))));
     truth(str_contains($documents[0]['message'],'инвойса'));truth(str_contains($documents[1]['message'],'контракта'));
-    $cost=array_values(array_filter($errors,fn($e)=>$e['code']==='COST_APPLICABILITY'))[0];same('declaration/_/freightApplicable',$cost['address']);
-    truth(str_contains($cost['message'],'«Да»'));
+    same([],array_values(array_filter($errors,fn($e)=>str_starts_with($e['address'],'cost/')||str_starts_with($e['address'],'declaration/'))),json_encode($errors,JSON_UNESCAPED_UNICODE));
+    $calc=(new Customs\Domain\Calculator())->calculate($s);same(1,count($calc['costs']));same('freight',$calc['costs'][0]['kind']);
 });

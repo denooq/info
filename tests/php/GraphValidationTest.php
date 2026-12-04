@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/support/fixtures.php';
 test('review gate blocks on calculation graphs, warns on others and allows manual records and future calculations',function():void {
-    $s=completeDraftState();$review=new Customs\Domain\ReviewValidator();$s['draft']['declaration']['methodOneConfirmed']=null;$s['draft']['declaration']['feeBase']=null;$s['draft']['goods'][0]['dutyRate']=null;
+    $s=completeDraftState();$review=new Customs\Domain\ReviewValidator();$s['draft']['goods'][0]['tariffConfirmed']=false;$s['draft']['declaration']['feeBase']=null;$s['draft']['goods'][0]['dutyRate']=null;
     $r=$review->validate($s);truth($r['valid'],json_encode($r['errors'],JSON_UNESCAPED_UNICODE));
     truth(!(new Customs\Domain\Validator(new Customs\Domain\Registry()))->validate($s)['valid']);
     same([], $s['documents']);$s=(new Customs\Domain\GraphEdits())->edit($s,'8',null,'');

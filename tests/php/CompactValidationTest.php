@@ -12,13 +12,13 @@ test('compact readiness accepts a full free text without hidden address details 
     $review->requireValid($s);errorCode('DECLARATION_INVALID',fn()=>$review->requireComplete($s));
 });
 
-test('calculation readiness uses compact texts and retains real method and cost requirements', function(): void {
+test('calculation readiness uses compact texts and retains real tariff requirements', function(): void {
     $s=completeDraftState();$s=(new Customs\Domain\GraphEdits())->edit($s,'2',null,'Полный отправитель и адрес');
     foreach($s['draft']['parties'] as &$party)if($party['role']==='consignor')foreach(['country','city','street','briefName'] as $key)$party[$key]=null;unset($party);
     $s['draft']['declaration']['feeBase']=null;$s['draft']['goods'][0]['vatRate']=null;
     $v=new Customs\Domain\Validator(new Customs\Domain\Registry());$result=$v->validate($s);truth($result['valid'],json_encode($result['errors'],JSON_UNESCAPED_UNICODE));
     $calc=(new Customs\Domain\Calculator())->calculate($s);same('25950.00',$calc['totals']['fee']);
-    $s['draft']['declaration']['methodOneConfirmed']=null;truth(!$v->validate($s)['valid']);
+    $s['draft']['goods'][0]['tariffConfirmed']=false;truth(!$v->validate($s)['valid']);
     $s=completeDraftState();$s=(new Customs\Domain\GraphEdits())->edit($s,'8',null,'');(new Customs\Domain\Calculator())->calculate($s);
     $s['draft']['goods'][0]['invoiceValue']=null;
     errorCode('DECLARATION_INVALID',fn()=>(new Customs\Domain\Calculator())->calculate($s));

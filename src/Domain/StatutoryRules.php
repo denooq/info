@@ -8,7 +8,7 @@ final class StatutoryRules
 {
     public static function owns(string $fieldId): bool
     {
-        $fields = ['declaration.feeBase','declaration.feeAdditional','goods.vatRate','goods.rateBasis','goods.ratesDate','goods.tariffFromCatalogue'];
+        $fields = ['declaration.feeBase','declaration.feeAdditional','goods.vatRate','goods.tariffFromCatalogue'];
         foreach (TariffEngine::OPERANDS as $key) if ($key !== 'dutyQuantity') $fields[] = 'goods.'.$key;
         return in_array($fieldId, $fields, true);
     }

@@ -95,7 +95,6 @@ final class Entities
                 unset($r);
             }
             if ($scope === 'package') $d['declaration']['shipmentPackageIds']=array_values(array_diff($d['declaration']['shipmentPackageIds'],[$id]));
-            if ($scope === 'document') $d['declaration']['valuationDocumentIds']=array_values(array_diff($d['declaration']['valuationDocumentIds'],[$id]));
             foreach ($state['candidates'] as $key=>$c) if ($c['entityId']===$id) unset($state['candidates'][$key]);
             foreach ($d['fieldStates'] as $key=>$v) if (str_starts_with($key,$scope.'/'.$id.'/')) unset($d['fieldStates'][$key]);
             foreach ($d['entityAliases'] as $key=>$v) if ($v===$id) unset($d['entityAliases'][$key]);

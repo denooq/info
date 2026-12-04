@@ -42,7 +42,8 @@ test('conditional rules only reference declared fields of their scope', () => {
   }
   for (const field of registry.fields) check(field.requiredWhen, field);
   assert.deepEqual(byId.get('declaration.containerNumbers').requiredWhen, {op:'eq',field:'container',value:true});
-  assert.equal(byId.get('declaration.relatedParties').type, 'boolean');
+  assert.equal(byId.get('declaration.container').type, 'boolean');
+  for (const removed of ['declaration.relatedParties','declaration.methodOneConfirmed','declaration.freightApplicable','goods.ratesDate']) assert.equal(byId.has(removed), false, removed);
 });
 
 test('unknown XML bindings are explicit and cannot be mistaken for validated paths', () => {
