@@ -10,6 +10,9 @@ final class GraphDefaults
     {
         self::set($draft,'declaration',null,'destinationCountry','KZ','profile');
         self::set($draft,'declaration',null,'goodsCount',count($draft['goods']),'rule');
+        self::fill($draft,'declaration',null,'transactionCode','010');
+        self::fill($draft,'declaration',null,'transactionFeature','00');
+        self::transport($draft);
         $sourceCount=$draft['declaration']['sourcePackageCount']??null;$sourceMeta=$draft['fieldStates']['declaration/_/sourcePackageCount']??[];
         $sourceId='package-recognized-count';$autoIndex=null;
         foreach($draft['packages'] as $i=>$package)if($package['id']===$sourceId&&($package['_fromCount']??false))$autoIndex=$i;
@@ -22,6 +25,9 @@ final class GraphDefaults
         $total=BigDecimal::zero();$complete=$draft['goods']!==[];
         foreach($draft['goods'] as $i=>$goods) {
             self::set($draft,'goods',$goods['id'],'ordinal',$i+1,'rule');
+            self::fill($draft,'goods',$goods['id'],'previousProcedure','00');
+            self::fill($draft,'goods',$goods['id'],'movementFeature','000');
+            self::fill($draft,'goods',$goods['id'],'intellectualPropertyCode','N');
             $preferenceKeys=['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'];
             $preferenceMeta=$draft['fieldStates']['goods/'.$goods['id'].'/hasPreference']??[];
             $hasPreferenceEvidence=($preferenceMeta['evidenceIds']??[])!==[]||in_array($preferenceMeta['status']??'', ['manual','selected','auto'], true);
@@ -58,6 +64,52 @@ final class GraphDefaults
         self::set($draft,'declaration',null,'packageCount',$complete?$count:null,'rule');
         return $draft;
     }
+    /** Road documents (CMR, other road waybill, TIR carnet) and the air waybill fix the transport mode of graphs 25/26. */
+    public const ROAD_DOCUMENTS = ['02015','02016','02024'];
+    public const AIR_DOCUMENTS = ['02017'];
+    private const TRANSPORT_RULE = 'transport_document';
+
+    /** Graphs 25/26 from the transport documents; graph 19 "no container" for road transport. */
+    private static function transport(array &$draft): void
+    {
+        $kinds = array_values(array_filter(array_map(fn(array $row): string => (string) ($row['kind'] ?? ''), $draft['documents']), fn(string $kind): bool => str_starts_with($kind, '02')));
+        $mode = null; $status = 'rule';
+        if (array_intersect($kinds, self::ROAD_DOCUMENTS) !== []) $mode = '31';
+        elseif (array_intersect($kinds, self::AIR_DOCUMENTS) !== []) $mode = '40';
+        elseif ($kinds === []) { $mode = '31'; $status = 'profile'; }
+        $border = null;
+        foreach ($draft['transports'] as $row) {
+            self::fill($draft, 'transport', $row['id'], 'mode', $mode, $status, self::TRANSPORT_RULE);
+            if (($row['stage'] ?? null) === 'border') $border = $row['id'];
+        }
+        $borderMode = null;
+        foreach ($draft['transports'] as $row) if ($row['id'] === $border) $borderMode = $row['mode'] ?? null;
+        self::fill($draft, 'declaration', null, 'container', $borderMode === '31' ? false : null, 'rule', self::TRANSPORT_RULE);
+    }
+
+    /**
+     * A default fills an empty field the user has not set (status "profile", or "rule" with the given rule name).
+     * Values owned by the same rule follow their inputs; any other value is left alone.
+     */
+    private static function fill(array &$draft, string $scope, ?string $id, string $key, mixed $value, string $status = 'profile', ?string $rule = null): void
+    {
+        $address = Draft::address($scope, $id, $key);
+        $meta = $draft['fieldStates'][$address] ?? [];
+        $current = $scope === 'declaration' ? ($draft['declaration'][$key] ?? null) : null;
+        $collection = ['goods' => 'goods', 'transport' => 'transports'][$scope] ?? null;
+        if ($collection !== null) foreach ($draft[$collection] as $row) if ($row['id'] === $id) $current = $row[$key] ?? null;
+        $owned = $rule !== null && ($meta['rule'] ?? null) === $rule && in_array($meta['status'] ?? null, ['profile','rule'], true);
+        if (!$owned && (!Conditions::missing($current) || in_array($meta['status'] ?? null, ['manual','selected'], true))) return;
+        if ($value === null) {
+            if (!$owned) return;
+            $status = 'unknown';
+        }
+        if ($scope === 'declaration') $draft['declaration'][$key] = $value;
+        else foreach ($draft[$collection] as &$row) if ($row['id'] === $id) $row[$key] = $value;
+        unset($row);
+        $draft['fieldStates'][$address] = [...DeclarationDate::meta($status), ...($rule !== null && $value !== null ? ['rule' => $rule] : [])];
+    }
+
     private static function set(array &$draft,string $scope,?string $id,string $key,mixed $value,string $status):void
     {
         if($scope==='declaration')$draft['declaration'][$key]=$value;

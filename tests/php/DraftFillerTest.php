@@ -106,3 +106,60 @@ test('reconcile after a goods edit or file deletion keeps priority selections wi
     same($before, $state['draft']['fieldStates']['party/party-consignee/street']);
     same('108', $state['draft']['goods'][0]['grossMass']);
 });
+
+function liveMapping(): array
+{
+    return json_decode((string) file_get_contents(dirname(__DIR__) . '/fixtures/mapping-sd20260995-live.json'), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function variantsAt(array $state, string $address): array
+{
+    return array_values(array_filter($state['candidates'], static fn(array $c): bool => $c['address'] === $address));
+}
+
+test('variant key ignores case, repeated whitespace and the marks .,; only', function (): void {
+    same(DraftFiller::valueKey('SHANDONG XILONG MACHINERY EQUIPMENT CO, LTD'), DraftFiller::valueKey('Shandong Xilong  Machinery Equipment Co. LTD'));
+    same(DraftFiller::valueKey('108.00'), DraftFiller::valueKey('108.00'));
+    truth(DraftFiller::valueKey('3222329874') !== DraftFiller::valueKey('3222320874'), 'Different articles stay different');
+    truth(DraftFiller::valueKey('Co LTD') !== DraftFiller::valueKey('Co-LTD'), 'Other marks are significant');
+});
+
+test('equal values from several documents form one variant with every source', function (): void {
+    $state = (new DraftFiller())->fill(fillerState(), liveMapping());
+    $gross = variantsAt($state, 'goods/goods-1/grossMass');
+    same(1, count($gross));
+    same(3, count($gross[0]['evidenceIds']));
+    same('108', $state['draft']['goods'][0]['grossMass']);
+    $meta = $state['draft']['fieldStates']['goods/goods-1/grossMass'];
+    same([false, false, 3], [$meta['conflict'], $meta['needsReview'], count($meta['evidenceIds'])]);
+    same(1, count(array_filter(variantsAt($state, 'declaration/_/tradeCountry'), static fn(array $c): bool => $c['valid'])));
+    $consignor = array_values(array_filter(variantsAt($state, 'party/party-consignor/name'), static fn(array $c): bool => $c['valid']));
+    same(2, count($consignor));
+    same('Shandong Xilong Machinery Equipment Co. LTD', fillerParty($state, 'consignor')['name']);
+    same(2, count(variantsAt($state, 'goods/goods-1/article')));
+    same(true, $state['draft']['fieldStates']['goods/goods-1/article']['conflict']);
+});
+
+test('an emptied manual field does not block autofill; a typed value still wins', function (): void {
+    $filler = new DraftFiller();
+    $state = fillerState();
+    $state['draft']['fieldStates']['goods/goods-1/commodityCode'] = ['status' => 'manual', 'candidateId' => null, 'evidenceIds' => [], 'conflict' => false, 'needsReview' => false];
+    $state = $filler->fill($state, liveMapping());
+    same('8483405900', $state['draft']['goods'][0]['commodityCode']);
+    same('auto', $state['draft']['fieldStates']['goods/goods-1/commodityCode']['status']);
+    $state['draft']['goods'][0]['commodityCode'] = '8483409000';
+    $state['draft']['fieldStates']['goods/goods-1/commodityCode'] = ['status' => 'manual', 'candidateId' => null, 'evidenceIds' => [], 'conflict' => false, 'needsReview' => false];
+    $state = $filler->fill($state, liveMapping());
+    same('8483409000', $state['draft']['goods'][0]['commodityCode']);
+    same(1, count(variantsAt($state, 'goods/goods-1/commodityCode')));
+});
+
+test('graph 44 records get presentation code 1 unless the user chose another', function (): void {
+    $state = (new DraftFiller())->fill(fillerState(), liveMapping());
+    same(10, count($state['draft']['documents']));
+    same(['1'], array_values(array_unique(array_column($state['draft']['documents'], 'presentationCode'))));
+    $id = $state['draft']['documents'][0]['id'];
+    $state = (new Customs\Domain\GraphCodecs())->documentField($state, $id, 'document.presentationCode', '2');
+    $state = (new DraftFiller())->fill($state, liveMapping());
+    same('2', array_values(array_filter($state['draft']['documents'], static fn(array $r): bool => $r['id'] === $id))[0]['presentationCode']);
+});

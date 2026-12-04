@@ -49,7 +49,8 @@ final class CompactGraphs
                 $currentValue=$saved['value']??$value;
                 if(($saved!==null||$editor['editorKind']==='documents')&&$status==='conflict'&&$currentValue!==''&&$currentValue!==null&&!in_array($currentValue,array_column($choices,'value'),true))$choices[]=['id'=>'graph-manual-'.hash('sha256',$address.$currentValue),'value'=>$currentValue,'label'=>'Сохранённое значение','evidenceIds'=>$evidence,'kind'=>'manual'];
                 if($saved!==null&&($saved['status']??'')==='selected'&&$evidence===[]&&$status!=='conflict')$status='manual';
-                $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
+                $origin = $saved === null && $status === 'auto' && $evidence === [] ? $this->origin($draft, $graph, $id) : null;
+                $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'origin'=>$origin,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
             }
         }
         return $result;
@@ -159,6 +160,23 @@ final class CompactGraphs
         return array_values(array_unique($ids));
     }
 
+    /** "profile" or "transport_document" when the graph text comes only from GraphDefaults, for the "По умолчанию" label. */
+    private function origin(array $draft, array $graph, ?string $goodsId): ?string
+    {
+        $registry = new Registry(); $graphs = new GraphRegistry(); $origins = [];
+        foreach ($graph['fieldBindings'] as $fieldId) {
+            $field = $registry->field($fieldId);
+            foreach ($graphs->rows($draft, $graph, $field) as $row) {
+                if ($field['scope'] === 'goods' && $row['id'] !== $goodsId) continue;
+                if (Conditions::missing($row[$field['key']] ?? null)) continue;
+                $meta = $draft['fieldStates'][Draft::address($field['scope'], $field['scope'] === 'declaration' ? null : $row['id'], $field['key'])] ?? [];
+                $origins[] = ($meta['rule'] ?? null) === 'transport_document' ? 'transport_document' : (($meta['status'] ?? null) === 'profile' ? 'profile' : 'other');
+            }
+        }
+        if ($origins === [] || in_array('other', $origins, true)) return null;
+        return in_array('transport_document', $origins, true) ? 'transport_document' : 'profile';
+    }
+
     private function choices(array $state, array $graph, ?string $goodsId): array
     {
         $registry = new Registry(); $graphs = new GraphRegistry(); $addresses = []; $order = [];
@@ -178,7 +196,7 @@ final class CompactGraphs
             foreach ($candidate['evidenceIds'] as $evidenceId) {
                 $source = $state['evidence'][$evidenceId] ?? null;
                 if ($source === null) continue;
-                $document = $source['documentId']; $value = $candidate['value']; $signature = json_encode($value);
+                $document = $source['documentId']; $value = $candidate['value']; $signature = \Customs\FieldMapping\DraftFiller::valueKey($value);
                 $documents[$document]['parts'][$key][$signature] = $value;
                 $documents[$document]['evidenceIds'][] = $evidenceId;
                 $documents[$document]['rank']=min($documents[$document]['rank']??99,$candidate['rank']??99);
@@ -196,7 +214,7 @@ final class CompactGraphs
             $parts = array_map(fn($values)=>array_values($values)[0], $document['parts']);
             $text = in_array($graph['id'],['20','24','36','37'],true) ? $this->compound($parts,$order) : $this->parts($parts, $order);
             if ($text === '') continue;
-            $id = 'graph-'.hash('sha256', json_encode([$graph['id'],$goodsId,$text], JSON_UNESCAPED_UNICODE));
+            $id = 'graph-'.hash('sha256', json_encode([$graph['id'],$goodsId,\Customs\FieldMapping\DraftFiller::valueKey($text)], JSON_UNESCAPED_UNICODE));
             $evidence = array_values(array_unique($document['evidenceIds']));
             if (isset($choices[$id])) $evidence = array_values(array_unique([...$choices[$id]['evidenceIds'], ...$evidence]));
             $choices[$id] = ['id'=>$id,'value'=>$text,'evidenceIds'=>$evidence,'rank'=>$document['rank']??99];

@@ -17,6 +17,8 @@ test('compact review uses one desktop column, single values without choice butto
   session.draft.declaration.invoiceCurrency = 'USD';
   session.draft.rates = [{ id: 'rate-usd', currency: 'USD', value: '34.32', nominal: '100', date: '2026-11-23', source: 'https://nationalbank.kz', confirmed: true }];
   session.draft.fieldStates['rate/rate-usd/value'] = { status: 'nbk', candidateId: null, evidenceIds: [] };
+  session.draft.rates.push({ id: 'rate-cny', currency: 'CNY', value: '64.5', nominal: '1', date: '2026-11-23', source: 'https://nationalbank.kz', confirmed: true });
+  session.draft.fieldStates['rate/rate-cny/value'] = { status: 'nbk', candidateId: null, evidenceIds: [] };
   session.uploadGroups = [{ id: 'upload-group-invoice', code: '04021', version: 'fixture-classifier', name: 'Счет-фактура (инвойс) к договору' }];
   session.documents = [{ id: 'file-invoice', name: 'инвойс.pdf', mime: 'application/pdf', size: 1024, pages: 1, status: 'recognized', groupId: 'upload-group-invoice', documentKind: '04021' }];
   session.draft.documents = [{ id: 'record-invoice', kind: '04021', name: 'Счет-фактура (инвойс) к договору', number: 'INV-42', date: '2026-10-28', presentationCode: '0', dateRequired: true, documentIds: ['file-invoice'], goodsIds: ['goods-1'] }];
@@ -36,6 +38,8 @@ test('compact review uses one desktop column, single values without choice butto
   const deliveryEditor = session.graphProjection.editors.find(item => item.graphId === '20' && item.entityId === null);
   deliveryEditor.value = 'CPT; Алматы'; deliveryEditor.status = 'auto'; deliveryEditor.evidenceIds = ['delivery'];
   deliveryEditor.choices = [{ id: 'delivery', value: 'CPT; Алматы', evidenceIds: ['delivery'] }];
+  const transactionEditor = session.graphProjection.editors.find(item => item.graphId === '24');
+  Object.assign(transactionEditor, { status: 'auto', origin: 'profile' });
   const browser = await chromium.launch({ channel: 'msedge', headless: true, timeout: 10000 });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
@@ -99,11 +103,12 @@ test('compact review uses one desktop column, single values without choice butto
     assert.ok(await page.locator('#graph-3').evaluate(card => card.getBoundingClientRect().height <= 40));
     const country = page.locator('[data-address="declaration/_/dispatchCountry"]');
     await expect(country.locator('input')).toHaveValue('CN'); assert.equal(await country.locator('.candidate-list button').count(), 0);
-    await country.getByText('Источник', { exact: true }).focus(); await expect(page.locator('.floating-source')).toContainText('Экспортная декларация.pdf, стр. 1');
+    await country.getByText('Источник', { exact: true }).focus(); await expect(page.locator('.floating-source')).toHaveText('Экспортная декларация.pdf');
     await expect(page.locator('#graph-17a')).toContainText('KZ — КАЗАХСТАН');
     const delivery = page.locator('#graph-20 .graph-text-editor');
     await expect(delivery.locator('textarea')).toHaveValue('CPT; Алматы'); assert.equal(await delivery.locator('.compact-alternatives button').count(), 0);
     assert.equal(await delivery.locator('.compact-error').textContent(), '');
+    await expect(page.locator('#graph-24 textarea')).toHaveValue('010; 00'); await expect(page.locator('#graph-24 .compact-meta')).toContainText('По умолчанию');
     const graph44 = page.locator('#graph-44');
     await expect(graph44).toContainText('04021 (Счет-фактура (инвойс) к договору)'); await expect(graph44.locator('.document-record-kind')).toHaveAttribute('title', /инвойс.pdf/);
     const invoiceNumber = graph44.locator('[data-address="document/record-invoice/number"] input');
@@ -114,10 +119,17 @@ test('compact review uses one desktop column, single values without choice butto
     await page.locator('.tnved-result').click(); await expect(page.locator('[data-address="goods/goods-1/commodityCode"] input')).toHaveValue('2915310000');
     const usdRate = page.getByLabel('Курс USD к KZT');
     await expect(usdRate).toHaveValue('0.3432'); assert.equal(await page.locator('#graph-23').getByText('Кратность', { exact: true }).count(), 0);
-    await usdRate.fill('450.123'); await usdRate.press('Tab'); await expect(page.locator('#graph-23 .graph-rate-row')).toContainText('Введено вручную'); await expect(usdRate).toHaveValue('450.123');
+    await page.setViewportSize({ width: 1280, height: 960 });
+    const rateRows = page.locator('#graph-23 .graph-rate-row'); await expect(rateRows).toHaveCount(2);
+    const [cnyBox, usdBox] = await Promise.all([rateRows.nth(0).boundingBox(), rateRows.nth(1).boundingBox()]); assert.ok(Math.abs(cnyBox.y - usdBox.y) < 2, 'rates share one line');
+    await expect(page.locator('#graph-23 .graph-rate-source')).toHaveText('НБК на 23.11.2026'); assert.equal(await page.locator('#graph-23').getByText('НБК', { exact: false }).count(), 1);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await usdRate.fill('450.123'); await usdRate.press('Tab'); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
     const gross = page.locator('[data-address="goods/goods-1/grossMass"]');
     assert.equal(await gross.getByRole('button').count(), 2);
-    await gross.getByRole('button', { name: '27860 кг', exact: true }).click(); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange)); await expect(gross.locator('input')).toHaveValue('27860');
+    assert.deepEqual(await gross.locator('.candidate-list button').allTextContents(), ['Экспортная декларация', 'CMR']);
+    await gross.getByRole('button', { name: 'CMR', exact: true }).hover(); await expect(page.locator('.floating-source')).toHaveText('27860 кг\nCMR');
+    await gross.getByRole('button', { name: 'CMR', exact: true }).click(); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange)); await expect(gross.locator('input')).toHaveValue('27860');
     await gross.locator('input').fill('28000'); await gross.locator('input').press('Tab');
     await expect(gross.getByText('Введено вручную', { exact: true })).toBeVisible();
     await page.screenshot({ path: '.local-tools/compact-review-desktop.png', fullPage: false });
@@ -131,5 +143,18 @@ test('compact review uses one desktop column, single values without choice butto
     assert.ok(zoomLayout.scrollWidth<=zoomLayout.width,JSON.stringify(zoomLayout));
     const narrowInput = await page.locator('[data-address="goods/goods-1/grossMass"] input').evaluate(input => { const r=input.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth; });
     assert.equal(narrowInput,true);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    session.draft.documents[0].date = null;
+    const validation = session.reviewValidation ?? session.validation;
+    validation.errors = validation.errors.filter(error => error.address !== 'goods/goods-1/grossMass'); validation.valid = true;
+    validation.errors.push({ address: 'document/record-invoice/date', graphId: '44', code: 'DOCUMENT_DATE', message: '04021: не указана дата', severity: 'warning' });
+    validation.count = validation.errors.length;
+    await page.reload(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
+    await expect(page.locator('#graph-44 .document-record-errors')).toHaveText('04021: не указана дата');
+    assert.equal(await page.locator('#graph-44 .document-record-errors').count(), 1);
+    await expect(page.locator('#graph-44 .document-record-row.has-warning')).toHaveCount(1);
+    await expect(page.locator('.review-footer strong')).toHaveText('Графы расчёта заполнены · предупреждений: 1');
+    await expect(page.getByRole('button', { name: 'К расчёту', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Перейти к первому предупреждению' })).toBeVisible();
   } finally { await browser.close(); }
 });

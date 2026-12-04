@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Customs\FieldMapping;
 
+use Customs\Domain\Conditions;
 use Customs\Domain\Draft;
 use Customs\Domain\Normalizer;
 use Customs\Domain\Registry;
@@ -11,7 +12,7 @@ use Customs\Http\ApiError;
 /**
  * Writes mapping.json into the session draft in the shape the second page already reads:
  * values, candidates (all variants with their checks), evidence (document + page + quote) and fieldStates.
- * Values the user typed or chose (status manual/selected) are never overwritten.
+ * Non-empty values the user typed or chose (status manual/selected) are never overwritten.
  */
 final class DraftFiller
 {
@@ -52,11 +53,11 @@ final class DraftFiller
         [$scope, $key, $type] = self::CALCULATED_INPUTS[$field['field']] ?? [$definition['scope'], $definition['key'], $definition['type']];
         if (in_array('calculated', $definition['acquisition'], true) && !isset(self::CALCULATED_INPUTS[$field['field']])) return $state;
         $address = Draft::address($scope, $field['entityId'], $key);
+        $selectedIndex = $field['selected']['candidate'] ?? null;
+        $groups = [];
         $selectedId = null;
-        $selectedEvidence = [];
         foreach ($field['candidates'] as $index => $candidate) {
             $evidenceId = self::PREFIX . 'ev-' . substr(hash('sha256', $address . '|' . $index . '|' . $candidate['quote']), 0, 20);
-            $candidateId = self::PREFIX . substr(hash('sha256', $address . '|' . $index . '|' . $candidate['value']), 0, 20);
             $state['evidence'][$evidenceId] = [
                 'documentId' => $documentIds[QuoteVerifier::normalize((string) $candidate['fileName'])] ?? null,
                 'documentName' => $candidate['fileName'] ?? $candidate['documentCode'],
@@ -67,24 +68,36 @@ final class DraftFiller
             $value = $this->draftValue($type, $definition, $candidate);
             $issues = $candidate['verified'] ? [] : [self::issue($candidate['rejectReason'])];
             if ($candidate['verified'] && $value === null) $issues[] = 'Значение не удалось привести к типу поля.';
-            $state['candidates'][$candidateId] = [
-                'id' => $candidateId, 'address' => $address, 'fieldId' => $field['field'], 'entityId' => $field['entityId'],
-                'value' => $value ?? $candidate['value'], 'unit' => null, 'valid' => $issues === [], 'issues' => $issues,
-                'evidenceIds' => [$evidenceId], 'rank' => $candidate['rank'],
-            ];
-            if (($field['selected']['candidate'] ?? null) === $index && $issues === []) { $selectedId = $candidateId; $selectedEvidence = [$evidenceId]; }
+            $value ??= $candidate['value'];
+            // Verified variants with the same value form one variant carrying every source; rejected ones stay apart.
+            $group = $issues === [] ? 'v|' . self::valueKey($value) : 'x|' . $index;
+            $candidateId = self::PREFIX . substr(hash('sha256', $address . '|' . $group), 0, 20);
+            $rank = $candidate['rank'] ?? null;
+            $current = $state['candidates'][$candidateId] ?? null;
+            if ($current === null || ($rank !== null && ($current['rank'] === null || $rank < $current['rank']))) {
+                $state['candidates'][$candidateId] = [
+                    'id' => $candidateId, 'address' => $address, 'fieldId' => $field['field'], 'entityId' => $field['entityId'],
+                    'value' => $value, 'unit' => null, 'valid' => $issues === [], 'issues' => $issues,
+                    'evidenceIds' => $current['evidenceIds'] ?? [], 'rank' => $rank ?? $current['rank'] ?? null,
+                ];
+            }
+            $state['candidates'][$candidateId]['evidenceIds'][] = $evidenceId;
+            if ($issues === []) $groups[$group] = true;
+            if ($selectedIndex === $index && $issues === []) $selectedId = $candidateId;
         }
-        $meta = $state['draft']['fieldStates'][$address] ?? [];
-        if (in_array($meta['status'] ?? null, self::USER_STATUSES, true) || $selectedId === null) return $state;
+        $selectedEvidence = $selectedId === null ? [] : $state['candidates'][$selectedId]['evidenceIds'];
+        if ($selectedId === null) return $state;
         $row =& $this->draft->entity($state['draft'], $scope, $field['entityId']);
+        if ($this->userOwned($state, $address, $row[$key] ?? null)) { unset($row); return $state; }
         $row[$key] = $state['candidates'][$selectedId]['value'];
         unset($row);
-        $conflict = $field['status'] === 'conflict';
+        // The mapping compares raw text; after merging equal values one verified variant is no conflict.
+        $conflict = $field['status'] === 'conflict' && count($groups) > 1;
         $state['draft']['fieldStates'][$address] = ['status' => 'auto', 'candidateId' => $selectedId, 'evidenceIds' => $selectedEvidence, 'conflict' => $conflict, 'needsReview' => $conflict];
         return $state;
     }
 
-    /** Graph 44: one record per file; number "н/д" / today's date when not found, status "default". */
+    /** Graph 44: one record per file; number "н/д" / today's date when not found, status "default"; presentation code 1. */
     private function fillDocumentRecords(array $state, array $records): array
     {
         $dateRequired = [];
@@ -99,7 +112,7 @@ final class DraftFiller
             }
             foreach (['number', 'date'] as $part) {
                 $address = Draft::address('document', $id, $part);
-                if (in_array($state['draft']['fieldStates'][$address]['status'] ?? null, self::USER_STATUSES, true)) continue;
+                if ($this->userOwned($state, $address, $state['draft']['documents'][$existing][$part] ?? null)) continue;
                 $state['draft']['documents'][$existing][$part] = $record[$part]['value'];
                 $evidenceIds = [];
                 if ($record[$part]['status'] === 'found') {
@@ -108,6 +121,12 @@ final class DraftFiller
                     $evidenceIds = [$evidenceId];
                 }
                 $state['draft']['fieldStates'][$address] = ['status' => $record[$part]['status'] === 'found' ? 'auto' : 'default', 'candidateId' => null, 'evidenceIds' => $evidenceIds, 'conflict' => false, 'needsReview' => false];
+            }
+            // Graph 44 presentation code is not shown on the form; documents attached to the session are presented.
+            $address = Draft::address('document', $id, 'presentationCode');
+            if (Conditions::missing($state['draft']['documents'][$existing]['presentationCode'] ?? null) || !$this->userOwned($state, $address, $state['draft']['documents'][$existing]['presentationCode'] ?? null)) {
+                $state['draft']['documents'][$existing]['presentationCode'] = '1';
+                $state['draft']['fieldStates'][$address] = ['status' => 'profile', 'candidateId' => null, 'evidenceIds' => [], 'conflict' => false, 'needsReview' => false];
             }
         }
         $current = array_map(static fn(array $record): string => self::PREFIX . 'doc-' . $record['documentId'], $records);
@@ -144,6 +163,22 @@ final class DraftFiller
         $state['candidates'] = array_filter($state['candidates'] ?? [], static fn(string $id): bool => !str_starts_with($id, self::PREFIX), ARRAY_FILTER_USE_KEY);
         $state['evidence'] = array_filter($state['evidence'] ?? [], static fn(string $id): bool => !str_starts_with($id, self::PREFIX), ARRAY_FILTER_USE_KEY);
         return $state;
+    }
+
+    /** A value the user typed or chose wins over mapping; an emptied field does not block autofill. */
+    private function userOwned(array $state, string $address, mixed $value): bool
+    {
+        return in_array($state['draft']['fieldStates'][$address]['status'] ?? null, self::USER_STATUSES, true) && !Conditions::missing($value);
+    }
+
+    /** Comparison key for variant values: case, repeated whitespace and the marks .,; are ignored. */
+    public static function valueKey(mixed $value): string
+    {
+        if (is_array($value)) return json_encode(array_map(self::valueKey(...), $value), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        if (is_bool($value)) return $value ? 'true' : 'false';
+        $text = mb_strtolower((string) $value);
+        $text = preg_replace('/[.,;]+/u', ' ', $text) ?? $text;
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
     }
 
     private function draftValue(string $type, array $definition, array $candidate): mixed

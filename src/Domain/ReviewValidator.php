@@ -7,6 +7,8 @@ use Customs\Http\ApiError;
 
 final class ReviewValidator
 {
+    /** Graphs whose data feed the payment calculation (Calculator/TariffEngine); only their errors block the step. */
+    public const CALCULATION_GRAPHS=['6','22','23','31','33','34','35','36','38','41','42'];
     private array $errors=[];
 
     public function validate(array $state): array
@@ -62,7 +64,8 @@ final class ReviewValidator
                 if(($rate['confirmed']??null)!==true)$this->error('rate/'.$rate['id'].'/confirmed','23','RATE_CONFIRM','Подтвердите курс и источник.');
             }
         }
-        return ['valid'=>$this->errors===[],'errors'=>$this->errors,'count'=>count($this->errors),'registryVersion'=>GraphEditors::VERSION,'stage'=>'review'];
+        $blocking=count(array_filter($this->errors,fn($e)=>$e['severity']==='blocking'));
+        return ['valid'=>$blocking===0,'errors'=>$this->errors,'count'=>count($this->errors),'blocking'=>$blocking,'warnings'=>count($this->errors)-$blocking,'registryVersion'=>GraphEditors::VERSION,'stage'=>'review'];
     }
 
     private function field(array $state,array $field,array $row,string $address,string $graphId,string $target,bool $force=false):void
@@ -90,13 +93,20 @@ final class ReviewValidator
             foreach(['kind','number','date','presentationCode','validFrom','validUntil'] as $key){$meta=$draft['fieldStates']['document/'.$record['id'].'/'.$key]??[];if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($a,'44','CONFLICT','Разрешите противоречие реквизитов документа '.$record['kind'].' в графе 44.');}
             $kind=$catalog->document($record['kind']??'',$draft['declaration']['signatureDate']);
             if(!$kind||!$kind['selectable'])$this->error($a,'44','DOCUMENT_KIND',$kind['unavailableReason']??'Нужен действующий официальный код вида документа.');
-            if(Conditions::missing($record['number']??null)||(($record['dateRequired']??true)&&Conditions::missing($record['date']??null))||!in_array($record['presentationCode']??null,['0','1','2','3'],true))$this->error($a,'44','DOCUMENT_VALUE','Проверьте номер, дату и код представления документа. Формат: '.GraphCodecs::HINTS['44']);
-            foreach(['date','validFrom','validUntil'] as $key)if(!Conditions::missing($record[$key]??null))try{(new Normalizer())->date($record[$key]);}catch(ApiError){$this->error($a,'44','DOCUMENT_DATE','Проверьте календарную дату документа.');}
+            // Record details are reported on the record row: "04021: не указана дата".
+            $prefix='document/'.$record['id'].'/';$code=(string)($record['kind']??'');
+            if(Conditions::missing($record['number']??null))$this->error($prefix.'number','44','DOCUMENT_NUMBER',$code.': не указан номер');
+            if(($record['dateRequired']??true)&&Conditions::missing($record['date']??null))$this->error($prefix.'date','44','DOCUMENT_DATE',$code.': не указана дата');
+            if(!in_array($record['presentationCode']??null,['0','1','2','3'],true))$this->error($prefix.'presentationCode','44','DOCUMENT_PRESENTATION',$code.': не указан код представления');
+            foreach(['date','validFrom','validUntil'] as $key)if(!Conditions::missing($record[$key]??null))try{(new Normalizer())->date($record[$key]);}catch(ApiError){$this->error($prefix.$key,'44','DOCUMENT_DATE',$code.': проверьте календарную дату документа');}
             if(($record['validFrom']??null)!==null&&($record['validUntil']??null)!==null&&$record['validUntil']<$record['validFrom'])$this->error($a,'44','DOCUMENT_DATE','Окончание действия документа раньше начала.');
             if(array_diff($record['goodsIds']??[],array_column($draft['goods'],'id'))||array_diff($record['documentIds']??[],array_keys($state['documents']??[])))$this->error($a,'44','LINK_INVALID','Документ связан с отсутствующим товаром или файлом.');
         }
     }
 
-    public function requireValid(array $state):void {$r=$this->validate($state);if(!$r['valid'])throw new ApiError('DECLARATION_INVALID','Заполните все применимые обязательные исходные графы.',422,$r);}
-    private function error(string $address,string $graphId,string $code,string $message):void { $entry=compact('address','graphId','code','message');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
+    /** The step to calculation: only errors of calculation graphs block it. */
+    public function requireValid(array $state):void {$r=$this->validate($state);if(!$r['valid'])throw new ApiError('DECLARATION_INVALID','Заполните графы, участвующие в расчёте.',422,$r);}
+    /** Export keeps the full check: warnings block it too. */
+    public function requireComplete(array $state):void {$r=$this->validate($state);if($r['count']>0)throw new ApiError('DECLARATION_INVALID','Заполните все применимые обязательные исходные графы.',422,$r);}
+    private function error(string $address,string $graphId,string $code,string $message):void { $severity=in_array($graphId,self::CALCULATION_GRAPHS,true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
 }
