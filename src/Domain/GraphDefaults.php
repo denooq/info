@@ -28,6 +28,7 @@ final class GraphDefaults
             self::fill($draft,'goods',$goods['id'],'previousProcedure','00');
             self::fill($draft,'goods',$goods['id'],'movementFeature','000');
             self::fill($draft,'goods',$goods['id'],'intellectualPropertyCode','N');
+            self::fill($draft,'goods',$goods['id'],'hasQuota',false);
             $preferenceKeys=['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'];
             $preferenceMeta=$draft['fieldStates']['goods/'.$goods['id'].'/hasPreference']??[];
             $hasPreferenceEvidence=($preferenceMeta['evidenceIds']??[])!==[]||in_array($preferenceMeta['status']??'', ['manual','selected','auto'], true);
