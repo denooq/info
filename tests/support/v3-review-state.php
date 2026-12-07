@@ -16,9 +16,7 @@ $id = $store->create()['state']['id'];
 $state = $store->mutate($id, null, function (array $state) use ($ocr, $mapping): array {
     $classifiers = new Customs\Domain\Classifiers();
     foreach ($ocr['documents'] as $document) {
-        $group = 'kind-' . $document['documentCode'];
-        $state['uploadGroups'][$group] = ['id' => $group, 'code' => $document['documentCode'], 'version' => $classifiers->version(), 'name' => $document['documentName']];
-        $state['documents'][$document['documentId']] = ['id' => $document['documentId'], 'name' => $document['fileName'], 'mime' => 'application/pdf', 'size' => 1024, 'pages' => count($document['pages']), 'status' => 'recognized', 'error' => null, 'hash' => str_repeat('0', 64), 'storageName' => 'x.pdf', 'extension' => 'pdf', 'groupId' => $group, 'documentKind' => $document['documentCode'], 'classifierVersion' => $classifiers->version()];
+        $state['documents'][$document['documentId']] = ['id' => $document['documentId'], 'name' => $document['fileName'], 'mime' => 'application/pdf', 'size' => 1024, 'pages' => count($document['pages']), 'status' => 'recognized', 'error' => null, 'hash' => str_repeat('0', 64), 'storageName' => 'x.pdf', 'extension' => 'pdf', 'groupId' => null, 'documentKind' => $document['documentCode'], 'classifierVersion' => $classifiers->version()];
     }
     $state = (new Customs\FieldMapping\DraftFiller())->fill($state, $mapping);
     $state['fieldMapping'] = Customs\FieldMapping\FieldMappingRun::summary($mapping);

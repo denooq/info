@@ -38,14 +38,6 @@ final class Application
         $state = $this->store->fromToken($_COOKIE['customs_session'] ?? null);
         if ($method !== 'GET') $this->csrf($state);
         if(in_array($path,['/api/confirm','/api/create','/api/generate'],true)||str_starts_with($path,'/api/download/'))throw new ApiError('EXPORT_DISABLED','Формирование PDF и XML отключено в профиле подготовки 54 граф.',409);
-        if($method==='POST' && $path==='/api/upload-groups') {
-            $body=$this->body();if(!is_int($body['revision']??null))throw new ApiError('REVISION_REQUIRED','Нужна текущая версия данных.');
-            return $this->view((new \Customs\Documents\Uploads($this->config,$this->store))->changeGroup($state['id'],$body,$body['revision'],true));
-        }
-        if($method==='PATCH' && preg_match('#^/api/documents/([a-f0-9]{32})/type$#D',$path,$match)) {
-            $body=$this->body();if(!is_int($body['revision']??null)||!is_string($body['groupId']??null))throw new ApiError('UPLOAD_GROUP_REQUEST','Выберите вид и текущую версию данных.',422);
-            return $this->view($this->store->mutate($state['id'],$body['revision'],fn($s)=>(new \Customs\Documents\UploadGroups())->assign($s,$match[1],$body['groupId']),true,true));
-        }
         if ($method === 'GET' && $path === '/api/session') {
             if ($state['_migrationPending'] ?? false) $state = $this->store->mutate($state['id'],$state['dataRevision'],fn($s)=>$s,false);
             $defaults=\Customs\Domain\DeclarationDate::defaults($state['draft'],$this->store->now());
@@ -83,6 +75,15 @@ final class Application
             $pipeline->start($state['id'], (bool) ($body['retry'] ?? false), (bool) ($body['mappingOnly'] ?? false));
             return $this->view($this->store->mutate($state['id'],null,fn($s)=>$s,false,true));
         }
+        if ($method === 'POST' && $path === '/api/intake/next') {
+            (new \Customs\AI\Pipeline($this->config, $this->store, new \Customs\AI\MistralClient($this->config)))->next($state['id']);
+            return $this->view($this->store->mutate($state['id'],null,fn($s)=>$s,false,true));
+        }
+        if ($method === 'DELETE' && preg_match('#^/api/intake/blocks/(blk-[a-f0-9]{24})$#D', $path, $matches)) {
+            $body = $this->body();
+            if (!is_int($body['revision'] ?? null)) throw new ApiError('REVISION_REQUIRED', 'Нужна текущая версия данных.');
+            return $this->view((new \Customs\Documents\Uploads($this->config, $this->store))->removeBlock($state['id'], $matches[1], $body['revision'], true));
+        }
         if ($method === 'PATCH' && $path === '/api/draft') {
             $body = $this->body();
             if (!is_int($body['revision'] ?? null) || !is_array($body['changes'] ?? null) || count($body['changes']) > 1000) throw new ApiError('DRAFT_REQUEST', 'Нужны версия данных и изменения полей.');
@@ -116,14 +117,14 @@ final class Application
         if ($method === 'POST' && $path === '/api/validate') return (new \Customs\Domain\ReviewValidator())->validate($state);
         if($method==='POST'&&$path==='/api/review/complete') {
             $body=$this->body();if(!is_int($body['revision']??null))throw new ApiError('REVISION_REQUIRED','Нужна текущая версия данных.');
-            return $this->view($this->store->mutate($state['id'],$body['revision'],function($s){if(in_array($s['phase'],['uploading','recognizing'],true))throw new ApiError('EXTRACTION_PENDING','Завершите обработку документов.',409);(new \Customs\Domain\ReviewValidator())->requireValid($s);foreach($s['draft']['goods'] as &$goods)$goods['groupConfirmed']=true;unset($goods);$s['phase']='calculation';return $s;},false,true));
+            return $this->view($this->store->mutate($state['id'],$body['revision'],function($s){if(in_array($s['phase'],['uploading','recognizing','documents'],true))throw new ApiError('EXTRACTION_PENDING','Завершите обработку документов.',409);(new \Customs\Domain\ReviewValidator())->requireValid($s);foreach($s['draft']['goods'] as &$goods)$goods['groupConfirmed']=true;unset($goods);$s['phase']='calculation';return $s;},false,true));
         }
         if ($method === 'POST' && $path === '/api/calculate') {
             $body=$this->body();
             if (array_intersect(['rules','statutoryRules','calculationRules'], array_keys($body)) !== []) throw new ApiError('FIELD_READ_ONLY','Нормативные правила определяются сервером.',422);
             if(!is_int($body['revision']??null))throw new ApiError('REVISION_REQUIRED','Нужна версия данных.');
             $updated=$this->store->mutate($state['id'],$body['revision'],function(array $s):array {
-                if(in_array($s['phase'],['uploading','recognizing'],true))throw new ApiError('EXTRACTION_PENDING','Сначала завершите распознавание и проверку.',409);
+                if(in_array($s['phase'],['uploading','recognizing','documents'],true))throw new ApiError('EXTRACTION_PENDING','Сначала завершите распознавание и проверку.',409);
                 (new \Customs\Domain\ReviewValidator())->requireValid($s);
                 $s['calculation']=(new \Customs\Domain\Calculator())->calculate($s);
                 $s['confirmed']=$s['artifactSet']=null; $s['phase']='calculated';return $s;
@@ -151,8 +152,10 @@ final class Application
         }
         if ($method === 'POST' && $path === '/api/documents') {
             $revision = filter_var($_POST['revision'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-            if ($revision === false || !isset($_FILES['file']) || !is_string($_POST['groupId']??null)) throw new ApiError('UPLOAD_FAILED', 'Нужны файл, выбранный вид и текущая версия данных.');
-            $updated = (new \Customs\Documents\Uploads($this->config, $this->store))->receive($state['id'], $_FILES['file'], $revision, true, $_POST['groupId']);
+            if ($revision === false || !isset($_FILES['file'])) throw new ApiError('UPLOAD_FAILED', 'Нужны файл и текущая версия данных.');
+            // Without a kind the file is split and classified automatically; the documents step attaches a file with a chosen kind.
+            $kind = is_string($_POST['kind'] ?? null) && $_POST['kind'] !== '' ? $_POST['kind'] : null;
+            $updated = (new \Customs\Documents\Uploads($this->config, $this->store))->receive($state['id'], $_FILES['file'], $revision, true, $kind);
             return $this->view($updated);
         }
         if ($method === 'DELETE' && preg_match('#^/api/documents/([a-f0-9]{32})$#D', $path, $matches)) {

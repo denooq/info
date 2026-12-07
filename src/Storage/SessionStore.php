@@ -39,7 +39,7 @@ final class SessionStore
             'documents' => [], 'candidates' => [], 'evidence' => [], 'jobs' => [],
             'draft' => (new \Customs\Domain\Draft(new \Customs\Domain\Registry()))->empty($now),
             'calculation' => null, 'confirmed' => null, 'artifactSet' => null, 'error' => null,
-            'registryVersion' => '2.0.0','schemaVersion'=>2,'profile'=>'im40-kz-graphs','uploadGroups'=>[],
+            'registryVersion' => '2.0.0','schemaVersion'=>2,'profile'=>'im40-kz-graphs',
         ];
         $state = SessionMigration::upgrade($state, true);
         $this->writeState($directory, $state);
@@ -79,7 +79,7 @@ final class SessionStore
                 $changed['calculation'] = null;
                 $changed['confirmed'] = null;
                 $changed['artifactSet'] = null;
-                if (!in_array($changed['phase'], ['uploading','recognizing'], true)) $changed['phase'] = 'reviewing';
+                if (!in_array($changed['phase'], ['uploading','recognizing','documents'], true)) $changed['phase'] = 'reviewing';
             } else $changed['dataRevision'] = $state['dataRevision'];
             $changed['draft']=\Customs\Domain\GraphDefaults::apply(\Customs\Domain\DeclarationDate::defaults($changed['draft'],$this->now()));
             $changed = SessionMigration::upgrade($changed, true);
@@ -114,7 +114,8 @@ final class SessionStore
         $copy['graphMappingFailures'] = $this->publicMappingFailures($state['fieldMapping'] ?? []);
         $copy['graphMappingPromptVersion'] = $this->safeMappingIdentifier($state['fieldMapping']['promptVersion'] ?? null);
         $copy['capabilities']=['nbkRates'=>true,'graphs'=>true,'export'=>false];
-        $copy['profile']='im40-kz-graphs';$copy['uploadGroups']=array_values($state['uploadGroups']??[]);
+        $copy['profile']='im40-kz-graphs';
+        $copy['intake']=$this->publicIntake($state);
         $copy['graphProjection']=(new \Customs\Domain\GraphProjection())->project($state);
         $copy['graphMappingResults']=$copy['graphProjection']['mappingResults'];
         $copy['documents'] = array_map(fn(array $doc): array => array_intersect_key($doc, array_flip(['id','name','mime','size','pages','status','error','kind','groupId','documentKind','classifierVersion'])), array_values($state['documents']));
@@ -125,6 +126,17 @@ final class SessionStore
         $copy['calculationValidation']=(new \Customs\Domain\Validator(new \Customs\Domain\Registry()))->validate($state);
         $copy['validation']=$copy['reviewValidation'];
         return $copy;
+    }
+
+    /** Documents step (graph 44): active blocks with their kind name, source label and graph 44 record id. */
+    private function publicIntake(array $state): array
+    {
+        $intake=\Customs\Documents\Intake::of($state);$classifiers=new \Customs\Domain\Classifiers();$blocks=[];
+        foreach(\Customs\Documents\Intake::activeBlocks($state) as $block){
+            $file=$state['documents'][$block['fileId']];
+            $blocks[]=['id'=>$block['id'],'fileId'=>$block['fileId'],'fromPage'=>$block['fromPage'],'toPage'=>$block['toPage'],'code'=>$block['code'],'name'=>$classifiers->document((string)$block['code'])['name']??null,'origin'=>$block['origin'],'label'=>\Customs\Documents\Intake::label($file,$block),'recordId'=>\Customs\Documents\Intake::recordId($block['id'])];
+        }
+        return ['blocks'=>$blocks,'pending'=>(bool)$intake['pending'],'error'=>$intake['error']===null?null:array_intersect_key($intake['error'],array_flip(['code','message']))];
     }
 
     /** A failed mapping run becomes one entry with bounded, allowlisted diagnostics; never provider payloads or document text. */

@@ -7,7 +7,7 @@ test('recognition progress counts whole successful files separately from failure
   assert.deepEqual(recognitionProgress(s),{active:true,total:3,recognized:1,failed:1,mapping:false,terminal:false});
   s.documents[2].status='recognized';s.jobs=[{kind:'mapping',status:'running'}];
   assert.deepEqual(recognitionProgress(s),{active:true,total:3,recognized:2,failed:1,mapping:true,terminal:false});
-  s.phase='reviewing';s.jobs[0].status='failed';assert.equal(recognitionProgress(s).terminal,true);
+  s.phase='documents';s.jobs[0].status='failed';assert.equal(recognitionProgress(s).terminal,true);
 });
 
 test('batch identity survives job and revision progress but changes with session or selected file type',()=>{

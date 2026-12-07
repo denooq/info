@@ -296,3 +296,14 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
   .graph-card-body > h2 { font-size: 12px; margin-top: 0; }
   .compact-graph-card { padding-inline: 8px; }
 }
+/* Documents step (graph 44) */
+.documents-page .hero p { margin: 6px 0 0; }
+.documents-table { margin: 16px 0; }
+.documents-table .document-record-row { grid-template-columns: 64px minmax(0,1fr) minmax(90px,150px) minmax(110px,140px) 110px 30px; }
+.document-record-head { color: #737373; font-size: 11px; border-bottom: 1px solid #d2d2d2; }
+.document-record-code { line-height: 26px; }
+.document-record-status { line-height: 26px; color: #2f6b2f; }
+.documents-table .icon-button { height: 26px; width: 26px; font-size: 18px; }
+.add-document { border-top: 1px solid #e5e5e5; padding-top: 12px; margin-top: 8px; }
+.graph-documents-summary p { margin: 4px 0; font-size: 12px; }
+@media (max-width: 700px) { .documents-table .document-record-row { grid-template-columns: 56px minmax(0,1fr) 30px; } .documents-table .document-record-number, .documents-table .document-record-date, .documents-table .document-record-status { grid-column: 2/3; } .document-record-head { display: none; } }

@@ -2,7 +2,6 @@ import {useEffect,useState} from 'react';
 import {FieldRow,required} from './FieldRow';
 import {GraphCard} from './GraphCard';
 import {GraphTextEditor} from './GraphTextEditor';
-import {DocumentRecords} from './DocumentRecords';
 import {TnvedSearch} from './TnvedSearch';
 import {SourcePopover} from './SourcePopover';
 import {PackageCreator} from './PackageCreator';
@@ -78,7 +77,7 @@ export function ReviewPage(props:Props) {
       {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:<>
         {item.kind==='inactive'?<p className="graph-state">Не заполняется</p>:<>
           {g.id==='15'||g.id==='17'?<p className="graph-country-name">{country?.name??item.value??'не удалось заполнить автоматически'}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item)}
-          {item.kind==='documents'&&<DocumentRecords session={session} registry={registry} busy={busy} goodsId={activeGoods?.id??null} onChange={props.onChange} onEntity={props.onEntity} showValidationErrors={showValidationErrors}/>}
+          {item.kind==='documents'&&<DocumentsSummary session={session} showValidationErrors={showValidationErrors} onOpen={props.onBack}/>}
           {text&&item.kind!=='documents'&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors}/>}
           {item.kind==='readonly'&&!['15','17','47'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={`graph-title-${g.id}`} readOnly value={item.status==='pending_calculation'?'Будет рассчитано на следующем шаге':item.value??'не удалось заполнить автоматически'}/><small className="muted">{item.status==='pending_calculation'?'Ожидает расчёта':g.calculationStage==='result'?'Рассчитано':'Задано профилем / правилом'}</small></>}
           {g.id==='22'&&<p className="compact-meta">Общая сумма: {String(session.draft.declaration.invoiceTotal??'—')} {String(session.draft.declaration.invoiceCurrency??'')}</p>}
@@ -120,4 +119,17 @@ export function ReviewPage(props:Props) {
     <div className="graphs-grid">{registry.graphs?.graphs.filter(g=>g.parentGraph===null).flatMap(g=>[graph(g),...registry.graphs!.graphs.filter(child=>child.parentGraph===g.id&&['15a','17a'].includes(child.id)).map(childGraph)])}</div>
     <div className="review-footer"><div><strong>{footerStatus}</strong>{firstIssue&&<button className="text-button" onClick={()=>focusReviewIssue(firstIssue,session,registry)}>{firstIssue.severity==='warning'?'Перейти к первому предупреждению':'Перейти к первой ошибке'}</button>}</div><div className="footer-buttons"><button className="secondary" disabled={busy} onClick={props.onBack}>К документам</button><button className="secondary" disabled={busy} onClick={props.onValidate}>Проверить заполнение</button><button className="primary" disabled={busy||props.ratesLoading||!validation.valid} onClick={props.onCalculate}>К расчёту</button></div></div>
   </div>;
+}
+
+/** Graph 44 is filled on the documents step; the review only reports it and links back. */
+function DocumentsSummary({session,showValidationErrors,onOpen}:{session:Session;showValidationErrors:boolean;onOpen:()=>void}) {
+  const count=session.draft.documents.length;
+  const issues=showValidationErrors?[...new Set(session.validation.errors.filter(e=>e.address.startsWith('document/')||e.graphId==='44').map(e=>e.message))]:[];
+  return <div className="graph-documents-summary"><p><strong>Заполнено: {count} {documentsWord(count)}</strong> <button type="button" className="text-button" onClick={onOpen}>Открыть шаг «Документы»</button></p>{issues.length>0&&<p className="field-error" role="alert">{issues.join('; ')}</p>}</div>;
+}
+
+export function documentsWord(count:number):string {
+  const tens=count%100,ones=count%10;
+  if(tens>=11&&tens<=14)return 'документов';
+  return ones===1?'документ':ones>=2&&ones<=4?'документа':'документов';
 }

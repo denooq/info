@@ -55,9 +55,8 @@ function v3Session(): array
     $provider = new RecordedOcrProvider();
     foreach (glob(dirname(__DIR__, 2) . '/reference/source-documents/example3-sd20260995/*.{pdf,PDF}', GLOB_BRACE) as $path) {
         $before = array_keys($store->read($id)['documents']);
-        $state = (new Uploads($config, $store))->addFromPath($id, $path, basename($path), $store->read($id)['dataRevision']);
+        $state = (new Uploads($config, $store))->addFromPath($id, $path, basename($path), $store->read($id)['dataRevision'], false, substr(basename($path), 0, 5));
         $documentId = array_values(array_diff(array_keys($state['documents']), $before))[0];
-        $store->mutate($id, null, function (array $current) use ($documentId, $path): array { $current['documents'][$documentId]['documentKind'] = substr(basename($path), 0, 5); return $current; });
         $document = $store->read($id)['documents'][$documentId];
         $provider->pagesByPath[realpath($store->directory($id) . '/documents/' . $document['storageName'])] = $texts[basename($path)];
     }
@@ -81,7 +80,7 @@ test('v3 pipeline: upload -> parallel OCR -> ocr.json -> one model call -> mappi
     $pipeline->start($id);
     $state = v3Drain($pipeline, $store, $id);
     same(1, $mappingProvider->calls);
-    same(['completed', 'reviewing', null], [$state['fieldMapping']['status'], $state['phase'], $state['error']]);
+    same(['completed', 'documents', null], [$state['fieldMapping']['status'], $state['phase'], $state['error']]);
     truth(is_file($store->directory($id) . '/ocr.json') && is_file($store->directory($id) . '/mapping.json'), 'Artifacts written');
     $mapping = json_decode((string) file_get_contents($store->directory($id) . '/mapping.json'), true);
     same(10, count($mapping['documentRecords']));
@@ -116,7 +115,7 @@ test('v3 model failure is an honest failed run: no field claimed not_found, retr
     $pipeline = new Pipeline($config, $store, new MistralClient($config), $ocrProvider, $mappingProvider);
     $pipeline->start($id);
     $state = v3Drain($pipeline, $store, $id);
-    same(['failed', 'reviewing', 'MAPPING_INVALID_MODEL_RESPONSE'], [$state['fieldMapping']['status'], $state['phase'], $state['error']['code']]);
+    same(['failed', 'documents', 'MAPPING_INVALID_MODEL_RESPONSE'], [$state['fieldMapping']['status'], $state['phase'], $state['error']['code']]);
     $mapping = json_decode((string) file_get_contents($store->directory($id) . '/mapping.json'), true);
     same(['failed', [], 'invalid_json'], [$mapping['status'], $mapping['fields'], $mapping['error']['details']['reason']]);
     same(null, array_values(array_filter($state['draft']['parties'], static fn(array $p): bool => $p['role'] === 'consignor'))[0]['name']);

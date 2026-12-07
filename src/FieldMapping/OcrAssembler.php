@@ -4,11 +4,13 @@ declare(strict_types=1);
 namespace Customs\FieldMapping;
 
 use Customs\Config;
+use Customs\Documents\Intake;
 use Customs\Domain\Classifiers;
 use Customs\Http\ApiError;
 
 /**
- * Builds ocr.json: one entry per uploaded file with its document kind code and the full text of every page.
+ * Builds ocr.json: one entry per active document block (a whole file or a page range of a bundle) with the block's
+ * kind code and the full text of its pages, numbered as in the file. Ignored blocks and unclassified files are left out.
  * Reads the per-chunk OCR caches written by Customs\AI\Ocr; never calls a provider.
  */
 final class OcrAssembler
@@ -22,30 +24,45 @@ final class OcrAssembler
     {
         $classifiers = new Classifiers();
         $documents = [];
-        foreach ($state['documents'] ?? [] as $document) {
-            $code = $document['documentKind'] ?? null;
-            $kind = is_string($code) ? $classifiers->document($code) : null;
-            $entry = [
-                'documentId' => $document['id'],
-                'documentCode' => $code,
+        $files = [];
+        foreach (Intake::activeBlocks($state) as $block) {
+            $document = $state['documents'][$block['fileId']];
+            $files[$document['id']] ??= $this->filePages($document, $directory);
+            $kind = $classifiers->document((string) $block['code']);
+            $documents[] = [
+                'documentId' => $block['id'],
+                'fileId' => $document['id'],
+                'documentCode' => $block['code'],
                 'documentName' => $kind['name'] ?? null,
-                'fileName' => $document['name'],
+                'fileName' => Intake::label($document, $block),
+                'fromPage' => $block['fromPage'],
+                'toPage' => $block['toPage'],
                 'status' => $this->status($document),
                 'error' => $this->safeError($document),
-                'provider' => null,
-                'model' => null,
-                'pages' => [],
+                'provider' => $files[$document['id']]['provider'],
+                'model' => $files[$document['id']]['model'],
+                'pages' => array_values(array_filter($files[$document['id']]['pages'], static fn(array $page): bool => $page['page'] >= $block['fromPage'] && $page['page'] <= $block['toPage'])),
             ];
-            foreach ($this->caches($document, $directory) as $cache) {
-                $entry['provider'] ??= $cache['ocrProvider'] ?? (($cache['result']['kind'] ?? null) === 'spreadsheet' ? 'programmatic-xlsx' : 'mistral');
-                $entry['model'] ??= $cache['result']['model'] ?? $cache['ocrModel'] ?? null;
-                foreach ($this->pages($cache['result']) as $page) $entry['pages'][$page['page']] = $page;
-            }
-            ksort($entry['pages']);
-            $entry['pages'] = array_values($entry['pages']);
-            $documents[] = $entry;
         }
         return ['version' => self::VERSION, 'documents' => $documents];
+    }
+
+    /**
+     * Recognized pages of one uploaded file from its OCR caches, in page order.
+     *
+     * @return array{provider: ?string, model: ?string, pages: list<array{page: int, text: string, needsReview: bool}>}
+     */
+    public function filePages(array $document, string $directory): array
+    {
+        $result = ['provider' => null, 'model' => null, 'pages' => []];
+        foreach ($this->caches($document, $directory) as $cache) {
+            $result['provider'] ??= $cache['ocrProvider'] ?? (($cache['result']['kind'] ?? null) === 'spreadsheet' ? 'programmatic-xlsx' : 'mistral');
+            $result['model'] ??= $cache['result']['model'] ?? $cache['ocrModel'] ?? null;
+            foreach ($this->pages($cache['result']) as $page) $result['pages'][$page['page']] = $page;
+        }
+        ksort($result['pages']);
+        $result['pages'] = array_values($result['pages']);
+        return $result;
     }
 
     public function write(array $state, string $directory): array

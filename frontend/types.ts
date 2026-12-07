@@ -1,5 +1,6 @@
 export type Value = string | number | boolean | null | string[];
-export type UploadFailure = {groupId:string;name:string;message:string};
+export type UploadFailure = {name:string;message:string;kind?:string};
+export type IntakeBlock = {id:string;fileId:string;fromPage:number;toPage:number;code:string;name:string|null;origin:'auto'|'user';label:string;recordId:string};
 export type Entity = { id: string; [key: string]: unknown };
 export type FieldState = { status: string; rule?: string; candidateId: string | null; evidenceIds: string[]; conflict?: boolean; needsReview?: boolean; tnved?: { status: string; message: string; total?: number } };
 export type Candidate = { id: string; address: string; fieldId: string; entityId: string | null; value: Value; unit: string | null; valid: boolean; issues: string[]; evidenceIds: string[];rank?:number|null };
@@ -10,7 +11,7 @@ export type StatutorySnapshot={version:string;hash:string;status:string;date:str
 export type Session = {
   createdAt: number; expiresAt: number; dataRevision: number; phase: string; csrfToken: string;
   capabilities?:{nbkRates?:boolean;graphs?:boolean;export?:boolean};
-  uploadGroups?:{id:string;code:string;version:string;name:string}[];
+  intake?:{blocks:IntakeBlock[];pending:boolean;error:{code:string;message:string}|null};
   graphProjection?:{version:string;profile:string;dataRevision:number;editors?:CompactGraphValue[];graphs:{id:string;parentGraph:string|null;status:string;displayValue:unknown;entries:{fieldId:string;entityId:string|null;address:string;value:Value;status:string;required:boolean;placeholder:string|null;evidenceIds:string[]}[]}[]};
   migrationNotices?:{id:string;message:string;changes:{address:string;previous:Value;current:Value}[];sources:Record<string,string>}[];
   reviewValidation?:Session['validation'];calculationValidation?:Session['validation'];

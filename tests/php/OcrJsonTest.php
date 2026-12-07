@@ -37,13 +37,8 @@ function ocrJsonSession(): array
 function ocrJsonUpload(Config $config, SessionStore $store, string $sessionId, string $path, string $name, ?string $code): string
 {
     $before = array_keys($store->read($sessionId)['documents']);
-    $state = (new Uploads($config, $store))->addFromPath($sessionId, $path, $name, $store->read($sessionId)['dataRevision']);
-    $documentId = array_values(array_diff(array_keys($state['documents']), $before))[0];
-    $store->mutate($sessionId, null, function (array $current) use ($documentId, $code): array {
-        $current['documents'][$documentId]['documentKind'] = $code;
-        return $current;
-    });
-    return $documentId;
+    $state = (new Uploads($config, $store))->addFromPath($sessionId, $path, $name, $store->read($sessionId)['dataRevision'], false, $code);
+    return array_values(array_diff(array_keys($state['documents']), $before))[0];
 }
 
 function ocrJsonRecognize(Config $config, SessionStore $store, string $sessionId, OcrProvider $provider): void
@@ -125,7 +120,7 @@ test('GET /api/session/ocr.json returns the owner\'s OCR text; other sessions an
 
         ocrJsonRecognize($config, $store, $id, new FakeOcrProvider([0 => 'Invoice SD20260995 SECRET-LINE']));
         $ready = $application->handle('GET', '/api/session/ocr.json');
-        same($documentId, $ready['documents'][0]['documentId']);
+        same($documentId, $ready['documents'][0]['fileId']);
         same('Invoice SD20260995 SECRET-LINE', $ready['documents'][0]['pages'][0]['text']);
         $reporting = error_reporting(0);
         try { $view = $application->handle('GET', '/api/session'); } finally { error_reporting($reporting); }

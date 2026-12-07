@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__).'/support/attachments.php';
 
-test('deleting a populated group reconciles surviving evidence and preserves manual and selected values',function():void {
+test('deleting files reconciles surviving evidence and preserves manual and selected values',function():void {
     [$config,$store,$uploads,$s,$ids]=attachmentFixture();[$a,$b,$c]=$ids;$directory=$store->directory($s['id']);
     foreach($ids as $id)file_put_contents($directory.'/ocr/'.$id.'-1111111111111111.json','{}');
     file_put_contents($directory.'/ocr/'.$a.'-1111111111111111.json.2222222222222222.tmp','interrupted cache');
@@ -26,8 +26,8 @@ test('deleting a populated group reconciles surviving evidence and preserves man
         $s['jobs']=['ocr-c'=>['kind'=>'ocr','status'=>'done','documentId'=>$c],'mapping'=>['kind'=>'mapping','status'=>'done','documentId'=>null]];
         $s['mappingProgress']=['old'=>3];$s['calculation']=['fixture'=>'stale'];return $s;
     },false);
-    $before=$s['dataRevision'];$s=$uploads->changeGroup($s['id'],['action'=>'remove','id'=>'kind-04021'],$before);
-    same($before+1,$s['dataRevision']);same([$c],array_keys($s['documents']));same(1,count($s['uploadGroups']));
+    $before=$s['dataRevision'];foreach([$a,$b] as $id)$s=$uploads->remove($s['id'],$id,$s['dataRevision']);
+    same($before+2,$s['dataRevision']);same([$c],array_keys($s['documents']));same([$c],array_column(Customs\Documents\Intake::activeBlocks($s),'fileId'));same(true,$s['intake']['pending']);
     same(['ec'],$s['candidates']['mass']['evidenceIds']);same([$c],$s['candidates']['mass']['documentIds']);same(1,$s['candidates']['mass']['rank']);same('27',$s['draft']['goods'][0]['grossMass']);
     same(null,$s['draft']['goods'][0]['description']);same('25',$s['draft']['goods'][0]['netMass']);same('manual',$s['draft']['fieldStates']['goods/goods-1/netMass']['status']);same([],$s['draft']['fieldStates']['goods/goods-1/netMass']['evidenceIds']);
     same('Manual name',$s['draft']['parties'][0]['name']);same('Manual invoice',$s['draft']['documents'][0]['number']);same([$c],$s['draft']['documents'][0]['documentIds']);
@@ -39,16 +39,14 @@ test('deleting a populated group reconciles surviving evidence and preserves man
 });
 
 test('attachment mutations reject active work, stale revisions and foreign identifiers without losing files',function():void {
-    [$config,$store,$uploads,$s,$ids]=attachmentFixture();$version=(new Customs\Domain\Classifiers())->version();
-    errorCode('REVISION_CONFLICT',fn()=>$uploads->changeGroup($s['id'],['action'=>'remove','id'=>'kind-04021'],$s['dataRevision']-1));
-    $foreign=$store->create()['state'];errorCode('DOCUMENT_NOT_FOUND',fn()=>$uploads->remove($foreign['id'],$ids[0],$foreign['dataRevision']));errorCode('UPLOAD_GROUP_UNKNOWN',fn()=>$uploads->changeGroup($foreign['id'],['action'=>'remove','id'=>'kind-04021'],$foreign['dataRevision']));
+    [$config,$store,$uploads,$s,$ids]=attachmentFixture();$block=Customs\Documents\Intake::activeBlocks($s)[0]['id'];
+    errorCode('REVISION_CONFLICT',fn()=>$uploads->remove($s['id'],$ids[0],$s['dataRevision']-1));errorCode('REVISION_CONFLICT',fn()=>$uploads->removeBlock($s['id'],$block,$s['dataRevision']-1));
+    $foreign=$store->create()['state'];errorCode('DOCUMENT_NOT_FOUND',fn()=>$uploads->remove($foreign['id'],$ids[0],$foreign['dataRevision']));errorCode('INTAKE_BLOCK_UNKNOWN',fn()=>$uploads->removeBlock($foreign['id'],$block,$foreign['dataRevision']));
     foreach(['ocr','mapping'] as $kind) {
         $s=$store->mutate($s['id'],null,function($s)use($kind,$ids){$s['phase']='recognizing';$s['jobs']=['active'=>['kind'=>$kind,'status'=>'queued','documentId'=>$ids[0]]];return $s;},false);
         errorCode('EXTRACTION_ACTIVE',fn()=>$uploads->remove($s['id'],$ids[0],$s['dataRevision']));
-        errorCode('EXTRACTION_ACTIVE',fn()=>$uploads->changeGroup($s['id'],['action'=>'remove','id'=>'kind-04021'],$s['dataRevision']));
-        errorCode('EXTRACTION_ACTIVE',fn()=>$uploads->changeGroup($s['id'],['code'=>'04131','version'=>$version],$s['dataRevision']));
-        errorCode('EXTRACTION_ACTIVE',fn()=>(new Customs\Documents\UploadGroups())->assign($s,$ids[0],'kind-02015'));
-        errorCode('EXTRACTION_ACTIVE',fn()=>$uploads->addFromPath($s['id'],dirname(__DIR__,2).'/reference/source-documents/example2/авиа.pdf','new.pdf',$s['dataRevision'],false,'kind-04021'));
+        errorCode('EXTRACTION_ACTIVE',fn()=>$uploads->removeBlock($s['id'],$block,$s['dataRevision']));
+        errorCode('EXTRACTION_ACTIVE',fn()=>$uploads->addFromPath($s['id'],dirname(__DIR__,2).'/reference/source-documents/example2/авиа.pdf','new.pdf',$s['dataRevision'],false,'04021'));
         same(3,count($store->read($s['id'])['documents']));
     }
 });
@@ -66,6 +64,7 @@ test('pending attachment cleanup retries safely and cannot remove a path outside
 test('deleting every scan from a reviewed manual draft does not require another upload to reopen its graphs',function():void {
     [$config,$store,$uploads,$s,$ids]=attachmentFixture();
     $s=$store->mutate($s['id'],null,function($s){$s['phase']='reviewing';foreach($s['documents'] as &$d)$d['status']='recognized';unset($d);$s['draft']['goods'][0]['description']='Manual surviving description';$s['draft']['fieldStates']['goods/goods-1/description']=['status'=>'manual','evidenceIds'=>[]];return $s;},false);
-    foreach(['kind-04021','kind-02015'] as $group)$s=$uploads->changeGroup($s['id'],['action'=>'remove','id'=>$group],$s['dataRevision']);
-    same([],$s['documents']);same('reviewing',$s['phase']);same('Manual surviving description',$s['draft']['goods'][0]['description']);same(57,count($store->publicView($s)['graphProjection']['graphs']));
+    foreach(Customs\Documents\Intake::activeBlocks($s) as $block)$s=$uploads->removeBlock($s['id'],$block['id'],$s['dataRevision']);
+    same([],$s['documents']);same('documents',$s['phase']);
+    $s=(new Customs\AI\Pipeline($config,$store,new Customs\AI\MistralClient($config)))->next($s['id']);same('reviewing',$s['phase']);same('Manual surviving description',$s['draft']['goods'][0]['description']);same(57,count($store->publicView($s)['graphProjection']['graphs']));
 });

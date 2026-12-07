@@ -3,24 +3,6 @@ import assert from 'node:assert/strict';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 
-test('official document selector supports code/name search, keyboard and multiple compact attachments',async()=>{
-  const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
-  try{
-    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
-    const search=page.getByRole('combobox',{name:'Вид документа',exact:true});await search.fill('04021');await page.getByRole('option').filter({hasText:'04021'}).waitFor();await search.press('Enter');
-    await page.locator('.upload-group').waitFor();await expect(page.locator('.upload-group')).toHaveCount(1);
-    await page.locator('input[type=file]').setInputFiles(['reference/source-documents/example2/авиа.pdf','reference/source-documents/смр.pdf']);await expect(page.locator('.file-row')).toHaveCount(2);
-    const geometry=await page.locator('.file-row').first().evaluate(el=>({height:el.getBoundingClientRect().height,font:getComputedStyle(el.querySelector('.file-name')).fontSize}));assert.ok(geometry.height<65);assert.equal(geometry.font,'12px');
-    await expect(page.getByRole('button',{name:'Распознать документы',exact:true})).toBeEnabled();
-    await page.locator('input[type=file]').setInputFiles({name:'broken.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});await expect(page.getByRole('alert')).toBeVisible();await expect(page.locator('.file-row')).toHaveCount(2);
-    await search.fill('CMR');await expect(page.getByText('Совпадений нет.',{exact:true})).toBeVisible();
-    await search.fill('упаковочный');await page.getByRole('option').filter({hasText:'04131'}).click();await expect(page.locator('.upload-group')).toHaveCount(2);
-    await expect(page.locator('.file-row')).toHaveCount(2);await expect(page.getByRole('button',{name:'Распознать документы',exact:true})).toBeEnabled();
-    await page.getByRole('button',{name:'Удалить смр.pdf',exact:true}).click();await expect(page.locator('.file-row')).toHaveCount(1);
-    await search.fill('');await page.getByRole('button',{name:/Показать ещё/}).waitFor();await page.getByRole('button',{name:/Показать ещё/}).click();await expect(page.getByRole('option')).toHaveCount(80);
-  }finally{await browser.close();await server.stop();}
-});
-
 test('candidate buttons appear only for alternatives and an authentication failure retains edited inputs',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
@@ -30,21 +12,6 @@ test('candidate buttons appear only for alternatives and an authentication failu
     await fixture(2);await expect(page.locator('#graph-35 .candidate')).toHaveCount(2);const choice=page.getByRole('button',{name:'27860 кг',exact:true});await choice.hover();await expect(page.locator('.floating-source').filter({hasText:'Транспортная накладная'})).toBeVisible();await choice.click();await expect(page.locator('#graph-35 input')).toHaveValue('27860');
     const description=page.locator('[data-address="graph/31/goods-1"] textarea');await page.route('**/api/draft',route=>route.fulfill({status:401,json:{error:{code:'SESSION_REQUIRED',message:'Проверка cookie'}}}),{times:1});
     await description.fill('Несохранённый ввод при ошибке сессии');await description.blur();await expect(page.locator('.session-connection')).toBeVisible();await expect(description).toHaveValue('Несохранённый ввод при ошибке сессии');await expect(page.locator('#graph-35 input')).toHaveValue('27860');
-  }finally{await browser.close();await server.stop();}
-});
-
-test('graph 44 accepts a full legal list and a delayed save does not erase a neighboring graph',async()=>{
-  const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
-  try{
-    const page=await browser.newPage({viewport:{width:1440,height:960}});await page.goto(server.base);await page.getByRole('heading',{name:'Подготовьте декларацию ИМ 40',exact:true}).waitFor();
-    await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031'})});});await page.reload();
-    const record=page.locator('#graph-44 .document-record[data-document-kind="04031"]');await record.waitFor();
-    const number=record.locator('[data-address$="/number"] input');const date=record.locator('[data-address$="/date"] input');const neighbor=page.locator('#graph-31 textarea');
-    await page.route('**/api/entities',async route=>{await new Promise(r=>setTimeout(r,200));await route.continue();},{times:1});
-    await number.fill('FREIGHT-1');await number.blur();await date.fill('2026-10-28');await neighbor.focus();await neighbor.fill('Ручное описание при сохранении документов');await page.waitForTimeout(400);await expect(neighbor).toHaveValue('Ручное описание при сохранении документов');await neighbor.blur();
-    await expect.poll(async()=>page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return s.draft.documents.find(d=>d.kind==='04031')?.date;})).toBe('2026-10-28');
-    const documents=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.documents);assert.equal(documents.filter(d=>d.kind==='04031').length,1);assert.equal(documents.find(d=>d.kind==='04031').number,'FREIGHT-1');
-    assert.equal(documents.filter(d=>d.kind==='04031').length,1);
   }finally{await browser.close();await server.stop();}
 });
 
