@@ -11,5 +11,5 @@ export function recognitionProgress(session:Session) {
   const total=session.documents.length;
   const recognized=session.documents.filter(d=>d.status==='recognized'&&!activeFiles.has(d.id)).length;
   const failed=session.documents.filter(d=>d.status==='error'&&!activeFiles.has(d.id)).length;
-  return {active:session.phase==='recognizing',total,recognized,failed,mapping:total>0&&recognized+failed===total,terminal:session.phase==='reviewing'&&activeJobs.length===0};
+  return {active:session.phase==='recognizing',total,recognized,failed,mapping:total>0&&recognized+failed===total,terminal:session.phase==='documents'&&activeJobs.length===0};
 }

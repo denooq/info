@@ -146,7 +146,7 @@ final class MappingAssembler
         return $result;
     }
 
-    /** One graph 44 record per recognized or failed file; number "н/д" and today's date when not verified. */
+    /** One graph 44 record per document block; number "н/д" and today's date when not verified. */
     private function documentRecords(array $ocr, array $records, QuoteVerifier $verifier, string $today): array
     {
         $byFile = [];
@@ -175,7 +175,7 @@ final class MappingAssembler
                 }
             }
             $kind = is_string($code) ? $classifiers->document($code) : null;
-            $result[] = ['documentId' => $document['documentId'], 'fileName' => $document['fileName'], 'code' => $code, 'name' => $kind['name'] ?? $document['documentName'] ?? null, 'number' => $number, 'date' => $date];
+            $result[] = ['documentId' => $document['documentId'], 'fileId' => $document['fileId'] ?? $document['documentId'], 'fileName' => $document['fileName'], 'code' => $code, 'name' => $kind['name'] ?? $document['documentName'] ?? null, 'number' => $number, 'date' => $date];
         }
         return $result;
     }

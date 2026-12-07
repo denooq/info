@@ -23,6 +23,7 @@ final class SessionMigration
             foreach($state['documents'] as &$doc){$doc['groupId']??=null;$doc['documentKind']??=null;$doc['classifierVersion']??=null;}unset($doc);
         }
         $state['draft']=self::withoutRemovedFields($state['draft']);
+        if(!isset($state['intake']))$state=self::withIntake($state);
         $state['confirmed']=$state['artifactSet']=null;
         if(in_array($state['phase'],['ready','generating','confirmed'],true))$state['phase']='reviewing';
         foreach($state['jobs'] as &$job)if($job['kind']==='generate')$job['status']='cancelled';unset($job);
@@ -59,6 +60,24 @@ final class SessionMigration
             }
             $state['migrationNotices'] = [['id'=>'compact-'.\Customs\Domain\GraphEditors::VERSION.'-'.$resourceHash,'message'=>'Форма обновлена. Нормативные ставки определяет сервер; прежний расчёт требует пересчёта. Документы и введённые сведения сохранены.','changes'=>$changes,'sources'=>$state['draft']['statutoryRules']['sources']]];
             $state['_migrationPending'] = true;
+        }
+        return $state;
+    }
+
+    /**
+     * Sessions from before document-intake-auto-classify: a file with a chosen kind becomes one user block over the
+     * whole file and its graph 44 record is renamed to the block id; a file without a kind waits for classification.
+     */
+    public static function withIntake(array $state): array
+    {
+        $state['intake']=\Customs\Documents\Intake::empty();
+        foreach($state['documents']??[] as $fileId=>$file){
+            if(($file['documentKind']??null)===null)continue;
+            $state=\Customs\Documents\Intake::withUserBlock($state,(string)$fileId,$file['documentKind']);
+            $blockId=\Customs\Documents\Intake::blockId((string)$fileId,1,max(1,(int)$file['pages']));
+            $old=\Customs\FieldMapping\DraftFiller::PREFIX.'doc-'.$fileId;$new=\Customs\Documents\Intake::recordId($blockId);
+            foreach($state['draft']['documents']??[] as $index=>$record)if(($record['id']??null)===$old)$state['draft']['documents'][$index]['id']=$new;
+            foreach($state['draft']['fieldStates']??[] as $address=>$meta)if(str_starts_with($address,'document/'.$old.'/')){unset($state['draft']['fieldStates'][$address]);$state['draft']['fieldStates']['document/'.$new.'/'.substr($address,strlen('document/'.$old.'/'))]=$meta;}
         }
         return $state;
     }

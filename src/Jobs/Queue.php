@@ -58,6 +58,11 @@ final class Queue
         } else {
             $documents = $state['documents']; ksort($documents);
             foreach ($documents as $document) { $parts[] = [$document['id'],$document['hash'],$document['documentKind']??null,$document['classifierVersion']??null,$document['status']]; }
+            // Document blocks decide what the model reads: a removed or added document changes the run.
+            $intake = \Customs\Documents\Intake::of($state); $blocks = $intake['blocks']; ksort($blocks);
+            $parts[] = array_map(static fn(array $block): array => [$block['code'], $block['status']], $blocks);
+            $classified = $intake['classifiedFiles']; sort($classified); $parts[] = $classified;
+            $parts[] = [\Customs\FieldMapping\IntakeClassifier::PROMPT_VERSION, hash_file('sha256', dirname(__DIR__, 2) . '/resources/prompts/document-intake.v1.txt')];
         }
         if ($kind === 'generate') { $parts[] = $state['dataRevision']; $parts[] = $state['confirmed']['hash'] ?? null; }
         return hash('sha256', json_encode($parts, JSON_THROW_ON_ERROR));
@@ -94,7 +99,7 @@ final class Queue
                                     if ($job['status'] === 'failed') {
                                         $state['error'] = $job['error'];
                                         if($job['kind']==='ocr'&&isset($state['documents'][$job['documentId']])){$state['documents'][$job['documentId']]['status']='error';$state['documents'][$job['documentId']]['error']=$job['error'];}
-                                        if($job['kind']==='mapping')$state['phase']='reviewing';
+                                        if($job['kind']==='mapping')$state['phase']='documents';
                                     }
                                 }
                                 if ($job['status'] !== 'queued' || $job['nextAttemptAt'] > $this->store->now()) continue;
@@ -191,7 +196,7 @@ final class Queue
                     if (!$retry) $current['error'] = $safe;
                     if (!$retry && $job['kind'] === 'mapping') {
                         // The fieldMapping summary carries the outcome; no field is claimed as not found.
-                        $current['phase'] = 'reviewing';
+                        $current['phase'] = 'documents';
                         $current['fieldMapping'] = [...($current['fieldMapping'] ?? []), 'status' => 'failed', 'error' => ['code' => $safe['code'], 'message' => $safe['message'], 'details' => $safe['details'] ?? []]];
                         $current['error'] = ['code' => 'MAPPING_' . $safe['code'], 'message' => $safe['message'], 'details' => $safe['details'] ?? []];
                     }

@@ -19,8 +19,8 @@ test('compact review uses one desktop column, single values without choice butto
   session.draft.fieldStates['rate/rate-usd/value'] = { status: 'nbk', candidateId: null, evidenceIds: [] };
   session.draft.rates.push({ id: 'rate-cny', currency: 'CNY', value: '64.5', nominal: '1', date: '2026-11-23', source: 'https://nationalbank.kz', confirmed: true });
   session.draft.fieldStates['rate/rate-cny/value'] = { status: 'nbk', candidateId: null, evidenceIds: [] };
-  session.uploadGroups = [{ id: 'upload-group-invoice', code: '04021', version: 'fixture-classifier', name: 'Счет-фактура (инвойс) к договору' }];
-  session.documents = [{ id: 'file-invoice', name: 'инвойс.pdf', mime: 'application/pdf', size: 1024, pages: 1, status: 'recognized', groupId: 'upload-group-invoice', documentKind: '04021' }];
+  session.intake = { blocks: [{ id: 'blk-invoice', fileId: 'file-invoice', fromPage: 1, toPage: 1, code: '04021', name: 'Счет-фактура (инвойс) к договору', origin: 'auto', label: 'инвойс.pdf', recordId: 'record-invoice' }], pending: false, error: null };
+  session.documents = [{ id: 'file-invoice', name: 'инвойс.pdf', mime: 'application/pdf', size: 1024, pages: 1, status: 'recognized', documentKind: '04021' }];
   session.draft.documents = [{ id: 'record-invoice', kind: '04021', name: 'Счет-фактура (инвойс) к договору', number: 'INV-42', date: '2026-10-28', presentationCode: '0', dateRequired: true, documentIds: ['file-invoice'], goodsIds: ['goods-1'] }];
   session.evidence.country = { documentId: 'source', documentName: 'Экспортная декларация.pdf', page: 1, quote: 'CHINA' };
   session.evidence.delivery = { documentId: 'source', documentName: 'invoice.pdf', page: 1, quote: 'CPT ALMATY; HS 29153100' };
@@ -49,6 +49,7 @@ test('compact review uses one desktop column, single values without choice butto
       if (pathname === '/api/session') return route.fulfill({ json: session });
       if (pathname === '/api/classifiers/tnved') return route.fulfill({ json: { version: 'fixture-tnved', items: [{ code: '2915310000', name: 'этилацетат', fullName: '2915310000 — Этилацетат', sourceUrl: 'https://eec.eaeunion.org/', page: 20 }] } });
       if (pathname === '/api/rates') return route.fulfill({ json: session });
+      if (pathname === '/api/intake/next') { session.phase = 'reviewing'; return route.fulfill({ json: session }); }
       if (pathname === '/api/rates/manual') {
         const body = route.request().postDataJSON();
         const quote = session.draft.rates.find(rate => rate.currency === body.currency);
@@ -109,10 +110,17 @@ test('compact review uses one desktop column, single values without choice butto
     await expect(delivery.locator('textarea')).toHaveValue('CPT; Алматы'); assert.equal(await delivery.locator('.compact-alternatives button').count(), 0);
     assert.equal(await delivery.locator('.compact-error').textContent(), '');
     await expect(page.locator('#graph-24 textarea')).toHaveValue('010; 00'); await expect(page.locator('#graph-24 .compact-meta')).toContainText('По умолчанию');
+    // Graph 44 is filled on the documents step; the review shows a summary with a link back.
     const graph44 = page.locator('#graph-44');
-    await expect(graph44).toContainText('04021 (Счет-фактура (инвойс) к договору)'); await expect(graph44.locator('.document-record-kind')).toHaveAttribute('title', /инвойс.pdf/);
-    const invoiceNumber = graph44.locator('[data-address="document/record-invoice/number"] input');
+    await expect(graph44).toContainText('Заполнено: 1 документ'); assert.equal(await graph44.locator('input').count(), 0);
+    await graph44.getByRole('button', { name: 'Открыть шаг «Документы»', exact: true }).click();
+    await page.getByRole('heading', { name: 'Документы (графа 44)', exact: true }).waitFor();
+    const invoiceRow = page.locator('.documents-table [data-block="blk-invoice"]');
+    await expect(invoiceRow).toContainText('04021'); await expect(invoiceRow).toContainText('Счет-фактура (инвойс) к договору'); await expect(invoiceRow).toContainText('Загружен');
+    await expect(invoiceRow.locator('.document-record-kind')).toHaveAttribute('title', 'инвойс.pdf');
+    const invoiceNumber = invoiceRow.locator('[data-address="document/record-invoice/number"] input');
     await invoiceNumber.fill('INV-43'); await invoiceNumber.press('Tab'); await expect(invoiceNumber).toHaveValue('INV-43'); assert.equal(session.draft.documents[0].number, 'INV-43');
+    await page.getByRole('button', { name: 'Далее', exact: true }).click(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
     const tnved = page.locator('#tnved-search-goods-1');
     await expect(page.locator('.tnved-results')).toHaveCount(0); await tnved.fill('этилацетат'); await page.getByRole('button', { name: 'Найти' }).click();
     await expect(page.locator('.tnved-results')).toContainText('2915310000'); await expect(page.getByRole('link', { name: 'Источник, стр. 20' })).toHaveAttribute('href', 'https://eec.eaeunion.org/');
@@ -150,9 +158,8 @@ test('compact review uses one desktop column, single values without choice butto
     validation.errors.push({ address: 'document/record-invoice/date', graphId: '44', code: 'DOCUMENT_DATE', message: '04021: не указана дата', severity: 'warning' });
     validation.count = validation.errors.length;
     await page.reload(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
-    await expect(page.locator('#graph-44 .document-record-errors')).toHaveText('04021: не указана дата');
-    assert.equal(await page.locator('#graph-44 .document-record-errors').count(), 1);
-    await expect(page.locator('#graph-44 .document-record-row.has-warning')).toHaveCount(1);
+    await expect(page.locator('#graph-44 .field-error')).toHaveText('04021: не указана дата');
+    assert.equal(await page.locator('#graph-44 .field-error').count(), 1);
     await expect(page.locator('.review-footer strong')).toHaveText('Графы расчёта заполнены · предупреждений: 1');
     await expect(page.getByRole('button', { name: 'К расчёту', exact: true })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Перейти к первому предупреждению' })).toBeVisible();

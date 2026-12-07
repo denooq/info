@@ -35,8 +35,9 @@ final class DraftFiller
     public function fill(array $state, array $mapping): array
     {
         if (($mapping['status'] ?? null) !== 'completed') return $state;
+        // Evidence points at the uploaded file (preview, deletion); the source label names the file and page range.
         $documentIds = [];
-        foreach ($mapping['documentRecords'] ?? [] as $record) $documentIds[QuoteVerifier::normalize($record['fileName'])] = $record['documentId'];
+        foreach ($mapping['documentRecords'] ?? [] as $record) $documentIds[QuoteVerifier::normalize($record['fileName'])] = $record['fileId'] ?? $record['documentId'];
 
         $state = $this->removePrevious($state);
         $state = $this->ensureGoods($state, $mapping['goods'] ?? []);
@@ -97,7 +98,7 @@ final class DraftFiller
         return $state;
     }
 
-    /** Graph 44: one record per file; number "н/д" / today's date when not found, status "default"; presentation code 1. */
+    /** Graph 44: one record per document block (fm-doc-<blockId>); number "н/д" / today's date when not found, status "default"; presentation code 1. */
     private function fillDocumentRecords(array $state, array $records): array
     {
         $dateRequired = [];
@@ -107,7 +108,7 @@ final class DraftFiller
             $existing = null;
             foreach ($state['draft']['documents'] as $index => $row) if ($row['id'] === $id) $existing = $index;
             if ($existing === null) {
-                $state['draft']['documents'][] = ['id' => $id, ...$this->draft->row('document'), 'kind' => $record['code'], 'name' => $record['name'], 'dateRequired' => $dateRequired[$record['code']] ?? true, 'documentIds' => [$record['documentId']], 'goodsIds' => [], 'classifierVersion' => (new \Customs\Domain\Classifiers())->version()];
+                $state['draft']['documents'][] = ['id' => $id, ...$this->draft->row('document'), 'kind' => $record['code'], 'name' => $record['name'], 'dateRequired' => $dateRequired[$record['code']] ?? true, 'documentIds' => [$record['fileId'] ?? $record['documentId']], 'goodsIds' => [], 'classifierVersion' => (new \Customs\Domain\Classifiers())->version()];
                 $existing = array_key_last($state['draft']['documents']);
             }
             foreach (['number', 'date'] as $part) {
@@ -117,7 +118,7 @@ final class DraftFiller
                 $evidenceIds = [];
                 if ($record[$part]['status'] === 'found') {
                     $evidenceId = self::PREFIX . 'ev-' . substr(hash('sha256', $address . '|' . $record[$part]['quote']), 0, 20);
-                    $state['evidence'][$evidenceId] = ['documentId' => $record['documentId'], 'documentName' => $record['fileName'], 'page' => $record[$part]['page'], 'quote' => $record[$part]['quote'], 'kind' => 'document'];
+                    $state['evidence'][$evidenceId] = ['documentId' => $record['fileId'] ?? $record['documentId'], 'documentName' => $record['fileName'], 'page' => $record[$part]['page'], 'quote' => $record[$part]['quote'], 'kind' => 'document'];
                     $evidenceIds = [$evidenceId];
                 }
                 $state['draft']['fieldStates'][$address] = ['status' => $record[$part]['status'] === 'found' ? 'auto' : 'default', 'candidateId' => null, 'evidenceIds' => $evidenceIds, 'conflict' => false, 'needsReview' => false];

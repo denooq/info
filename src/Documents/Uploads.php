@@ -11,18 +11,22 @@ final class Uploads
 {
     public function __construct(private readonly Config $config, private readonly SessionStore $store) {}
 
-    public function receive(string $sessionId, array $upload, int $revision, bool $userActivity = false, ?string $groupId = null): array
+    public function receive(string $sessionId, array $upload, int $revision, bool $userActivity = false, ?string $kind = null): array
     {
         if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             $limit = in_array($upload['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
             throw new ApiError($limit ? 'FILE_LIMIT' : 'UPLOAD_FAILED', $limit ? 'Превышен лимит загрузки PHP/приложения.' : 'Не удалось загрузить файл целиком.');
         }
         if (!is_string($upload['tmp_name'] ?? null) || !is_uploaded_file($upload['tmp_name']) || !is_string($upload['name'] ?? null)) throw new ApiError('UPLOAD_FAILED', 'Неверная загрузка файла.');
-        return $this->addFromPath($sessionId, $upload['tmp_name'], $upload['name'], $revision, $userActivity, $groupId);
+        return $this->addFromPath($sessionId, $upload['tmp_name'], $upload['name'], $revision, $userActivity, $kind);
     }
 
-    /** Local tests and HTTP receive() supply a local path; never expose this method with a client path. */
-    public function addFromPath(string $sessionId, string $sourcePath, string $name, int $revision, bool $userActivity = false, ?string $groupId = null): array
+    /**
+     * Local tests and HTTP receive() supply a local path; never expose this method with a client path.
+     * Without a kind the file waits for automatic splitting and classification; with a kind (code of the document
+     * classifier, chosen on the documents step) it becomes one document of that kind.
+     */
+    public function addFromPath(string $sessionId, string $sourcePath, string $name, int $revision, bool $userActivity = false, ?string $kind = null): array
     {
         $name = preg_replace('/[\x00-\x1F\x7F]/u', '', basename(str_replace('\\', '/', $name))) ?: 'document';
         if (mb_strlen($name) > 240) throw new ApiError('FILE_NAME', 'Слишком длинное имя файла.');
@@ -38,9 +42,10 @@ final class Uploads
             $info = (new Inspector($this->config))->inspect($sourcePath, $name);
             $id = bin2hex(random_bytes(16));
             $destination = $this->store->documentPath($sessionId, $id, $info['extension']);
-            $state = $this->store->mutate($sessionId, $revision, function (array $state) use ($id, $sourcePath, $name, $info, $destination, $groupId): array {
+            $state = $this->store->mutate($sessionId, $revision, function (array $state) use ($id, $sourcePath, $name, $info, $destination, $kind): array {
                 UploadGroups::requireMutable($state);
-                $identity=$groupId===null?['groupId'=>null,'documentKind'=>null,'classifierVersion'=>null]:UploadGroups::identity($state,$groupId);
+                $identity=['groupId'=>null,'documentKind'=>null,'classifierVersion'=>null];
+                if($kind!==null){$catalog=new \Customs\Domain\Classifiers();$official=$catalog->requireDocument($kind,$catalog->version());$identity=['groupId'=>null,'documentKind'=>$official['code'],'classifierVersion'=>$catalog->version()];}
                 if (count($state['documents']) >= $this->config->get('max_files')) throw new ApiError('FILE_COUNT_LIMIT', 'Превышен лимит количества файлов.');
                 $total = array_sum(array_column($state['documents'], 'size'));
                 $pages = array_sum(array_column($state['documents'], 'pages'));
@@ -52,8 +57,11 @@ final class Uploads
                 if (!copy($sourcePath, $destination)) throw new ApiError('STORAGE_ERROR', 'Не удалось сохранить загруженный файл.', 503);
                 @chmod($destination, 0600);
                 $state['documents'][$id] = ['id' => $id, 'name' => $name, 'mime' => $info['mime'], 'size' => $info['size'], 'pages' => $info['pages'], 'hash' => $info['hash'], 'storageName' => basename($destination), 'extension' => $info['extension'], 'status' => 'pending', 'error' => null,...$identity];
-                $state['phase'] = 'uploading';
-                return $groupId === null ? $state : UploadGroups::touch($state, $groupId);
+                // On the documents step a new file waits for "Далее"; before the first run it is part of the upload.
+                $processed = in_array($state['phase'], ['documents','reviewing','calculation','calculated'], true);
+                $state['phase'] = $processed ? 'documents' : 'uploading';
+                if ($kind !== null) $state = Intake::withUserBlock($state, $id, $identity['documentKind']);
+                return Intake::markPending($state);
             },true,$userActivity);
             $committed = true;
             return $state;
@@ -75,18 +83,16 @@ final class Uploads
         return $this->store->read($sessionId);
     }
 
-    public function changeGroup(string $sessionId,array $request,int $revision,bool $userActivity=false):array
+    /** Deletes one listed document (block); the file goes too once none of its documents is listed. */
+    public function removeBlock(string $sessionId, string $blockId, int $revision, bool $userActivity = false): array
     {
         $directory=$this->store->directory($sessionId);
-        $this->store->mutate($sessionId,$revision,function(array $state)use($request,$directory):array {
+        $this->store->mutate($sessionId,$revision,function(array $state)use($blockId,$directory):array {
             UploadGroups::requireMutable($state);
-            if(($request['action']??'add')==='remove') {
-                $id=$request['id']??null;
-                if(!is_string($id)||!isset($state['uploadGroups'][$id]))throw new ApiError('UPLOAD_GROUP_UNKNOWN','Вид не добавлен в эту сессию.',404);
-                $ids=array_keys(array_filter($state['documents'],fn($d)=>($d['groupId']??null)===$id));
-                $state=$this->withoutDocuments($state,$ids,$directory);
-            }
-            return (new UploadGroups())->change($state,$request);
+            [$state,$fileId]=Intake::removeBlock($state,$blockId);
+            if($fileId!==null&&isset($state['documents'][$fileId]))$state=$this->withoutDocuments($state,[$fileId],$directory);
+            if($state['phase']!=='uploading')$state['phase']='documents';
+            return $state;
         },true,$userActivity);
         $this->store->cleanupDeletedFiles($sessionId);
         return $this->store->read($sessionId);
@@ -143,11 +149,15 @@ final class Uploads
         foreach($state['draft']['entityAliases'] as $key=>$alias)foreach($ids as $id)if(str_contains($key,':'.$id.':')){unset($state['draft']['entityAliases'][$key]);break;}
         foreach($state['tnvedQueries']??[] as $goodsId=>$queries)foreach($queries as $key=>$query)if(array_intersect($query['evidenceIds']??[],$removed)!==[])unset($state['tnvedQueries'][$goodsId][$key]);
         foreach($state['jobs'] as $key=>$job)if($job['kind']==='mapping'||in_array($job['documentId']??null,$ids,true))unset($state['jobs'][$key]);
+        // Graph 44 records of the file's documents go with it; the remaining set is mapped again on "Далее".
+        $records=array_map(Intake::recordId(...),Intake::blockIdsOf($state,$ids));
+        $state['draft']['documents']=array_values(array_filter($state['draft']['documents'],fn($row)=>!in_array($row['id'],$records,true)));
+        foreach(array_keys($state['draft']['fieldStates']) as $address)foreach($records as $record)if(str_starts_with($address,'document/'.$record.'/'))unset($state['draft']['fieldStates'][$address]);
+        $state=Intake::markPending(Intake::forgetFiles($state,$ids));
         unset($state['mappingProgress']);$state['mappingIssues']=[];$state['error']=null;
-        // Removing the last scan must not strand an already reviewed manual draft.
-        $wasReviewed=in_array($state['phase'],['reviewing','calculation','calculated'],true);
-        $pending=array_filter($state['documents'],fn($d)=>!in_array($d['status'],['recognized','error'],true));
-        $state['phase']=$wasReviewed&&$pending===[]?'reviewing':'uploading';
+        // After the first run deletions happen on the documents step, which "Далее" leaves (also with no files left).
+        $processed=in_array($state['phase'],['documents','reviewing','calculation','calculated'],true);
+        $state['phase']=$processed?'documents':'uploading';
         $state=(new \Customs\AI\CandidateMerger(new \Customs\Domain\Registry()))->reconcile($state);
         return (new \Customs\Domain\TariffDefaults())->apply($state);
     }

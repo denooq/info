@@ -15,7 +15,7 @@ if($_SERVER['REQUEST_METHOD']==='GET'&&($assetPath==='/'||str_starts_with($asset
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
 try {
     $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$method=$_SERVER['REQUEST_METHOD'];
-    if($path==='/api/documents'&&$method==='POST')file_put_contents($runtime.'/last-upload.json',json_encode(['groupId'=>$_POST['groupId']??null,'revision'=>$_POST['revision']??null,'name'=>$_FILES['file']['name']??null,'uploaded'=>is_uploaded_file($_FILES['file']['tmp_name']??'')],JSON_THROW_ON_ERROR));
+    if($path==='/api/documents'&&$method==='POST')file_put_contents($runtime.'/last-upload.json',json_encode(['kind'=>$_POST['kind']??null,'revision'=>$_POST['revision']??null,'name'=>$_FILES['file']['name']??null,'uploaded'=>is_uploaded_file($_FILES['file']['tmp_name']??'')],JSON_THROW_ON_ERROR));
     if($path==='/fixture/seed' && $method==='POST') {
         $state=$store->fromToken($_COOKIE['customs_session']??null);
         if(!hash_equals($state['csrfToken'],$_SERVER['HTTP_X_CSRF_TOKEN']??''))throw new Customs\Http\ApiError('CSRF_INVALID','Fixture CSRF',403);
@@ -26,7 +26,12 @@ try {
             file_put_contents($directory.'/ocr/source.json','{"fixture":"OCR retained"}');
             $state['documents'][$id]=['id'=>$id,'name'=>'invoice-fixture.pdf','mime'=>'application/pdf','size'=>22,'pages'=>1,'status'=>'recognized','extension'=>'pdf','storageName'=>$id.'.pdf','hash'=>hash('sha256','fixture document bytes')];
             if(($body['emptyDocuments']??false)===true){$state['draft']['documents']=[];}
-            if(isset($body['recordType'])){$state=(new Customs\Documents\UploadGroups())->change($state,['code'=>$body['recordType'],'version'=>'378-2026-11-23']);$state=(new Customs\Documents\UploadGroups())->assign($state,$id,'kind-'.$body['recordType']);}
+            if(isset($body['recordType'])){$state['documents'][$id]['documentKind']=$body['recordType'];$state=Customs\Documents\Intake::withUserBlock($state,$id,$body['recordType']);}
+            if(($body['documentsStep']??false)===true){
+                // The documents step after a finished run: one graph 44 record per listed document, nothing pending.
+                foreach(Customs\Documents\Intake::activeBlocks($state) as $block)$state['draft']['documents'][]=['id'=>Customs\Documents\Intake::recordId($block['id']),...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('document'),'kind'=>$block['code'],'name'=>(new Customs\Domain\Classifiers())->document($block['code'])['name'],'dateRequired'=>true,'documentIds'=>[$block['fileId']],'goodsIds'=>[],'presentationCode'=>'1'];
+                $state['intake']['pending']=false;$state['phase']='documents';
+            }
             return $state;
         });
         $result=$store->publicView($state);
@@ -41,7 +46,8 @@ try {
             foreach($ids as $i=>$id){$status=$stage==='all-error'||(in_array($stage,['partial-error','mapping-partial'],true)&&$i>0)?'error':($stage==='partial'&&$i>0?'recognizing':'recognized');$s['documents'][$id]['status']=$status;$s['documents'][$id]['error']=$status==='error'?$failure:null;}
             foreach($s['jobs'] as &$job)if($job['kind']==='ocr'){$status=$s['documents'][$job['documentId']]['status'];$job['status']=match($status){'error'=>'failed','recognized'=>'done',default=>'running'};$job['error']=$status==='error'?$failure:null;}unset($job);
             if(in_array($stage,['mapping','mapping-partial','success','partial-error','mapping-error'],true))$s['jobs']['fixture-mapping']=['id'=>'fixture-mapping','kind'=>'mapping','documentId'=>null,'fingerprint'=>(new Customs\Jobs\Queue($config,$store))->fingerprint($s,'mapping',null),'status'=>in_array($stage,['mapping','mapping-partial'],true)?'running':($stage==='mapping-error'?'failed':'done'),'error'=>$stage==='mapping-error'?$failure:null];
-            $s['phase']=$terminal?'reviewing':'recognizing';$s['error']=in_array($stage,['partial-error','all-error','mapping-error'],true)?$failure:null;return $s;
+            if($terminal){foreach(Customs\Documents\Intake::unclassifiedFiles($s) as $id)$s=Customs\Documents\Intake::withClassification($s,$id,$s['documents'][$id]['status']==='recognized'?[['fromPage'=>1,'toPage'=>max(1,(int)($s['documents'][$id]['pages']??1)),'code'=>'04021']]:[]);$s['intake']['pending']=false;}
+            $s['phase']=$terminal?'documents':'recognizing';$s['error']=in_array($stage,['partial-error','all-error','mapping-error'],true)?$failure:null;return $s;
         },$terminal);$result=$store->publicView($state);
     } elseif($path==='/fixture/candidates'&&$method==='POST') {
         $state=$store->fromToken($_COOKIE['customs_session']??null);if(!hash_equals($state['csrfToken'],$_SERVER['HTTP_X_CSRF_TOKEN']??''))throw new Customs\Http\ApiError('CSRF_INVALID','Fixture CSRF',403);

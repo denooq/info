@@ -32,7 +32,7 @@ function mappingRetryFixture(array $texts): array
         ];
         file_put_contents($directory . '/ocr/' . $documentId . '-fixture.json', json_encode($cache, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
-    $state = $store->mutate($id, 0, static function (array $state) use ($documents): array { $state['documents'] = $documents; return $state; }, false);
+    $state = $store->mutate($id, 0, static function (array $state) use ($documents): array { $state['documents'] = $documents; foreach ($documents as $documentId => $document) $state = Customs\Documents\Intake::withUserBlock($state, $documentId, '04021'); return $state; }, false);
     $client = new MistralClient($config, static fn() => throw new RuntimeException('Mapping preflight must not call Mistral.'));
     return [$config, $store, $state, new Pipeline($config, $store, $client)];
 }
@@ -65,7 +65,7 @@ test('four-document set that exceeds the context even per graph group fails hone
     $pipeline->tick(100, $state['id']);
 
     $after = $store->read($state['id']);
-    same('reviewing', $after['phase']);
+    same('documents', $after['phase']);
     same('MAPPING_CONTEXT_TOO_LARGE', $after['error']['code']);
     same(180000, $after['error']['details']['limitBytes']);
     truth($after['error']['details']['measuredBytes']['all'] > 180000, 'Measured size is reported');
