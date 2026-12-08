@@ -9,7 +9,7 @@ test('one upload field takes several files or a dropped bundle without a documen
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
     const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
-    await expect(page.getByRole('navigation',{name:'Этапы подготовки'})).toHaveText('1. Загрузка2. Документы3. Проверка4. Расчёт');
+    await expect(page.getByRole('navigation',{name:'Этапы подготовки'})).toHaveText('1. Загрузка2. Документы3. Проверка4. Расчёт5. Декларация');
     assert.equal(await page.getByRole('combobox',{name:'Вид документа',exact:true}).count(),0,'the first step has no kind selector');
     const pendingChooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Выбрать файлы',exact:true}).click();
     const chooser=await pendingChooser;assert.equal(chooser.isMultiple(),true);

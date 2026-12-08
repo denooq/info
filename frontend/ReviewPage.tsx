@@ -117,8 +117,22 @@ export function ReviewPage(props:Props) {
     {session.documents.some(d=>d.status==='error')&&<p className="notice">Часть документов не распознана. Заполните оставшиеся графы вручную или повторите эти файлы на странице документов.</p>}
     <div className="goods-switcher"><label>Товар <select aria-label="Товар для граф 31–47" value={activeGoods?.id??''} onChange={e=>setGoodsId(e.target.value)}>{session.draft.goods.map((g,i)=><option key={g.id} value={g.id}>{i+1}. {String(g.description??'Без названия').slice(0,100)}</option>)}</select></label><button className="secondary" disabled={busy} onClick={()=>void entity({scope:'goods',action:'add'})}>Добавить товар</button><button className="text-button" disabled={busy||!activeGoods||session.draft.goods.length<2} onClick={()=>void entity({scope:'goods',action:'remove',id:activeGoods?.id})}>Удалить товар</button></div>
     <div className="graphs-grid">{registry.graphs?.graphs.filter(g=>g.parentGraph===null).flatMap(g=>[graph(g),...registry.graphs!.graphs.filter(child=>child.parentGraph===g.id&&['15a','17a'].includes(child.id)).map(childGraph)])}</div>
+    <DtsQuestionnaire session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>
     <div className="review-footer"><div><strong>{footerStatus}</strong>{firstIssue&&<button className="text-button" onClick={()=>focusReviewIssue(firstIssue,session,registry)}>{firstIssue.severity==='warning'?'Перейти к первому предупреждению':'Перейти к первой ошибке'}</button>}</div><div className="footer-buttons"><button className="secondary" disabled={busy} onClick={props.onBack}>К документам</button><button className="secondary" disabled={busy} onClick={props.onValidate}>Проверить заполнение</button><button className="primary" disabled={busy||props.ratesLoading||!validation.valid} onClick={props.onCalculate}>К расчёту</button></div></div>
   </div>;
+}
+
+const DTS_KEYS=['dtsRelatedParties','dtsRelationInfluence','dtsCloseToTestValue','dtsBuyerRestrictions','dtsSaleConditions','dtsRoyalties','dtsResaleProceeds'];
+const DTS_FOLLOW_UPS=['dtsRelationInfluence','dtsCloseToTestValue'];
+
+/** DTS questionnaire 7a-9b: answers default to "No"; 7b and 7c open only after "Yes" in 7a. */
+function DtsQuestionnaire({session,registry,busy,onChange,showValidationErrors}:{session:Session;registry:Registry;busy:boolean;onChange:(c:FieldChange)=>Promise<void>;showValidationErrors:boolean}) {
+  const fields=DTS_KEYS.map(key=>registry.fields.fields.find(f=>f.id===`declaration.${key}`)).filter((f):f is NonNullable<typeof f>=>!!f);
+  if(fields.length===0)return null;
+  const related=session.draft.declaration.dtsRelatedParties===true;
+  return <section className="form-section dts-questionnaire" id="section-dts" aria-labelledby="dts-heading"><h2 id="dts-heading">ДТС: опросник</h2><p className="muted">По умолчанию на все вопросы ответ «Нет». Измените ответ, если условие выполняется.</p>
+    <div className="fields-grid">{fields.map(f=><FieldRow key={f.id} field={f} row={session.draft.declaration} entityId={null} session={session} registry={registry} busy={busy||(DTS_FOLLOW_UPS.includes(f.key)&&!related)} onChange={onChange} showValidationErrors={showValidationErrors}/>)}</div>
+  </section>;
 }
 
 /** Graph 44 is filled on the documents step; the review only reports it and links back. */

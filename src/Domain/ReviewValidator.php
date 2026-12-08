@@ -9,6 +9,8 @@ final class ReviewValidator
 {
     /** Graphs whose data feed the payment calculation (Calculator/TariffEngine); only their errors block the step. */
     public const CALCULATION_GRAPHS=['6','22','23','31','33','34','35','36','38','41','42'];
+    /** Pseudo graph of the DTS questionnaire: its answers define the valuation method, so they block calculation. */
+    public const DTS_GRAPH='DTS';
     private array $errors=[];
 
     public function validate(array $state): array
@@ -21,7 +23,7 @@ final class ReviewValidator
             $graph=$graphs->graph($item['graphId']);
             if($item['error']!==null)$this->error($item['address'],$graph['id'],'GRAPH_FORMAT',$item['error']);
             if($item['status']==='conflict')$this->error($item['address'],$graph['id'],'CONFLICT','Выберите источник или подтвердите полный текст графы.');
-            if(in_array($editor['editorKind'],['text','signature'],true) && $editor['requiredWhen'] && (trim((string)$item['value'])===''||$item['value']===GraphProjection::UNAVAILABLE))$this->error($item['address'],$graph['id'],'REQUIRED','Заполните обязательную графу.');
+            if(in_array($editor['editorKind'],['text','signature'],true) && $editor['requiredWhen'] && ($item['mirrorOf']??null)===null && (trim((string)$item['value'])===''||$item['value']===GraphProjection::UNAVAILABLE))$this->error($item['address'],$graph['id'],'REQUIRED','Заполните обязательную графу.');
             foreach($item['inputs'] as $input) {
                 $f=$registry->field($input['fieldId']);$rows=$graphs->rows($draft,$graph,$f);
                 if($graph['id']==='15')$rows=$graphs->rows($draft,$graphs->graph('15a'),$f);
@@ -55,6 +57,8 @@ final class ReviewValidator
             try{if($g['grossMass']!==null&&$g['netMass']!==null&&BigDecimal::of($g['netMass'])->isGreaterThan($g['grossMass']))$this->error('goods/'.$g['id'].'/netMass','38','MASS_ORDER','Нетто превышает брутто.');}catch(\Throwable){}
             $this->documents($state,$g['id']);
         }
+        if(($draft['declaration']['dtsRelatedParties']??null)===true)foreach(['dtsRelationInfluence'=>'7б','dtsCloseToTestValue'=>'7в'] as $key=>$question)
+            if(!is_bool($draft['declaration'][$key]??null))$this->error('declaration/_/'.$key,self::DTS_GRAPH,'REQUIRED','Ответьте на вопрос '.$question.' опросника ДТС.');
         $currency=$draft['declaration']['invoiceCurrency']??null;
         if($currency!==null&&$currency!=='KZT') {
             $rates=array_values(array_filter($draft['rates'],fn($r)=>$r['currency']===$currency));
@@ -108,5 +112,5 @@ final class ReviewValidator
     public function requireValid(array $state):void {$r=$this->validate($state);if(!$r['valid'])throw new ApiError('DECLARATION_INVALID','Заполните графы, участвующие в расчёте.',422,$r);}
     /** Export keeps the full check: warnings block it too. */
     public function requireComplete(array $state):void {$r=$this->validate($state);if($r['count']>0)throw new ApiError('DECLARATION_INVALID','Заполните все применимые обязательные исходные графы.',422,$r);}
-    private function error(string $address,string $graphId,string $code,string $message):void { $severity=in_array($graphId,self::CALCULATION_GRAPHS,true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
+    private function error(string $address,string $graphId,string $code,string $message):void { $severity=in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
 }

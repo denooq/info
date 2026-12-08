@@ -6,6 +6,9 @@ use Brick\Math\BigDecimal;
 
 final class GraphDefaults
 {
+    /** DTS questionnaire 7a, 8a, 8b, 9a, 9b: the broker answers "No" unless told otherwise; 7b and 7c follow a "Yes" in 7a. */
+    public const DTS_DEFAULT_NO = ['dtsRelatedParties','dtsBuyerRestrictions','dtsSaleConditions','dtsRoyalties','dtsResaleProceeds'];
+
     public static function apply(array $draft): array
     {
         self::set($draft,'declaration',null,'destinationCountry','KZ','profile');
@@ -13,6 +16,8 @@ final class GraphDefaults
         self::fill($draft,'declaration',null,'transactionCode','010');
         self::fill($draft,'declaration',null,'transactionFeature','00');
         self::transport($draft);
+        foreach (self::DTS_DEFAULT_NO as $key) self::fill($draft,'declaration',null,$key,false);
+        if (($draft['declaration']['dtsRelatedParties'] ?? null) !== true) foreach (['dtsRelationInfluence','dtsCloseToTestValue'] as $key) $draft['declaration'][$key] = null;
         $sourceCount=$draft['declaration']['sourcePackageCount']??null;$sourceMeta=$draft['fieldStates']['declaration/_/sourcePackageCount']??[];
         $sourceId='package-recognized-count';$autoIndex=null;
         foreach($draft['packages'] as $i=>$package)if($package['id']===$sourceId&&($package['_fromCount']??false))$autoIndex=$i;

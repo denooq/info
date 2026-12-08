@@ -14,7 +14,7 @@ final class Application
         $this->store = $store ?? new SessionStore($config);
     }
 
-    public function handle(string $method, string $path): array|Download
+    public function handle(string $method, string $path): array|Download|PdfResponse
     {
         if ($method === 'GET' && $path === '/api/registry') {
             return ['fields' => (new \Customs\Domain\Registry())->data(), 'catalogs' => \Customs\Domain\Registry::resource('catalogs'), 'rules' => $this->resource('rules'), 'graphs'=>(new \Customs\Domain\GraphRegistry())->data(), 'editors'=>(new \Customs\Domain\GraphEditors())->data()];
@@ -44,6 +44,7 @@ final class Application
             if($defaults!==$state['draft'])$state=$this->store->mutate($state['id'],$state['dataRevision'],function($s)use($defaults){$s['draft']=$defaults;return $s;});
             return $this->view($state);
         }
+        if ($method === 'GET' && $path === '/api/print/declaration') return $this->printDeclaration($state);
         if ($method === 'GET' && $path === '/api/session/ocr.json') {
             // Live view of the OCR caches, so the result is inspectable while recognition is still running.
             return (new \Customs\FieldMapping\OcrAssembler($this->config))->assemble($state, $this->store->directory($state['id']));
@@ -186,6 +187,27 @@ final class Application
         catch (\JsonException) { throw new ApiError('JSON_INVALID', 'Неверный JSON запроса.'); }
         if (!is_array($body)) throw new ApiError('JSON_INVALID', 'Ожидается объект JSON.');
         return $body;
+    }
+
+    /** Printed declaration (project) from the current review texts and the current calculation; not an export. */
+    private function printDeclaration(array $state): PdfResponse
+    {
+        $calculation=$state['calculation']??null;
+        if(!is_array($calculation)||$calculation['dataRevision']!==$state['dataRevision']||!($calculation['consistent']??false))throw new ApiError('CALC_STALE','Пересчитайте текущие данные.',409);
+        $lock=fopen($this->config->get('runtime_dir').'/heavy.lock','c+b');$deadline=microtime(true)+15;
+        while($lock!==false&&!flock($lock,LOCK_EX|LOCK_NB)){
+            if(microtime(true)>$deadline){fclose($lock);$lock=false;break;}
+            usleep(200_000);
+        }
+        if($lock===false)throw new ApiError('PROCESSING_BUSY','Сервер занят обработкой документов. Повторите через несколько секунд.',503);
+        $scratch=$this->store->directory($state['id']).'/scratch/print-'.bin2hex(random_bytes(6));
+        try { $bytes=(new \Customs\Export\DeclarationPrint())->render($state,$scratch); }
+        finally {
+            flock($lock,LOCK_UN);fclose($lock);
+            if(is_dir($scratch))foreach(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($scratch,\FilesystemIterator::SKIP_DOTS),\RecursiveIteratorIterator::CHILD_FIRST) as $file){if($file->isDir()&&!$file->isLink())@rmdir($file->getPathname());else @unlink($file->getPathname());}
+            @rmdir($scratch);
+        }
+        return new PdfResponse($bytes,'declaration-project.pdf');
     }
 
     private function csrf(array $state): void
