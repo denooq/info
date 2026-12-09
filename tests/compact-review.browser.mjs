@@ -155,6 +155,7 @@ test('compact review uses one desktop column, single values without choice butto
     session.draft.documents[0].date = null;
     const validation = session.reviewValidation ?? session.validation;
     validation.errors = validation.errors.filter(error => error.address !== 'goods/goods-1/grossMass'); validation.valid = true;
+    if (session.calculationValidation) { session.calculationValidation.errors = session.calculationValidation.errors.filter(error => error.address !== 'goods/goods-1/grossMass'); session.calculationValidation.valid = session.calculationValidation.errors.length === 0; }
     validation.errors.push({ address: 'document/record-invoice/date', graphId: '44', code: 'DOCUMENT_DATE', message: '04021: не указана дата', severity: 'warning' });
     validation.count = validation.errors.length;
     await page.reload(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();

@@ -118,7 +118,9 @@ final class Application
         if ($method === 'POST' && $path === '/api/validate') return (new \Customs\Domain\ReviewValidator())->validate($state);
         if($method==='POST'&&$path==='/api/review/complete') {
             $body=$this->body();if(!is_int($body['revision']??null))throw new ApiError('REVISION_REQUIRED','Нужна текущая версия данных.');
-            return $this->view($this->store->mutate($state['id'],$body['revision'],function($s){if(in_array($s['phase'],['uploading','recognizing','documents'],true))throw new ApiError('EXTRACTION_PENDING','Завершите обработку документов.',409);(new \Customs\Domain\ReviewValidator())->requireValid($s);foreach($s['draft']['goods'] as &$goods)$goods['groupConfirmed']=true;unset($goods);$s['phase']='calculation';return $s;},false,true));
+            return $this->view($this->store->mutate($state['id'],$body['revision'],function($s){if(in_array($s['phase'],['uploading','recognizing','documents'],true))throw new ApiError('EXTRACTION_PENDING','Завершите обработку документов.',409);(new \Customs\Domain\ReviewValidator())->requireValid($s);foreach($s['draft']['goods'] as &$goods)$goods['groupConfirmed']=true;unset($goods);
+                // All inputs are on the review page, so leaving it calculates immediately.
+                $s['calculation']=(new \Customs\Domain\Calculator())->calculate($s);$s['confirmed']=$s['artifactSet']=null;$s['phase']='calculated';return $s;},false,true));
         }
         if ($method === 'POST' && $path === '/api/calculate') {
             $body=$this->body();

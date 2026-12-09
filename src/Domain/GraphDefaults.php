@@ -18,6 +18,7 @@ final class GraphDefaults
         self::transport($draft);
         foreach (self::DTS_DEFAULT_NO as $key) self::fill($draft,'declaration',null,$key,false);
         if (($draft['declaration']['dtsRelatedParties'] ?? null) !== true) foreach (['dtsRelationInfluence','dtsCloseToTestValue'] as $key) $draft['declaration'][$key] = null;
+        self::dtsParties($draft);
         $sourceCount=$draft['declaration']['sourcePackageCount']??null;$sourceMeta=$draft['fieldStates']['declaration/_/sourcePackageCount']??[];
         $sourceId='package-recognized-count';$autoIndex=null;
         foreach($draft['packages'] as $i=>$package)if($package['id']===$sourceId&&($package['_fromCount']??false))$autoIndex=$i;
@@ -114,6 +115,19 @@ final class GraphDefaults
         else foreach ($draft[$collection] as &$row) if ($row['id'] === $id) $row[$key] = $value;
         unset($row);
         $draft['fieldStates'][$address] = [...DeclarationDate::meta($status), ...($rule !== null && $value !== null ? ['rule' => $rule] : [])];
+    }
+
+    /** DTS seller and buyer are always the consignor (graph 2) and the consignee (graph 8); the calculation page has no editor for them. */
+    public const DTS_PARTY_LINKS = ['seller' => 'consignor', 'buyer' => 'consignee'];
+    private static function dtsParties(array &$draft): void
+    {
+        $roles = array_column($draft['parties'] ?? [], 'role');
+        foreach ($draft['parties'] ?? [] as $index => $party) {
+            $target = self::DTS_PARTY_LINKS[$party['role'] ?? ''] ?? null;
+            if ($target === null || !in_array($target, $roles, true)) continue;
+            $draft['parties'][$index]['sameAsRole'] = $target;
+            $draft['fieldStates'][Draft::address('party', $party['id'], 'sameAsRole')] = DeclarationDate::meta('rule');
+        }
     }
 
     private static function set(array &$draft,string $scope,?string $id,string $key,mixed $value,string $status):void

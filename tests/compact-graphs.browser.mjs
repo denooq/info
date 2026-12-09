@@ -63,7 +63,7 @@ test('compact review uses one descriptive editor and controlled operands with a 
     await code.fill('2915310000');await code.blur();await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] input')).toHaveCount(0);
     const consignee=page.locator('#graph-8 textarea');await consignee.fill('');await consignee.blur();await expect(page.getByRole('button',{name:'К расчёту',exact:true})).toBeDisabled();
     const blocked=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return(await fetch('/api/calculate',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision})})).status;});assert.equal(blocked,422);
-    await consignee.fill('Ручной получатель и адрес');await consignee.blur();await expect(page.getByRole('button',{name:'К расчёту',exact:true})).toBeEnabled();
+    await consignee.fill('Ручной получатель и адрес');await consignee.blur();await page.locator('[data-address="goods/goods-1/tariffConfirmed"] select').selectOption('yes');await expect(page.getByRole('button',{name:'К расчёту',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'К расчёту',exact:true}).click();await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
   }finally{await browser.close();await server.stop();}
 });
@@ -77,9 +77,9 @@ test('calculation shows sourced statutory values without manual rate fields and 
     await expect(page.locator('[data-address$="/vatRate"], [data-address$="/feeBase"], [data-address$="/feeAdditional"], [data-address$="/dutyRate"], [data-address$="/dutyFormula"]')).toHaveCount(0);
     await page.getByRole('button',{name:'Источники и период действия',exact:true}).focus();await expect(page.getByRole('link',{name:'Ставка НДС',exact:true})).toHaveAttribute('href',/gov\.kz/);
     const forged=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/api/draft',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision,changes:[{fieldId:'goods.vatRate',entityId:'goods-1',value:'1'}]})});return{status:response.status,json:await response.json()};});assert.ok(forged.status>=400);assert.equal(forged.json.error.code,'FIELD_READ_ONLY');
-    await page.getByRole('button',{name:'Рассчитать',exact:true}).click();await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
     const result=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).calculation);assert.equal(result.totals.fee,'25950.00');assert.deepEqual(result.graphB,[]);assert.ok(result.ruleHash);
-    await expect(page.locator('#section-cost button').first()).toBeEnabled();await expect(page.locator('#section-rate button').first()).toBeEnabled();
+    await expect(page.locator('#section-rate')).toContainText('USD — 455,63 KZT на');await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);await expect(page.getByRole('button',{name:'Рассчитать',exact:true})).toHaveCount(0);await expect(page.locator('#section-party')).toHaveCount(0);
   }finally{await browser.close();await server.stop();}
 });
 
@@ -88,13 +88,13 @@ test('review calculation and return keep one revision and reject an invalid new 
   try{
     const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
     const sender=page.locator('#graph-2 textarea');await sender.fill('Сохранённый полный отправитель');await sender.blur();await page.getByRole('button',{name:'К расчёту',exact:true}).click();
-    await page.getByRole('button',{name:'Рассчитать',exact:true}).click();await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
     const before=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).calculation.hash);
-    await page.getByRole('button',{name:'К проверке данных',exact:true}).click();await expect(page.locator('#graph-2 textarea')).toHaveValue('Сохранённый полный отправитель');
+    await page.getByRole('button',{name:'Изменить данные',exact:true}).click();await expect(page.locator('#graph-2 textarea')).toHaveValue('Сохранённый полный отправитель');
     const price=page.locator('#graph-42 input');await price.fill('100');await price.blur();await expect(page.locator('#graph-12 input')).toHaveValue('Будет рассчитано на следующем шаге');
-    await page.getByRole('button',{name:'К расчёту',exact:true}).click();await page.getByRole('button',{name:'Рассчитать',exact:true}).click();await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
+    await page.getByRole('button',{name:'К расчёту',exact:true}).click();await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
     const after=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).calculation);assert.notEqual(after.hash,before);assert.equal(after.items[0].nationalInvoiceValue,'45563.00');assert.equal(after.totals.fee,'25950.00');assert.ok(after.ruleHash);
-    await page.getByRole('button',{name:'К проверке данных',exact:true}).click();await price.fill('не число');await price.blur();await expect(page.getByRole('button',{name:'К расчёту',exact:true})).toBeDisabled();await expect(price).toHaveValue('не число');
+    await page.getByRole('button',{name:'Изменить данные',exact:true}).click();await price.fill('не число');await price.blur();await expect(page.getByRole('button',{name:'К расчёту',exact:true})).toBeDisabled();await expect(price).toHaveValue('не число');
     const status=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return(await fetch('/api/calculate',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision})})).status;});assert.equal(status,422);
     await price.fill('123');await price.blur();await expect(page.getByRole('button',{name:'К расчёту',exact:true})).toBeEnabled();
   }finally{await browser.close();await server.stop();}

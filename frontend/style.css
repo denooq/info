@@ -313,3 +313,10 @@ main:has(.declaration-page) { max-width: 1480px; }
 .declaration-actions { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .declaration-actions .text-button { text-decoration: none; }
 .declaration-preview { display: block; width: 100%; height: calc(100vh - 220px); min-height: 640px; border: 1px solid #ddd; background: #f4f4f4; margin-bottom: 24px; }
+.info-block p { margin: 0 0 6px; }
+.info-list { margin: 0; padding-left: 18px; }
+.info-list li { padding: 3px 0; }
+.result-list { margin: 0; }
+.result-list .result-row { display: grid; grid-template-columns: minmax(200px,1fr) 260px; gap: 24px; padding: 6px 0; border-bottom: 1px solid #f2f2f2; }
+.result-list dt, .result-list dd { margin: 0; }
+.result-list .total-row dd { text-align: right; }
