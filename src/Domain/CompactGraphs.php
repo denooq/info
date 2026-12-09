@@ -50,10 +50,29 @@ final class CompactGraphs
                 if(($saved!==null||$editor['editorKind']==='documents')&&$status==='conflict'&&$currentValue!==''&&$currentValue!==null&&!in_array($currentValue,array_column($choices,'value'),true))$choices[]=['id'=>'graph-manual-'.hash('sha256',$address.$currentValue),'value'=>$currentValue,'label'=>'Сохранённое значение','evidenceIds'=>$evidence,'kind'=>'manual'];
                 if($saved!==null&&($saved['status']??'')==='selected'&&$evidence===[]&&$status!=='conflict')$status='manual';
                 $origin = $saved === null && $status === 'auto' && $evidence === [] ? $this->origin($draft, $graph, $id) : null;
-                $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'origin'=>$origin,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
+                $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'origin'=>$origin,'mirrorOf'=>null,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
             }
         }
-        return $result;
+        return $this->mirror($draft, $result);
+    }
+
+    /** Graph => source graph: the graph repeats its source until the user saves its own text. */
+    public const MIRRORS = ['9'=>'8', '14'=>'8', '21'=>'18'];
+
+    /** A graph without its own saved text shows the source graph text; its own choices stay selectable. */
+    private function mirror(array $draft, array $items): array
+    {
+        $byGraph = [];
+        foreach ($items as $index => $item) if ($item['entityId'] === null) $byGraph[$item['graphId']] = $index;
+        foreach (self::MIRRORS as $graphId => $sourceId) {
+            if (!isset($byGraph[$graphId], $byGraph[$sourceId])) continue;
+            $index = $byGraph[$graphId]; $item = $items[$index];
+            if (isset($draft['graphTexts'][$item['address']])) continue;
+            $source = $items[$byGraph[$sourceId]];
+            $missing = Conditions::missing($source['value']) || trim((string)$source['value']) === '';
+            $items[$index] = [...$item, 'value'=>$missing ? null : $source['value'], 'status'=>$missing ? 'missing' : 'mirrored', 'origin'=>null, 'mirrorOf'=>$sourceId, 'evidenceIds'=>$missing ? [] : $source['evidenceIds'], 'error'=>null];
+        }
+        return $items;
     }
 
     public static function address(string $graphId, ?string $entityId): string { return 'graph/'.$graphId.'/'.($entityId ?? '_'); }

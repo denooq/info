@@ -30,7 +30,7 @@ try {
         header('X-Content-Type-Options: nosniff');
         $app = new Customs\Http\Application(Customs\Config::load());
         $result=$app->handle($_SERVER['REQUEST_METHOD'] ?? 'GET', $path);
-        if($result instanceof \Customs\Http\Download){$result->send();return;}
+        if($result instanceof \Customs\Http\Download||$result instanceof \Customs\Http\PdfResponse){$result->send();return;}
         echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         return;
     }

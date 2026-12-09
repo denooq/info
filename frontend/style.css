@@ -307,3 +307,9 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .add-document { border-top: 1px solid #e5e5e5; padding-top: 12px; margin-top: 8px; }
 .graph-documents-summary p { margin: 4px 0; font-size: 12px; }
 @media (max-width: 700px) { .documents-table .document-record-row { grid-template-columns: 56px minmax(0,1fr) 30px; } .documents-table .document-record-number, .documents-table .document-record-date, .documents-table .document-record-status { grid-column: 2/3; } .document-record-head { display: none; } }
+main:has(.declaration-page) { max-width: 1480px; }
+.declaration-page { font-size: 12px; }
+.declaration-page .primary { min-height: 30px; padding: 5px 12px; font-size: 12px; text-decoration: none; }
+.declaration-actions { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.declaration-actions .text-button { text-decoration: none; }
+.declaration-preview { display: block; width: 100%; height: calc(100vh - 220px); min-height: 640px; border: 1px solid #ddd; background: #f4f4f4; margin-bottom: 24px; }

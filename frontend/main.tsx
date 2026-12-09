@@ -5,6 +5,7 @@ import { UploadPage } from './UploadPage';
 import { DocumentsPage } from './DocumentsPage';
 import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
+import { DeclarationPage } from './DeclarationPage';
 import type { Session, Registry, FieldChange, UploadFailure } from './types';
 import {rateRequestKey,ratesComplete} from './ExchangeRates';
 import {recognitionKey,recognitionProgress} from './recognition';
@@ -171,19 +172,20 @@ function App() {
     catch(error){setErrors([(error as Error).message]);}
   }
   const shown:Page=page??defaultPage(session);
-  const step={upload:1,documents:2,review:3,calculation:4}[shown];
-  return <main><header className="app-header"><span className="brand">Декларация ИМ 40</span><nav aria-label="Этапы подготовки">{['Загрузка','Документы','Проверка','Расчёт'].map((label,index)=><span key={label} className={index+1===step?'active':''} aria-current={index+1===step?'step':undefined}>{index+1}. {label}</span>)}</nav></header>
+  const step={upload:1,documents:2,review:3,calculation:4,declaration:5}[shown];
+  return <main><header className="app-header"><span className="brand">Декларация ИМ 40</span><nav aria-label="Этапы подготовки">{['Загрузка','Документы','Проверка','Расчёт','Декларация'].map((label,index)=><span key={label} className={index+1===step?'active':''} aria-current={index+1===step?'step':undefined}>{index+1}. {label}</span>)}</nav></header>
     {connection && <div className="notice error session-connection" role="alert"><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</div>}
     {fatal?<div className="notice error" role="alert"><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></div>
       :!session||!registry?<p className="loading" role="status">Подготавливаем временную сессию…</p>
-      :shown==='calculation'?<CalculationPage session={session} registry={registry} busy={busy} errors={errors} onChange={change} onEntity={entity} onRecalculate={()=>void calculate()} onPropose={propose} onBack={()=>setPage('review')} onRates={()=>void refreshRates(true)} ratesLoading={ratesLoading} ratesError={ratesError}/>
+      :shown==='declaration'?<DeclarationPage session={session} onBack={()=>setPage('calculation')}/>
+      :shown==='calculation'?<CalculationPage session={session} registry={registry} busy={busy} errors={errors} onChange={change} onEntity={entity} onRecalculate={()=>void calculate()} onPropose={propose} onBack={()=>setPage('review')} onNext={()=>setPage('declaration')} onRates={()=>void refreshRates(true)} ratesLoading={ratesLoading} ratesError={ratesError}/>
       :shown==='review'?<ReviewPage session={session} registry={registry} busy={busy} onChange={change} onEntity={entity} onBack={()=>setPage('documents')} onCalculate={()=>void enterCalculation()} onValidate={()=>void validate()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
       :shown==='documents'?<DocumentsPage session={session} busy={busy} recognizing={awaitingRecognition} errors={errors} uploadFailures={uploadFailures} onChange={change} onRemoveBlock={id=>void removeBlock(id)} onAttach={(file,kind)=>void upload([file],kind)} onNext={()=>void next()} onBack={()=>setPage('upload')}/>
       :<UploadPage session={session} busy={busy} recognizing={awaitingRecognition} errors={errors} uploadFailures={uploadFailures} onUpload={files=>void upload(files)} onRemove={id=>void remove(id)} onRecognize={()=>void recognize()} onDocuments={()=>setPage('documents')}/>}
   </main>;
 }
 
-type Page='upload'|'documents'|'review'|'calculation';
+type Page='upload'|'documents'|'review'|'calculation'|'declaration';
 
 /** Page for the session phase when the user has not navigated; "recognizing" after the first run stays on the documents step. */
 function defaultPage(session:Session|null):Page {

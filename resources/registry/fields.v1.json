@@ -7507,6 +7507,224 @@
       },
       "xml": {},
       "unit": "tariffQuantity"
+    },
+    {
+      "id": "declaration.dtsRelatedParties",
+      "key": "dtsRelatedParties",
+      "scope": "declaration",
+      "label": "7а. Имеется ли взаимосвязь между продавцом и покупателем",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [],
+      "dtsFields": [
+        "7а"
+      ],
+      "rule": "DTS-1:7а",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": null,
+        "graphs": []
+      },
+      "xml": {
+        "dts": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Опросник ДТС: ответ по умолчанию «Нет», XML ДТС пока не формируется."
+        }
+      },
+      "section": "customs-value"
+    },
+    {
+      "id": "declaration.dtsRelationInfluence",
+      "key": "dtsRelationInfluence",
+      "scope": "declaration",
+      "label": "7б. Повлияла ли взаимосвязь между продавцом и покупателем на цену товаров",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [],
+      "dtsFields": [
+        "7б"
+      ],
+      "rule": "DTS-1:7б",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "dtsRelatedParties",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": null,
+        "graphs": []
+      },
+      "xml": {
+        "dts": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Опросник ДТС: ответ по умолчанию «Нет», XML ДТС пока не формируется."
+        }
+      },
+      "section": "customs-value"
+    },
+    {
+      "id": "declaration.dtsCloseToTestValue",
+      "key": "dtsCloseToTestValue",
+      "scope": "declaration",
+      "label": "7в. Близка ли стоимость сделки к проверочной величине",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [],
+      "dtsFields": [
+        "7в"
+      ],
+      "rule": "DTS-1:7в",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "dtsRelatedParties",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": null,
+        "graphs": []
+      },
+      "xml": {
+        "dts": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Опросник ДТС: ответ по умолчанию «Нет», XML ДТС пока не формируется."
+        }
+      },
+      "section": "customs-value"
+    },
+    {
+      "id": "declaration.dtsBuyerRestrictions",
+      "key": "dtsBuyerRestrictions",
+      "scope": "declaration",
+      "label": "8а. Имеются ли ограничения прав покупателя на пользование и распоряжение товарами",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [],
+      "dtsFields": [
+        "8а"
+      ],
+      "rule": "DTS-1:8а",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": null,
+        "graphs": []
+      },
+      "xml": {
+        "dts": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Опросник ДТС: ответ по умолчанию «Нет», XML ДТС пока не формируется."
+        }
+      },
+      "section": "customs-value"
+    },
+    {
+      "id": "declaration.dtsSaleConditions",
+      "key": "dtsSaleConditions",
+      "scope": "declaration",
+      "label": "8б. Зависели ли продажа или цена товаров от условий, влияние которых не может быть количественно определено",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [],
+      "dtsFields": [
+        "8б"
+      ],
+      "rule": "DTS-1:8б",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": null,
+        "graphs": []
+      },
+      "xml": {
+        "dts": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Опросник ДТС: ответ по умолчанию «Нет», XML ДТС пока не формируется."
+        }
+      },
+      "section": "customs-value"
+    },
+    {
+      "id": "declaration.dtsRoyalties",
+      "key": "dtsRoyalties",
+      "scope": "declaration",
+      "label": "9а. Предусмотрены ли лицензионные и иные платежи за использование объектов интеллектуальной собственности",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [],
+      "dtsFields": [
+        "9а"
+      ],
+      "rule": "DTS-1:9а",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": null,
+        "graphs": []
+      },
+      "xml": {
+        "dts": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Опросник ДТС: ответ по умолчанию «Нет», XML ДТС пока не формируется."
+        }
+      },
+      "section": "customs-value"
+    },
+    {
+      "id": "declaration.dtsResaleProceeds",
+      "key": "dtsResaleProceeds",
+      "scope": "declaration",
+      "label": "9б. Причитается ли продавцу часть дохода от последующей перепродажи, распоряжения или использования товаров",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [],
+      "dtsFields": [
+        "9б"
+      ],
+      "rule": "DTS-1:9б",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": null,
+        "graphs": []
+      },
+      "xml": {
+        "dts": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Опросник ДТС: ответ по умолчанию «Нет», XML ДТС пока не формируется."
+        }
+      },
+      "section": "customs-value"
     }
   ],
   "dtsMatrixCoverage": [
@@ -7532,6 +7750,10 @@
         "document.number",
         "document.date"
       ]
+    },
+    {
+      "id": "DTS-7-9",
+      "fieldIds": ["declaration.dtsRelatedParties", "declaration.dtsRelationInfluence", "declaration.dtsCloseToTestValue", "declaration.dtsBuyerRestrictions", "declaration.dtsSaleConditions", "declaration.dtsRoyalties", "declaration.dtsResaleProceeds"]
     },
     {
       "id": "DTS-10",
