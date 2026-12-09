@@ -18,7 +18,6 @@ test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c, and the declarat
   await related.selectOption('no');await expect(influence).toBeDisabled({timeout:20000});
   await page.locator('[data-address="goods/goods-1/grossMass"]').getByRole('button',{name:'27860 кг'}).click();
   await page.getByRole('button',{name:'К расчёту',exact:true}).click();
-  await page.getByRole('button',{name:'Рассчитать',exact:true}).click();
   const next=page.getByRole('button',{name:'Далее: декларация',exact:true});
   await expect(next).toBeEnabled();await next.click();
   await expect(page.locator('nav [aria-current="step"]')).toHaveText('5. Декларация');

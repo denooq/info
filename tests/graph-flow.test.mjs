@@ -9,11 +9,12 @@ test('HTTP gates all input graphs, opens calculation parameters separately and n
   try{
     await call('/api/session','POST');await call('/fixture/seed','POST',{goodsCount:2});assert.equal(state.reviewValidation.valid,true);
     await patch([{fieldId:'goods.tariffConfirmed',entityId:'goods-1',value:false}]);assert.equal(state.reviewValidation.valid,true);assert.equal(state.calculationValidation.valid,false);
-    let r=await call('/api/review/complete','POST',{revision:state.dataRevision});assert.equal(r.response.status,200);assert.equal(state.phase,'calculation');assert.equal(state.calculation,null);
-    r=await call('/api/calculate','POST',{revision:state.dataRevision});assert.equal(r.response.status,422);assert.equal(r.payload.error.code,'DECLARATION_INVALID');
+    // Leaving the review calculates at once: an unconfirmed tariff rejects the transition and keeps the review phase.
+    let r=await call('/api/review/complete','POST',{revision:state.dataRevision});assert.equal(r.response.status,422);assert.equal(r.payload.error.code,'DECLARATION_INVALID');
+    r=await call('/api/session');assert.equal(state.phase,'reviewing');assert.equal(state.calculation,null);
     await patch([{fieldId:'goods.tariffConfirmed',entityId:'goods-1',value:true},{graphId:'8',value:''}]);
     assert.equal(state.reviewValidation.valid,true);assert.ok(state.reviewValidation.errors.some(e=>e.graphId==='8'&&e.severity==='warning'));
-    for(const path of ['/api/review/complete','/api/calculate']){r=await call(path,'POST',{revision:state.dataRevision});assert.equal(r.response.status,200,JSON.stringify(r.payload));}
+    r=await call('/api/review/complete','POST',{revision:state.dataRevision});assert.equal(r.response.status,200,JSON.stringify(r.payload));assert.equal(state.phase,'calculated');assert.equal(state.calculation.dataRevision,state.dataRevision);
     await patch([{graphId:'8',value:'Получатель'}]);r=await call('/api/calculate','POST',{revision:state.dataRevision});assert.equal(r.response.status,200,JSON.stringify(r.payload));
     const oldRevision=state.dataRevision;assert.equal(state.calculation.dataRevision,oldRevision);const graph12=state.graphProjection.graphs.find(g=>g.id==='12');assert.equal(graph12.entries[0].status,'calculated');assert.equal(graph12.entries[0].value,state.calculation.totals.customsValue);
     r=await call('/api/calculation','PATCH',{revision:state.dataRevision,entityId:'goods-1',key:'customsValue',value:'1'});assert.equal(r.response.status,200);assert.equal(state.calculation.consistent,false);

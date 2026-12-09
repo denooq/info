@@ -163,9 +163,6 @@ function App() {
     if(!session)return;
     await mutate(active=>request<Session>('/api/rates/manual',{method:'POST',body:JSON.stringify({revision:active.dataRevision,currency,value})},active.csrfToken),false);
   }
-  async function propose(id:string,key:string,value:string|null) {
-    await mutate(active=>request<Session>('/api/calculation',{method:'PATCH',body:JSON.stringify({revision:active.dataRevision,entityId:id,key,value})},active.csrfToken));
-  }
   async function enterCalculation() {
     setErrors([]);
     try{await mutate(active=>request<Session>('/api/review/complete',{method:'POST',body:JSON.stringify({revision:active.dataRevision})},active.csrfToken));setPage('calculation');}
@@ -178,7 +175,7 @@ function App() {
     {fatal?<div className="notice error" role="alert"><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></div>
       :!session||!registry?<p className="loading" role="status">Подготавливаем временную сессию…</p>
       :shown==='declaration'?<DeclarationPage session={session} onBack={()=>setPage('calculation')}/>
-      :shown==='calculation'?<CalculationPage session={session} registry={registry} busy={busy} errors={errors} onChange={change} onEntity={entity} onRecalculate={()=>void calculate()} onPropose={propose} onBack={()=>setPage('review')} onNext={()=>setPage('declaration')} onRates={()=>void refreshRates(true)} ratesLoading={ratesLoading} ratesError={ratesError}/>
+      :shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()} onBack={()=>setPage('review')} onNext={()=>setPage('declaration')}/>
       :shown==='review'?<ReviewPage session={session} registry={registry} busy={busy} onChange={change} onEntity={entity} onBack={()=>setPage('documents')} onCalculate={()=>void enterCalculation()} onValidate={()=>void validate()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
       :shown==='documents'?<DocumentsPage session={session} busy={busy} recognizing={awaitingRecognition} errors={errors} uploadFailures={uploadFailures} onChange={change} onRemoveBlock={id=>void removeBlock(id)} onAttach={(file,kind)=>void upload([file],kind)} onNext={()=>void next()} onBack={()=>setPage('upload')}/>
       :<UploadPage session={session} busy={busy} recognizing={awaitingRecognition} errors={errors} uploadFailures={uploadFailures} onUpload={files=>void upload(files)} onRemove={id=>void remove(id)} onRecognize={()=>void recognize()} onDocuments={()=>setPage('documents')}/>}

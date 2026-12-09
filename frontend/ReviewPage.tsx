@@ -10,6 +10,7 @@ import {focusReviewIssue} from './ReviewValidation';
 import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
 import {GoodsGrouping} from './GoodsGrouping';
+import {CalculationInputs} from './CalculationInputs';
 import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry,Session} from './types';
 
 const transportFailureLabels={timeout:'истекло время ожидания ответа',dns:'не удалось найти адрес сервера',connect:'не удалось установить соединение',tls:'ошибка защищённого соединения',send:'не удалось отправить запрос',receive:'ответ не получен',network:'сетевая ошибка'} as const;
@@ -19,7 +20,7 @@ export function ReviewPage(props:Props) {
   const {session:original,registry,busy}=props;const [goodsId,setGoodsId]=useState(original.draft.goods[0]?.id??'');const [error,setError]=useState('');
   const activeGoods=original.draft.goods.find(g=>g.id===goodsId)??original.draft.goods[0];
   useEffect(()=>{const focus=(event:Event)=>setGoodsId((event as CustomEvent<string>).detail);window.addEventListener('customs-focus-good',focus);return()=>window.removeEventListener('customs-focus-good',focus);},[]);
-  const validation=original.reviewValidation??original.validation;const session={...original,validation};
+  const validation=mergeValidation(original.reviewValidation??original.validation,original.calculationValidation);const session={...original,validation};
   const failedMappingJob=session.jobs.find(job=>job.kind==='mapping'&&job.status==='failed');
   const mappingJobError=!!failedMappingJob&&!!session.error&&failedMappingJob.error?.code===session.error.code&&failedMappingJob.error.message===session.error.message;
   const terminalMappingFailures=['failed','completed_with_errors'].includes(session.graphMappingOutcome??'')?(session.graphMappingFailures??[]):[];
@@ -117,6 +118,7 @@ export function ReviewPage(props:Props) {
     {session.documents.some(d=>d.status==='error')&&<p className="notice">Часть документов не распознана. Заполните оставшиеся графы вручную или повторите эти файлы на странице документов.</p>}
     <div className="goods-switcher"><label>Товар <select aria-label="Товар для граф 31–47" value={activeGoods?.id??''} onChange={e=>setGoodsId(e.target.value)}>{session.draft.goods.map((g,i)=><option key={g.id} value={g.id}>{i+1}. {String(g.description??'Без названия').slice(0,100)}</option>)}</select></label><button className="secondary" disabled={busy} onClick={()=>void entity({scope:'goods',action:'add'})}>Добавить товар</button><button className="text-button" disabled={busy||!activeGoods||session.draft.goods.length<2} onClick={()=>void entity({scope:'goods',action:'remove',id:activeGoods?.id})}>Удалить товар</button></div>
     <div className="graphs-grid">{registry.graphs?.graphs.filter(g=>g.parentGraph===null).flatMap(g=>[graph(g),...registry.graphs!.graphs.filter(child=>child.parentGraph===g.id&&['15a','17a'].includes(child.id)).map(childGraph)])}</div>
+    <CalculationInputs session={session} registry={registry} busy={busy} goods={activeGoods} showValidationErrors={showValidationErrors} onChange={props.onChange} onEntity={entity}/>
     <DtsQuestionnaire session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>
     <div className="review-footer"><div><strong>{footerStatus}</strong>{firstIssue&&<button className="text-button" onClick={()=>focusReviewIssue(firstIssue,session,registry)}>{firstIssue.severity==='warning'?'Перейти к первому предупреждению':'Перейти к первой ошибке'}</button>}</div><div className="footer-buttons"><button className="secondary" disabled={busy} onClick={props.onBack}>К документам</button><button className="secondary" disabled={busy} onClick={props.onValidate}>Проверить заполнение</button><button className="primary" disabled={busy||props.ratesLoading||!validation.valid} onClick={props.onCalculate}>К расчёту</button></div></div>
   </div>;
@@ -146,4 +148,15 @@ export function documentsWord(count:number):string {
   const tens=count%100,ones=count%10;
   if(tens>=11&&tens<=14)return 'документов';
   return ones===1?'документ':ones>=2&&ones<=4?'документа':'документов';
+}
+
+type Validation=Session['validation'];
+/** Review gate shows graph errors and calculation-input errors together; the latter always block. */
+export function mergeValidation(review:Validation,calculation:Validation|undefined):Validation {
+  if(!calculation)return review;
+  const seen=new Set(review.errors.map(error=>`${error.address}|${error.code}`));
+  // Missing rates belong to graph 23, where the rate is entered.
+  const extra=calculation.errors.map(error=>error.address==='rates'||error.address.startsWith('rate/')?{...error,address:'graph/23/_',graphId:'23'}:error).filter(error=>{const key=`${error.address}|${error.code}`;if(seen.has(key))return false;seen.add(key);return true;}).map(error=>({...error,severity:'blocking' as const}));
+  const errors=[...review.errors,...extra];const warnings=errors.filter(error=>error.severity==='warning').length;
+  return {...review,valid:review.valid&&extra.length===0,count:errors.length,blocking:errors.length-warnings,warnings,errors};
 }
