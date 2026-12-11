@@ -8,6 +8,7 @@ test('upload page accepts several documents and removes only the selected one', 
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
     await page.goto('http://127.0.0.1:8080/');
+    await page.getByRole('button', { name: 'Открыть', exact: true }).click();
     await page.getByRole('heading', { name: /Подготовьте декларацию/ }).waitFor();
     assert.equal(await page.locator('input[type=file]').getAttribute('multiple'), '');
     await page.screenshot({ path: '.local-tools/upload-desktop.png', fullPage: true });
