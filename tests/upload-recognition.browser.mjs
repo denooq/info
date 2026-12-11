@@ -4,6 +4,7 @@ import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 
 async function attach(page){
+  const open=page.getByRole('button',{name:'Открыть',exact:true});await open.or(page.getByRole('button',{name:'Выбрать файлы',exact:true})).first().waitFor();if(await open.isVisible())await open.click();
   await expect(page.getByRole('button',{name:'Распознать документы',exact:true})).toHaveCount(0);
   const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Выбрать файлы',exact:true}).click();
   await(await chooser).setFiles(['reference/source-documents/example2/авиа.pdf','reference/source-documents/смр.pdf']);

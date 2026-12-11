@@ -9,7 +9,8 @@ test('one upload field takes several files or a dropped bundle without a documen
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
     const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
-    await expect(page.getByRole('navigation',{name:'Этапы подготовки'})).toHaveText('1. Загрузка2. Документы3. Проверка4. Расчёт5. Декларация');
+    await page.getByRole('button',{name:'Открыть',exact:true}).click();
+    await expect(page.getByRole('tablist',{name:'Этапы ДТ40'}).getByRole('tab')).toHaveText(['Документы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
     assert.equal(await page.getByRole('combobox',{name:'Вид документа',exact:true}).count(),0,'the first step has no kind selector');
     const pendingChooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Выбрать файлы',exact:true}).click();
     const chooser=await pendingChooser;assert.equal(chooser.isMultiple(),true);
@@ -37,10 +38,10 @@ test('one upload field takes several files or a dropped bundle without a documen
 test('documents step lists graph 44, edits number and date, deletes a document and attaches a file with a chosen kind',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);await page.getByRole('heading',{name:'Подготовьте декларацию ИМ 40',exact:true}).waitFor();
+    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('heading',{name:'Подготовьте декларацию ИМ 40',exact:true}).waitFor();
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true})});});await page.reload();
     await page.getByRole('heading',{name:'Документы (графа 44)',exact:true}).waitFor();
-    await expect(page.locator('nav [aria-current=step]')).toHaveText('2. Документы');
+    await expect(page.getByRole('tab',{selected:true})).toHaveText('Документы');
     const row=page.locator('.documents-table [data-document-kind="04031"]');await expect(row).toHaveCount(1);
     await expect(row).toContainText('Загружен');await expect(row.locator('.document-record-kind')).toHaveAttribute('title','invoice-fixture.pdf');
     const number=row.locator('[data-address$="/number"] input');const date=row.locator('[data-address$="/date"] input');
@@ -58,7 +59,7 @@ test('documents step lists graph 44, edits number and date, deletes a document a
     const state=await page.evaluate(async()=>(await(await fetch('/api/session')).json()));
     assert.deepEqual(state.documents.map(d=>d.name),['авиа.pdf']);assert.equal(state.draft.documents.some(d=>d.kind==='04031'),false);
     const next=page.waitForRequest(r=>r.url().endsWith('/api/intake/next')&&r.method()==='POST');await page.getByRole('button',{name:'Далее',exact:true}).click();await next;
-    await expect(page.locator('.notice.progress')).toBeVisible();await expect(page.getByRole('heading',{name:'Документы (графа 44)',exact:true})).toBeVisible();
+    await expect(page.locator('.preloader')).toContainText('Распознаём документы и заполняем графы');await expect(page.locator('#documents-heading')).toHaveText('Документы (графа 44)');
     const after=await page.evaluate(async()=>(await(await fetch('/api/session')).json()));assert.equal(after.phase,'recognizing');assert.ok(after.jobs.some(j=>j.kind==='ocr'));
   } finally {await browser.close();await server.stop();}
 });

@@ -6,7 +6,7 @@ import {graphServer} from './support/graph-server.mjs';
 test('candidate buttons appear only for alternatives and an authentication failure retains edited inputs',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({viewport:{width:1440,height:960}});await page.goto(server.base);await page.getByRole('heading',{name:'Подготовьте декларацию ИМ 40',exact:true}).waitFor();
+    const page=await browser.newPage({viewport:{width:1440,height:960}});await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('heading',{name:'Подготовьте декларацию ИМ 40',exact:true}).waitFor();
     async function fixture(count){await page.evaluate(async n=>{let s=await(await fetch('/api/session')).json();if(s.phase==='uploading')s=await(await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:'{}'})).json();await fetch('/fixture/candidates',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({count:n})});},count);await page.reload();await page.locator('#graph-35').waitFor();}
     await fixture(1);await expect(page.locator('#graph-35 .candidate')).toHaveCount(0);await expect(page.locator('#graph-35 input')).toHaveValue('27860');
     await fixture(2);await expect(page.locator('#graph-35 .candidate')).toHaveCount(2);const choice=page.getByRole('button',{name:'27860 кг',exact:true});await choice.hover();await expect(page.locator('.floating-source').filter({hasText:'Транспортная накладная'})).toBeVisible();await choice.click();await expect(page.locator('#graph-35 input')).toHaveValue('27860');
@@ -18,7 +18,7 @@ test('candidate buttons appear only for alternatives and an authentication failu
 test('54 compact graph cards retain 57 positions, strict review gate, five goods and a third calculation page',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({viewport:{width:1440,height:960}});const runtimeErrors=[];page.on('pageerror',e=>runtimeErrors.push(e.message));await page.goto(server.base);await page.getByRole('heading',{name:'Подготовьте декларацию ИМ 40',exact:true}).waitFor();
+    const page=await browser.newPage({viewport:{width:1440,height:960}});const runtimeErrors=[];page.on('pageerror',e=>runtimeErrors.push(e.message));await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('heading',{name:'Подготовьте декларацию ИМ 40',exact:true}).waitFor();
     const seeded=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return(await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({goodsCount:5})})).json();});assert.equal(seeded.reviewValidation.valid,true,JSON.stringify(seeded.reviewValidation));
     await page.reload();await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
     await expect(page.locator('.graphs-grid > .graph-card:not(.graph-child-card)')).toHaveCount(54);await expect(page.locator('.graphs-grid > .graph-child-card')).toHaveCount(2);await expect(page.locator('[data-graph-id]')).toHaveCount(57);assert.equal(await page.locator('nav span').count(),3);

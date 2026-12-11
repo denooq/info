@@ -1,0 +1,50 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {chromium,expect} from '@playwright/test';
+
+const base='http://127.0.0.1:8080';
+
+test('menu collapses, only documents open before recognition and the preloader blocks the upload',async()=>{
+  const browser=await chromium.launch({channel:'msedge',headless:true});
+  try {
+    const page=await browser.newPage({viewport:{width:1440,height:900}});await page.goto(base);
+    await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();
+    await expect(page.getByText('Пользователь',{exact:true})).toBeVisible();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Свернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toHaveCount(0);
+    await page.getByRole('button',{name:'Развернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Открыть',exact:true}).click();
+    await expect(page.getByRole('button',{name:'Развернуть меню'})).toBeVisible();
+    const tabs=page.getByRole('tablist',{name:'Этапы ДТ40'});
+    await expect(tabs.getByRole('tab')).toHaveText(['Документы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
+    await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+    for(const name of ['Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать'])await expect(page.getByRole('tab',{name})).toBeDisabled();
+    const widths=await tabs.getByRole('tab').evaluateAll(items=>items.map(item=>Math.round(item.getBoundingClientRect().width)));
+    assert.ok(Math.max(...widths)-Math.min(...widths)<=1,`equal tab widths: ${widths}`);
+    let release;const held=new Promise(resolve=>{release=resolve;});
+    await page.route('**/api/documents',async route=>{await held;await route.continue();});
+    await page.locator('input[type=file]').setInputFiles([{name:'invoice.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')}]);
+    const preloader=page.locator('.preloader');await expect(preloader).toBeVisible();
+    await expect(preloader).toContainText('Загружаем документы');await expect(preloader).toContainText('invoice.pdf');
+    const first=Number((await preloader.locator('.preloader-time').textContent()).replace(/\D/g,''));
+    await page.waitForTimeout(300);const later=Number((await preloader.locator('.preloader-time').textContent()).replace(/\D/g,''));
+    assert.ok(later>first,`timer grows: ${first} → ${later}`);
+    assert.equal(await page.locator('.app-layout').getAttribute('inert'),'');
+    release();await expect(preloader).toHaveCount(0);
+  } finally {await browser.close();}
+});
+
+test('a tab with an error is orange and keeps the result tab closed',async()=>{
+  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
+  const browser=await chromium.launch({channel:'msedge',headless:true});
+  try {
+    const context=await browser.newContext({viewport:{width:1440,height:900}});
+    await context.addCookies([{name:'customs_session',value:fixture.token,url:base,httpOnly:true,sameSite:'Strict'}]);
+    const page=await context.newPage();await page.goto(base);
+    await expect(page.getByRole('tab',{name:'Участники'})).toBeEnabled();
+    await expect(page.getByRole('tab',{name:'Товары'})).toHaveAttribute('data-state','wait');
+    await expect(page.getByRole('tab',{name:'Расчёт и печать'})).toBeDisabled();
+    await page.getByRole('tab',{name:'Перевозка'}).click();await expect(page.getByRole('tab',{name:'Перевозка'})).toHaveAttribute('aria-selected','true');
+    await page.getByRole('tab',{name:'Документы'}).click();await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+  } finally {await browser.close();}
+});

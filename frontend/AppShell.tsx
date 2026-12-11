@@ -1,0 +1,49 @@
+import {useEffect,useState,type ReactNode} from 'react';
+import {TABS,type Tab,type TabState} from './tabs';
+
+export type View='declarations'|'dt40';
+export type Overlay={label:string;details?:string;startedAt:number};
+
+type MenuProps={collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=>void;onDt40:()=>void};
+
+/** Left menu: user block on top, "Декларация" with the nested "ДТ40"; collapses into a narrow rail. */
+export function SideMenu({collapsed,view,onToggle,onDeclarations,onDt40}:MenuProps) {
+  return <aside className={`side-menu${collapsed?' collapsed':''}`} aria-label="Меню">
+    <div className="menu-user"><span className="avatar" aria-hidden="true">П</span>{!collapsed&&<div><b>Пользователь</b><small>Личный кабинет</small></div>}
+      {!collapsed&&<button type="button" className="menu-toggle" aria-label="Свернуть меню" onClick={onToggle}>‹</button>}</div>
+    {collapsed
+      ?<nav className="menu-rail" aria-label="Разделы"><button type="button" className={`rail-item${view==='dt40'?' active':''}`} aria-label="ДТ40" title="ДТ40" onClick={onDt40}><span aria-hidden="true"/></button></nav>
+      :<nav className="menu-items" aria-label="Разделы"><p className="menu-label">Документы</p>
+        <button type="button" className={`menu-item${view==='declarations'?' current':''}`} aria-current={view==='declarations'?'page':undefined} onClick={onDeclarations}><span className="menu-icon" aria-hidden="true"/>Декларация</button>
+        <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}>ДТ40</button></nav>}
+    {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}>›</button>}
+  </aside>;
+}
+
+/** Screen of declaration kinds; only the import declaration DT40 exists. */
+export function DeclarationsScreen({onOpen}:{onOpen:()=>void}) {
+  return <section className="declarations-screen" aria-labelledby="declarations-heading"><h1 id="declarations-heading">Декларация</h1>
+    <div className="declaration-tile"><b>ДТ40 · Импорт</b><p>Выпуск для внутреннего потребления</p><button type="button" className="primary" onClick={onOpen}>Открыть</button></div>
+  </section>;
+}
+
+/** Tabs of equal width: green when the step is complete, orange while data is missing, grey and disabled when locked. */
+export function TabBar({active,states,onSelect}:{active:Tab;states:Record<Tab,TabState>;onSelect:(tab:Tab)=>void}) {
+  return <div className="dt-tabs" role="tablist" aria-label="Этапы ДТ40">{TABS.map(tab=><button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`}
+    className={`dt-tab ${states[tab.id]}${active===tab.id?' active':''}`} aria-selected={active===tab.id} data-state={states[tab.id]}
+    disabled={states[tab.id]==='locked'} onClick={()=>onSelect(tab.id)}>{tab.label}</button>)}</div>;
+}
+
+/** Full-screen preloader: dimmed, blurred background, spinner, operation, elapsed milliseconds and details. */
+export function Preloader({overlay}:{overlay:Overlay}) {
+  const [now,setNow]=useState(()=>Date.now());
+  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),50);return()=>window.clearInterval(timer);},[]);
+  const elapsed=Math.max(0,now-overlay.startedAt);
+  return <div className="preloader" role="status" aria-live="polite"><div className="preloader-body"><span className="preloader-spinner" aria-hidden="true"/>
+    <b>{overlay.label}</b><span className="preloader-time">{elapsed.toLocaleString('ru-RU')} мс</span>{overlay.details&&<small>{overlay.details}</small>}</div></div>;
+}
+
+/** Content under the preloader is inert: it cannot be focused or clicked. */
+export function Blockable({blocked,children}:{blocked:boolean;children:ReactNode}) {
+  return <div className="app-content" inert={blocked} aria-hidden={blocked||undefined}>{children}</div>;
+}

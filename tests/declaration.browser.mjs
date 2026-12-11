@@ -20,7 +20,7 @@ test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c, and the declarat
   await page.getByRole('button',{name:'К расчёту',exact:true}).click();
   const next=page.getByRole('button',{name:'Далее: декларация',exact:true});
   await expect(next).toBeEnabled();await next.click();
-  await expect(page.locator('nav [aria-current="step"]')).toHaveText('5. Декларация');
+  await expect(page.getByRole('tab',{selected:true})).toHaveText('Расчёт и печать');
   const frame=page.locator('iframe.declaration-preview');await expect(frame).toBeVisible();
   const src=await frame.getAttribute('src');assert.match(src,/^\/api\/print\/declaration\?v=\d+-/);
   const response=await page.request.get('http://127.0.0.1:8080'+src);
