@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, request } from './api';
-import { UploadPage } from './UploadPage';
-import { DocumentsPage } from './DocumentsPage';
+import { DocumentsTab } from './DocumentsTab';
 import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
 import { DeclarationPage } from './DeclarationPage';
 import { DeclarationsScreen, Preloader, SideMenu, TabBar, type Overlay, type View } from './AppShell';
 import { mergeValidation } from './ReviewPage';
-import { REVIEWED_PHASES, tabStates, type Tab } from './tabs';
+import { tabStates, type Tab } from './tabs';
 import type { Session, Registry, FieldChange, UploadFailure } from './types';
 import {rateRequestKey,ratesComplete} from './ExchangeRates';
 import {recognitionKey,recognitionProgress} from './recognition';
@@ -22,7 +21,7 @@ function App() {
   const [uploadFailures,setUploadFailures]=useState<UploadFailure[]>([]);
   const [connection,setConnection]=useState<{code:string;message:string}|null>(null);
   const [registry,setRegistry]=useState<Registry|null>(null); const [page,setPage]=useState<Page|null>(null);
-  const [awaitingRecognition,setAwaitingRecognition]=useState(false);const recognitionTarget=useRef<string|null>(null);
+  const [awaitingRecognition,setAwaitingRecognition]=useState(false);const recognitionTarget=useRef<string|null>(null);const continueAfterRecognition=useRef(false);
   const [reviewTab,setReviewTab]=useState<Tab>('parties');const [view,setView]=useState<View|null>(null);const [menuCollapsed,setMenuCollapsed]=useState(false);
   const [overlay,setOverlay]=useState<Overlay|null>(null);const recognitionOverlay=useRef<Overlay|null>(null);
   const update=useCallback((value:Session)=>{current.current=value;setSession(value);},[]);
@@ -68,7 +67,11 @@ function App() {
     if(progress.active){recognitionTarget.current??=key;recognitionOverlay.current??={label:(session.intake?.blocks.length??0)>0?MAPPING_LABEL:CLASSIFY_LABEL,startedAt:Date.now()};setAwaitingRecognition(true);}
     else if(recognitionTarget.current!==null) {
       if(recognitionTarget.current!==key){recognitionTarget.current=null;setAwaitingRecognition(false);}
-      else if(progress.terminal){recognitionTarget.current=null;setAwaitingRecognition(false);setPage('documents');}
+      else if(progress.terminal){
+        recognitionTarget.current=null;setAwaitingRecognition(false);setPage('documents');
+        // "Распознать" after a changed set: once the set is processed again, go on to the review in the same click.
+        if(continueAfterRecognition.current){continueAfterRecognition.current=false;if(!session.error&&!session.intake?.error)window.setTimeout(()=>void next(),0);}
+      }
     }
   },[session]);
   useEffect(()=>{
@@ -101,21 +104,27 @@ function App() {
   }
   async function newSession() {
     startBlocking();
-    try {await tail.current;recognitionTarget.current=null;setAwaitingRecognition(false);update(await request<Session>('/api/session',{method:'POST'}));setConnection(null);setErrors([]);setUploadFailures([]);setPage('upload');}
+    try {await tail.current;recognitionTarget.current=null;setAwaitingRecognition(false);update(await request<Session>('/api/session',{method:'POST'}));setConnection(null);setErrors([]);setUploadFailures([]);setPage('documents');}
     catch(error){setErrors([(error as Error).message]);}finally{stopBlocking();}
   }
-  /** Files without a kind are split and classified automatically; the documents step attaches one file with a chosen kind. */
-  async function upload(files:File[],kind?:string) {
-    if(!current.current || busy || files.length===0)return;
+  /** Files without a kind are split and classified automatically; the documents tab attaches one file with a chosen kind. */
+  async function upload(files:File[],kind?:string):Promise<UploadFailure[]> {
+    if(!current.current || blocking.current>0 || files.length===0)return [];
     startBlocking();const failures:UploadFailure[]=[];setErrors([]);const startedAt=Date.now();
     setUploadFailures(previous=>previous.filter(f=>!files.some(file=>file.name===f.name)));
     try {
       for(const [index,file] of files.entries())try {
-        setOverlay({label:'Загружаем документы',details:`Файл ${index+1} из ${files.length}: ${file.name}`,startedAt});
+        setOverlay({label:kind?'Прикрепляем документ':CLASSIFY_LABEL,details:`Загружаем файл ${index+1} из ${files.length}: ${file.name}`,startedAt});
         await mutate(active=>{const body=new FormData();body.set('revision',String(active.dataRevision));if(kind)body.set('kind',kind);body.set('file',file);return request<Session>('/api/documents',{method:'POST',body},active.csrfToken);},false);
       }catch(error){failures.push({name:file.name,message:(error as Error).message,kind});}
       setUploadFailures(previous=>[...previous,...failures]);
     }finally{setOverlay(null);stopBlocking();}
+    return failures;
+  }
+  /** Dropped or chosen files: upload, then split them into documents right away while the set is still new. */
+  async function uploadAndClassify(files:File[]) {
+    const failures=await upload(files);
+    if(failures.length<files.length&&current.current?.phase==='uploading')await recognize();
   }
   async function remove(id:string) {
     setErrors([]);
@@ -132,10 +141,10 @@ function App() {
     if(blocking.current>0||!current.current||recognitionProgress(current.current).active)return;
     setErrors([]);setUploadFailures([]);
     const changed=current.current.intake?.pending??false;
-    if(changed){recognitionTarget.current=recognitionKey(current.current);startRecognition(MAPPING_LABEL);}
+    if(changed){recognitionTarget.current=recognitionKey(current.current);continueAfterRecognition.current=true;startRecognition(MAPPING_LABEL);}
     setOverlay({label:MAPPING_LABEL,startedAt:Date.now()});
-    try {await mutate(active=>request<Session>('/api/intake/next',{method:'POST',body:JSON.stringify({})},active.csrfToken));if(current.current?.phase==='reviewing'){recognitionTarget.current=null;setAwaitingRecognition(false);setPage('review');}}
-    catch(error){recognitionTarget.current=null;setAwaitingRecognition(false);setErrors([(error as Error).message]);}
+    try {await mutate(active=>request<Session>('/api/intake/next',{method:'POST',body:JSON.stringify({})},active.csrfToken));if(current.current?.phase==='reviewing'){recognitionTarget.current=null;continueAfterRecognition.current=false;setAwaitingRecognition(false);setReviewTab('parties');setPage('review');}}
+    catch(error){recognitionTarget.current=null;continueAfterRecognition.current=false;setAwaitingRecognition(false);setErrors([(error as Error).message]);}
     finally{setOverlay(null);}
   }
   async function recognize() {
@@ -187,14 +196,14 @@ function App() {
   /** Tabs show the existing pages until their own content lands: the four data tabs share the review page. */
   function openTab(tab:Tab) {
     if(!session||!states||states[tab]==='locked')return;
-    if(tab==='documents'){setPage((session.intake?.blocks.length??0)>0||REVIEWED_PHASES.includes(session.phase)?'documents':'upload');return;}
+    if(tab==='documents'){setPage('documents');return;}
     if(tab==='result'){if(shown!=='calculation'&&shown!=='declaration')void enterCalculation();return;}
     setReviewTab(tab);setPage('review');
   }
   const shown:Page=page??defaultPage(session);
   const validation=session?mergeValidation(session.reviewValidation??session.validation,session.calculationValidation):null;
   const states=session&&validation?tabStates(session,validation):null;
-  const activeTab:Tab=shown==='upload'||shown==='documents'?'documents':shown==='review'?reviewTab:'result';
+  const activeTab:Tab=shown==='documents'?'documents':shown==='review'?reviewTab:'result';
   const progress=session?recognitionProgress(session):null;
   const shownOverlay=overlay??(awaitingRecognition&&recognitionOverlay.current?{...recognitionOverlay.current,details:progress&&progress.total>0?`Распознано файлов: ${progress.recognized} из ${progress.total}${progress.failed>0?` · ошибок: ${progress.failed}`:''}`:undefined}:null);
   const content=fatal?<div className="notice error" role="alert"><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></div>
@@ -204,8 +213,7 @@ function App() {
       {shown==='declaration'?<DeclarationPage session={session} onBack={()=>setPage('calculation')}/>
       :shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()} onBack={()=>setPage('review')} onNext={()=>setPage('declaration')}/>
       :shown==='review'?<ReviewPage session={session} registry={registry} busy={busy} onChange={change} onEntity={entity} onBack={()=>setPage('documents')} onCalculate={()=>void enterCalculation()} onValidate={()=>void validate()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
-      :shown==='documents'?<DocumentsPage session={session} busy={busy} recognizing={awaitingRecognition} errors={errors} uploadFailures={uploadFailures} onChange={change} onRemoveBlock={id=>void removeBlock(id)} onAttach={(file,kind)=>void upload([file],kind)} onNext={()=>void next()} onBack={()=>setPage('upload')}/>
-      :<UploadPage session={session} busy={busy} recognizing={awaitingRecognition} errors={errors} uploadFailures={uploadFailures} onUpload={files=>void upload(files)} onRemove={id=>void remove(id)} onRecognize={()=>void recognize()} onDocuments={()=>setPage('documents')}/>}
+      :<DocumentsTab session={session} busy={busy} errors={errors} uploadFailures={uploadFailures} onUpload={uploadAndClassify} onAttach={(file,kind)=>upload([file],kind)} onRemoveBlock={id=>void removeBlock(id)} onRemoveFile={id=>void remove(id)} onRecognize={()=>void next()} onRetryKinds={()=>void recognize()} onChange={change}/>}
     </div></>;
   const connectionBanner=connection?<div className="notice error session-connection" role="alert"><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</div>:null;
   return <><div className={`app-layout${menuCollapsed?' menu-collapsed':''}`} inert={!!shownOverlay}>
@@ -223,15 +231,14 @@ const CLASSIFY_LABEL='Определяем виды документов';
 const MAPPING_LABEL='Распознаём документы и заполняем графы';
 const CALCULATION_LABEL='Считаем платежи';
 
-type Page='upload'|'documents'|'review'|'calculation'|'declaration';
+type Page='documents'|'review'|'calculation'|'declaration';
 
-/** Page for the session phase when the user has not navigated; "recognizing" after the first run stays on the documents step. */
+/** Page for the session phase when the user has not navigated. */
 function defaultPage(session:Session|null):Page {
   const phase=session?.phase??'uploading';
   if(['calculation','calculated'].includes(phase))return 'calculation';
   if(phase==='reviewing')return 'review';
-  if(phase==='documents'||(phase==='recognizing'&&(session?.intake?.blocks.length??0)>0))return 'documents';
-  return 'upload';
+  return 'documents';
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

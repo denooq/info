@@ -25,7 +25,7 @@ test('menu collapses, only documents open before recognition and the preloader b
     await page.route('**/api/documents',async route=>{await held;await route.continue();});
     await page.locator('input[type=file]').setInputFiles([{name:'invoice.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')}]);
     const preloader=page.locator('.preloader');await expect(preloader).toBeVisible();
-    await expect(preloader).toContainText('Загружаем документы');await expect(preloader).toContainText('invoice.pdf');
+    await expect(preloader).toContainText('Определяем виды документов');await expect(preloader).toContainText('invoice.pdf');
     const first=Number((await preloader.locator('.preloader-time').textContent()).replace(/\D/g,''));
     await page.waitForTimeout(300);const later=Number((await preloader.locator('.preloader-time').textContent()).replace(/\D/g,''));
     assert.ok(later>first,`timer grows: ${first} → ${later}`);

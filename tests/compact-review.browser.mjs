@@ -114,13 +114,13 @@ test('compact review uses one desktop column, single values without choice butto
     const graph44 = page.locator('#graph-44');
     await expect(graph44).toContainText('Заполнено: 1 документ'); assert.equal(await graph44.locator('input').count(), 0);
     await graph44.getByRole('button', { name: 'Открыть шаг «Документы»', exact: true }).click();
-    await page.getByRole('heading', { name: 'Документы (графа 44)', exact: true }).waitFor();
+    await page.locator('.documents-table').waitFor();
     const invoiceRow = page.locator('.documents-table [data-block="blk-invoice"]');
-    await expect(invoiceRow).toContainText('04021'); await expect(invoiceRow).toContainText('Счет-фактура (инвойс) к договору'); await expect(invoiceRow).toContainText('Загружен');
+    await expect(invoiceRow).toContainText('04021'); await expect(invoiceRow).toContainText('Счет-фактура (инвойс) к договору');
     await expect(invoiceRow.locator('.document-record-kind')).toHaveAttribute('title', 'инвойс.pdf');
     const invoiceNumber = invoiceRow.locator('[data-address="document/record-invoice/number"] input');
     await invoiceNumber.fill('INV-43'); await invoiceNumber.press('Tab'); await expect(invoiceNumber).toHaveValue('INV-43'); assert.equal(session.draft.documents[0].number, 'INV-43');
-    await page.getByRole('button', { name: 'Далее', exact: true }).click(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Распознать', exact: true }).click(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
     const tnved = page.locator('#tnved-search-goods-1');
     await expect(page.locator('.tnved-results')).toHaveCount(0); await tnved.fill('этилацетат'); await page.getByRole('button', { name: 'Найти' }).click();
     await expect(page.locator('.tnved-results')).toContainText('2915310000'); await expect(page.getByRole('link', { name: 'Источник, стр. 20' })).toHaveAttribute('href', 'https://eec.eaeunion.org/');
