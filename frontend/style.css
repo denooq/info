@@ -301,11 +301,6 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .add-document { border-top: 1px solid #e5e5e5; padding-top: 12px; margin-top: 8px; }
 .graph-documents-summary p { margin: 4px 0; font-size: 12px; }
 @media (max-width: 700px) { .documents-table .document-record-row { grid-template-columns: 56px minmax(0,1fr) 30px; } .documents-table .document-record-number, .documents-table .document-record-date, .documents-table .document-record-status { grid-column: 2/3; } .document-record-head { display: none; } }
-.declaration-page { font-size: 12px; }
-.declaration-page .primary { min-height: 30px; padding: 5px 12px; font-size: 12px; text-decoration: none; }
-.declaration-actions { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.declaration-actions .text-button { text-decoration: none; }
-.declaration-preview { display: block; width: 100%; height: calc(100vh - 220px); min-height: 640px; border: 1px solid #ddd; background: #f4f4f4; margin-bottom: 24px; }
 .info-block p { margin: 0 0 6px; }
 .info-list { margin: 0; padding-left: 18px; }
 .info-list li { padding: 3px 0; }
@@ -504,3 +499,20 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
   .goods-head { flex-wrap: wrap; }
 }
 .graph-mirror-value { margin: 6px 0 0; font-size: 12px; color: #333; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Tab "Расчёт и печать" */
+.payable-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 18px; margin: 0 0 16px; background: #eef3ff; border: 1px solid #c9d6fb; }
+.payable-banner span { display: block; color: #555; font-size: 12px; }
+.payable-banner strong { font-size: 22px; }
+.payable-banner .button, .print-form .button { display: inline-block; min-height: 34px; padding: 8px 18px; font-size: 13px; text-decoration: none; }
+.calculation-line { font-size: 12px; }
+.reconciliation-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.reconciliation-table th, .reconciliation-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+.reconciliation-table th { color: #777; font-weight: 400; }
+.reconciliation-table tr.underpaid td { background: #fff4e5; color: #a85d00; }
+.reconciliation-table tr.underpaid td:last-child { font-weight: 700; }
+.print-form { display: flex; gap: 18px; align-items: flex-start; }
+.print-thumb { flex: 0 0 84px; height: 118px; border: 1px solid #ccc; background: #fff; padding: 10px 8px; display: grid; gap: 7px; align-content: start; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.print-thumb span { height: 6px; background: #e3e7ee; }
+.print-thumb span:nth-child(2) { width: 70%; }
+.print-form-info h2 { margin-top: 0; }
+@media (max-width: 700px) { .reconciliation-table { display: block; overflow-x: auto; } .print-form { flex-direction: column; } }

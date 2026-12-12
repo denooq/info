@@ -4,7 +4,6 @@ import { ApiError, request } from './api';
 import { DocumentsTab } from './DocumentsTab';
 import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
-import { DeclarationPage } from './DeclarationPage';
 import { DeclarationsScreen, Preloader, SideMenu, TabBar, type Overlay, type View } from './AppShell';
 import { mergeValidation, type DataTab } from './ReviewPage';
 import { tabStates, type Tab } from './tabs';
@@ -197,7 +196,7 @@ function App() {
   function openTab(tab:Tab) {
     if(!session||!states||states[tab]==='locked')return;
     if(tab==='documents'){setPage('documents');return;}
-    if(tab==='result'){if(shown!=='calculation'&&shown!=='declaration')void enterCalculation();return;}
+    if(tab==='result'){if(shown!=='calculation')void enterCalculation();return;}
     setReviewTab(tab);setPage('review');window.scrollTo({top:0});
   }
   const shown:Page=page??defaultPage(session);
@@ -210,8 +209,7 @@ function App() {
     :!session||!registry||!view||!states?<p className="loading" role="status">Подготавливаем временную сессию…</p>
     :view==='declarations'?<DeclarationsScreen onOpen={openDt40}/>
     :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><TabBar active={activeTab} states={states} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
-      {shown==='declaration'?<DeclarationPage session={session} onBack={()=>setPage('calculation')}/>
-      :shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()} onBack={()=>setPage('review')} onNext={()=>setPage('declaration')}/>
+      {shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()}/>
       :shown==='review'?<ReviewPage session={session} registry={registry} tab={reviewTab as DataTab} busy={busy} onChange={change} onEntity={entity} onTab={openTab} onCalculate={()=>void enterCalculation()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
       :<DocumentsTab session={session} busy={busy} errors={errors} uploadFailures={uploadFailures} onUpload={uploadAndClassify} onAttach={(file,kind)=>upload([file],kind)} onRemoveBlock={id=>void removeBlock(id)} onRemoveFile={id=>void remove(id)} onRecognize={()=>void next()} onRetryKinds={()=>void recognize()} onChange={change}/>}
     </div></>;
@@ -231,7 +229,7 @@ const CLASSIFY_LABEL='Определяем виды документов';
 const MAPPING_LABEL='Распознаём документы и заполняем графы';
 const CALCULATION_LABEL='Считаем платежи';
 
-type Page='documents'|'review'|'calculation'|'declaration';
+type Page='documents'|'review'|'calculation';
 
 /** Page for the session phase when the user has not navigated. */
 function defaultPage(session:Session|null):Page {
