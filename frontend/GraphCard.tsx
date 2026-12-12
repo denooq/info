@@ -6,11 +6,15 @@ function sentenceCase(value:string):string {
   return lowered.replace(/^\p{L}/u,letter=>letter.toLocaleUpperCase('ru-RU'));
 }
 
-export function GraphCard({graph,child=false,children}:{graph:Graph;child?:boolean;children:ReactNode}) {
-  const number=graph.id==='B'?'В':graph.id.replace('a','а');
-  if(child)return <fieldset id={`graph-${graph.id}`} data-graph-id={graph.id} className="graph-card compact-graph-card graph-child-card" tabIndex={-1}><legend>Графа {number}</legend><div className="graph-card-body"><h2 id={`graph-title-${graph.id}`}>{sentenceCase(graph.title)}</h2><div className="graph-editor-scroll">{children}</div></div></fieldset>;
-  return <fieldset id={`graph-${graph.id}`} data-graph-id={graph.id} className={`graph-card compact-graph-card ${graph.fillMode==='not_applicable'?'graph-inactive':''}`} tabIndex={-1}>
-    <legend>Графа {number}</legend>
-    <div className="graph-card-body"><h2 id={`graph-title-${graph.id}`}>{sentenceCase(graph.title)}</h2><div className="graph-editor-scroll">{children}</div></div>
-  </fieldset>;
+export const graphNumber=(id:string)=>id==='B'?'В':id.replace('a','а');
+
+/**
+ * One graph as a row: a fixed-width label on the left ("Графа N" and the title) and the editor across the rest.
+ * Goods graphs of the second and later goods get an id suffix so that `#graph-N` still points to the first goods.
+ */
+export function GraphCard({graph,suffix='',note,warning=false,children}:{graph:Graph;suffix?:string;note?:string;warning?:boolean;children:ReactNode}) {
+  return <section id={`graph-${graph.id}${suffix}`} data-graph-id={graph.id} className={`graph-row${warning?' has-conflict':''}`} tabIndex={-1} aria-labelledby={`graph-title-${graph.id}${suffix}`}>
+    <div className="graph-label"><span className="graph-number">Графа {graphNumber(graph.id)}</span><h3 id={`graph-title-${graph.id}${suffix}`}>{sentenceCase(graph.title)}</h3>{note&&<span className="graph-note">{note}</span>}</div>
+    <div className="graph-value">{children}</div>
+  </section>;
 }

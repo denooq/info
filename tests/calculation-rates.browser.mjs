@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {chromium,expect} from '@playwright/test';
+import {openTab,pickSource,toCalculation} from './support/tabs.mjs';
 
 async function open(args){
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-calculation-session.php',...args],{encoding:'utf8'}));
@@ -33,10 +34,10 @@ test('without a bank quote calculation explains the failure and the rate is ente
   await page.goto('http://127.0.0.1:8080');await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
   await expect(page.locator('#section-rate')).toContainText('USD — нет курса на дату декларации');
   await expect(page.locator('.calculation-page [role="alert"]')).toBeVisible();await expect(page.locator('.calculation-page input')).toHaveCount(0);
-  await page.getByRole('button',{name:'Изменить данные',exact:true}).first().click();
+  await page.getByRole('button',{name:'Изменить данные',exact:true}).first().click();await openTab(page,'costs');
   const usd=page.locator('#graph-23').getByLabel('Курс USD к KZT');await usd.fill('459');await usd.press('Tab');
   await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.rates.find(r=>r.currency==='USD')?.source)).toBe('manual');
-  await page.getByRole('button',{name:'К расчёту',exact:true}).click();await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
+  await toCalculation(page);await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
   await expect(page.locator('#section-rate')).toContainText('USD — 459,00 KZT на 28.10.2026, вручную');
   await expect(page.getByRole('button',{name:'Далее: декларация',exact:true})).toBeEnabled();
   const rate=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.rates.find(r=>r.currency==='USD'));

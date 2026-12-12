@@ -38,3 +38,11 @@ test('an attached mirror with its own document choices is not a conflict', funct
     $errors=array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>in_array($e['graphId']??null,['9','14','21'],true));
     same([],array_values($errors));
 });
+
+test('a mirror reset drops the own text so the graph repeats its source again', function(): void {
+    $s=completeDraftState();$edits=new Customs\Domain\GraphEdits();
+    $s=$edits->edit($s,'9',null,'Плательщик отдельно');same(null,mirrorItem($s,'9')['mirrorOf']);
+    $s=$edits->mirror($s,'9');truth(!isset($s['draft']['graphTexts']['graph/9/_']));
+    same('8',mirrorItem($s,'9')['mirrorOf']);same(mirrorItem($s,'8')['value'],mirrorItem($s,'9')['value']);
+    $failed=false;try{$edits->mirror($s,'8');}catch(Customs\Http\ApiError $e){$failed=$e->getMessage()==='Эта графа не повторяет другую графу.';}truth($failed);
+});

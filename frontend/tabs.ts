@@ -47,3 +47,14 @@ export function tabStates(session:Pick<Session,'phase'|'calculation'|'dataRevisi
     result:!reviewed||!validation.valid||failing.size>0?'locked':current&&session.phase==='calculated'?'ok':'wait',
   };
 }
+
+export type GraphBlock={title:string;graphs:string[]};
+/** Agreed blocks of the data tabs. Goods graphs repeat per goods item; results (12, 45–47, B) and graph 44 are not on input tabs. */
+export const TAB_BLOCKS:Record<'parties'|'transport'|'costs',GraphBlock[]>={
+  parties:[{title:'Отправитель и получатель',graphs:['2','8']},{title:'Лица по декларации',graphs:['9','14']}],
+  transport:[{title:'Страны',graphs:['15','16','17']},{title:'Транспорт',graphs:['18','21','25','26','19']},{title:'Место и грузовые места',graphs:['29','30','6']}],
+  costs:[{title:'Сделка',graphs:['54','22','23','20','24','11']}],
+};
+export const GOODS_GRAPHS=['31','32','33','34','35','36','37','38','39','41','42','43'];
+export const GRAPH_NOTES:Record<string,string>={'2':'он же продавец для ДТС','8':'он же покупатель для ДТС'};
+export const DATA_TABS:Tab[]=['parties','transport','goods','costs'];

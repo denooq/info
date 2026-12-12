@@ -1,4 +1,5 @@
 import {domId,roles} from './FieldRow';
+import {tabOfError} from './tabs';
 import type {Registry,Session} from './types';
 
 type Issue=Session['validation']['errors'][number];
@@ -34,10 +35,9 @@ export function focusReviewIssue(issue:Issue,session:Session,registry:Registry):
   const address=issueAddress(issue,session,registry);
   const [scope,entityId]=address.split('/');
   const goodsId=scope==='goods'?entityId:scope==='graph'&&address.split('/')[2]!=='_'?address.split('/')[2]:null;
-  if(!document.getElementById(domId(address))&&issue.graphId&&!document.getElementById(`graph-${issue.graphId}`))window.dispatchEvent(new CustomEvent('customs-open-review'));
-  if(goodsId)window.dispatchEvent(new CustomEvent('customs-focus-good',{detail:goodsId}));
+  // The field may be on another tab: open it first, then scroll once it is rendered.
+  window.dispatchEvent(new CustomEvent('customs-open-tab',{detail:tabOfError(issue)}));
   window.setTimeout(()=>{
-  if(goodsId)window.dispatchEvent(new CustomEvent('customs-focus-good',{detail:goodsId}));
   const target=document.getElementById(domId(address)) || document.getElementById(`graph-${issue.graphId??''}`) || document.getElementById(`calculation-goods-${entityId}`) || document.getElementById(sections[scope]?.id || 'section-declaration');
   if(!target)return;
   for(let node:HTMLElement|null=target;node;node=node.parentElement)if(node instanceof HTMLDetailsElement)node.open=true;

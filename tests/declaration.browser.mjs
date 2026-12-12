@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {chromium,expect} from '@playwright/test';
+import {openTab,pickSource,toCalculation} from './support/tabs.mjs';
 
 test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c, and the declaration step shows the printed PDF',async()=>{
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
@@ -9,15 +10,15 @@ test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c, and the declarat
  try{
   const context=await browser.newContext({viewport:{width:1440,height:960}});
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
-  const page=await context.newPage();await page.goto('http://127.0.0.1:8080');
+  const page=await context.newPage();await page.goto('http://127.0.0.1:8080');await page.locator('#graph-2').waitFor();await openTab(page,'costs');
   const dts=page.locator('#section-dts');await dts.scrollIntoViewIfNeeded();
   const related=dts.locator('[data-address="declaration/_/dtsRelatedParties"] select');
   const influence=dts.locator('[data-address="declaration/_/dtsRelationInfluence"] select');
   await expect(related).toHaveValue('no');await expect(influence).toBeDisabled();
   await related.selectOption('yes');await expect(influence).toBeEnabled({timeout:20000});
   await related.selectOption('no');await expect(influence).toBeDisabled({timeout:20000});
-  await page.locator('[data-address="goods/goods-1/grossMass"]').getByRole('button',{name:'27860 кг'}).click();
-  await page.getByRole('button',{name:'К расчёту',exact:true}).click();
+  await openTab(page,'goods');await pickSource(page.locator('[data-address="goods/goods-1/grossMass"]'),'27860 кг');
+  await toCalculation(page);
   const next=page.getByRole('button',{name:'Далее: декларация',exact:true});
   await expect(next).toBeEnabled();await next.click();
   await expect(page.getByRole('tab',{selected:true})).toHaveText('Расчёт и печать');
