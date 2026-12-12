@@ -4,6 +4,7 @@ import { chromium, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
+import { calculateButton, openTab } from './support/tabs.mjs';
 
 test('compact review uses one desktop column, single values without choice buttons, sources and mobile reflow', async () => {
   const fixture = JSON.parse(process.env.COMPACT_REVIEW_STATE_PATH
@@ -90,41 +91,39 @@ test('compact review uses one desktop column, single values without choice butto
     });
     await page.goto('http://compact-review.test/');
     await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
-    const layout = await page.locator('.graphs-grid').evaluate(grid => {
-      const first = grid.children[0].getBoundingClientRect(); const second = grid.children[1].getBoundingClientRect();
-      const input = grid.querySelector('#graph-1 input');
-      return { columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length, firstTop: first.top, secondTop: second.top, firstLeft: first.left, secondLeft: second.left, height: input.getBoundingClientRect().height, font: getComputedStyle(input).fontSize };
-    });
-    assert.equal(layout.columns, 1); assert.ok(layout.secondTop > layout.firstTop); assert.ok(Math.abs(layout.secondLeft - layout.firstLeft) < 1);
-    assert.ok(layout.height <= 27); assert.equal(layout.font, '12px');
+    // Parties: graph rows stacked in one column inside their blocks.
+    const layout = await page.locator('.review-page .graph-row').evaluateAll(rows => rows.slice(0, 2).map(row => row.getBoundingClientRect()).map(r => ({ top: r.top, left: r.left, height: r.height })));
+    assert.ok(layout[1].top > layout[0].top); assert.ok(Math.abs(layout[1].left - layout[0].left) < 1);
     assert.equal(await page.locator('.validation-summary').count(), 0);
     assert.equal(await page.locator('.review-page details.notice').count(), 0);
-    const graphOne = await page.locator('#graph-1').evaluate(card => ({height:card.getBoundingClientRect().height, body:card.querySelector('.graph-card-body')?.getBoundingClientRect().height, editor:card.querySelector('.graph-editor-scroll')?.getBoundingClientRect().height, input:card.querySelector('input')?.getBoundingClientRect().height, meta:card.querySelector('small')?.getBoundingClientRect().height}));
-    assert.ok(graphOne.height <= 64, JSON.stringify(graphOne));
-    assert.ok(await page.locator('#graph-3').evaluate(card => card.getBoundingClientRect().height <= 40));
+    // Transport: the country is a searchable catalog with a source panel instead of choice buttons.
+    await openTab(page, 'transport');
     const country = page.locator('[data-address="declaration/_/dispatchCountry"]');
-    await expect(country.locator('input')).toHaveValue('CN'); assert.equal(await country.locator('.candidate-list button').count(), 0);
-    await country.getByText('Источник', { exact: true }).focus(); await expect(page.locator('.floating-source')).toHaveText('Экспортная декларация.pdf');
-    await expect(page.locator('#graph-17a')).toContainText('KZ — КАЗАХСТАН');
+    await expect(country.locator('input[role="combobox"]')).toHaveValue(/^CN/); assert.equal(await country.locator('.candidate-list button').count(), 0);
+    await country.getByRole('button', { name: 'Источники значения' }).click(); await expect(page.getByRole('dialog', { name: 'Источники значения' })).toContainText('Экспортная декларация.pdf'); await page.keyboard.press('Escape');
+    await expect(page.locator('#graph-17a input')).toHaveValue(/KZ/);
+    // Costs: delivery terms and transaction nature are single descriptive editors.
+    await openTab(page, 'costs');
     const delivery = page.locator('#graph-20 .graph-text-editor');
     await expect(delivery.locator('textarea')).toHaveValue('CPT; Алматы'); assert.equal(await delivery.locator('.compact-alternatives button').count(), 0);
     assert.equal(await delivery.locator('.compact-error').textContent(), '');
     await expect(page.locator('#graph-24 textarea')).toHaveValue('010; 00'); await expect(page.locator('#graph-24 .compact-meta')).toContainText('По умолчанию');
-    // Graph 44 is filled on the documents step; the review shows a summary with a link back.
-    const graph44 = page.locator('#graph-44');
-    await expect(graph44).toContainText('Заполнено: 1 документ'); assert.equal(await graph44.locator('input').count(), 0);
-    await graph44.getByRole('button', { name: 'Открыть шаг «Документы»', exact: true }).click();
-    await page.locator('.documents-table').waitFor();
+    // Graph 44 lives on the documents tab.
+    await page.locator('#tab-documents').click(); await page.locator('.documents-table').waitFor();
     const invoiceRow = page.locator('.documents-table [data-block="blk-invoice"]');
     await expect(invoiceRow).toContainText('04021'); await expect(invoiceRow).toContainText('Счет-фактура (инвойс) к договору');
     await expect(invoiceRow.locator('.document-record-kind')).toHaveAttribute('title', 'инвойс.pdf');
     const invoiceNumber = invoiceRow.locator('[data-address="document/record-invoice/number"] input');
     await invoiceNumber.fill('INV-43'); await invoiceNumber.press('Tab'); await expect(invoiceNumber).toHaveValue('INV-43'); assert.equal(session.draft.documents[0].number, 'INV-43');
     await page.getByRole('button', { name: 'Распознать', exact: true }).click(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
+    // Goods: TN VED search fills graph 33.
+    await openTab(page, 'goods');
     const tnved = page.locator('#tnved-search-goods-1');
     await expect(page.locator('.tnved-results')).toHaveCount(0); await tnved.fill('этилацетат'); await page.getByRole('button', { name: 'Найти' }).click();
     await expect(page.locator('.tnved-results')).toContainText('2915310000'); await expect(page.getByRole('link', { name: 'Источник, стр. 20' })).toHaveAttribute('href', 'https://eec.eaeunion.org/');
-    await page.locator('.tnved-result').click(); await expect(page.locator('[data-address="goods/goods-1/commodityCode"] input')).toHaveValue('2915310000');
+    await page.locator('.tnved-result').click(); await expect(page.locator('[data-address="goods/goods-1/commodityCode"] textarea')).toHaveValue('2915310000');
+    // Costs: graph 23 rates.
+    await openTab(page, 'costs');
     const usdRate = page.getByLabel('Курс USD к KZT');
     await expect(usdRate).toHaveValue('0.3432'); assert.equal(await page.locator('#graph-23').getByText('Кратность', { exact: true }).count(), 0);
     await page.setViewportSize({ width: 1280, height: 960 });
@@ -133,25 +132,26 @@ test('compact review uses one desktop column, single values without choice butto
     await expect(page.locator('#graph-23 .graph-rate-source')).toHaveText('НБК на 23.11.2026'); assert.equal(await page.locator('#graph-23').getByText('НБК', { exact: false }).count(), 1);
     await page.setViewportSize({ width: 1440, height: 960 });
     await usdRate.fill('450.123'); await usdRate.press('Tab'); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
-    const gross = page.locator('[data-address="goods/goods-1/grossMass"]');
-    assert.equal(await gross.getByRole('button').count(), 2);
-    assert.deepEqual(await gross.locator('.candidate-list button').allTextContents(), ['26792 кг', '27860 кг']);
-    await gross.getByRole('button', { name: '27860 кг', exact: true }).hover(); await expect(page.locator('.floating-source')).toHaveText('CMR');
-    await gross.getByRole('button', { name: '27860 кг', exact: true }).click(); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange)); await expect(gross.locator('input')).toHaveValue('27860');
-    await gross.locator('input').fill('28000'); await gross.locator('input').press('Tab');
+    // Goods: gross mass alternatives are offered in the source panel, by click only.
+    await openTab(page, 'goods');
+    const gross = page.locator('[data-address="goods/goods-1/grossMass"]'); const panel = page.getByRole('dialog', { name: 'Источники значения' });
+    assert.equal(await gross.locator('.candidate-list button').count(), 0);
+    await gross.getByRole('button', { name: 'Источники значения' }).hover(); await expect(panel).toHaveCount(0);
+    await gross.getByRole('button', { name: 'Источники значения' }).click(); await expect(panel.getByRole('row').filter({ hasText: '27860 кг' })).toContainText('CMR'); await expect(panel.getByRole('button', { name: 'Изменить' })).toHaveCount(2);
+    await panel.getByRole('row').filter({ hasText: '27860 кг' }).getByRole('button', { name: 'Изменить' }).click(); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange)); await expect(gross.locator('textarea')).toHaveValue('27860');
+    await gross.locator('textarea').fill('28000'); await gross.locator('textarea').press('Tab');
     await expect(gross.getByText('Введено вручную', { exact: true })).toBeVisible();
     await page.screenshot({ path: '.local-tools/compact-review-desktop.png', fullPage: false });
     await page.setViewportSize({ width: 390, height: 844 });
-    const narrowLayout = await page.evaluate(() => ({scrollWidth:document.documentElement.scrollWidth,width:innerWidth,offenders:[...document.querySelectorAll('body *')].map(node=>({tag:node.tagName,cls:String(node.className),id:node.id,left:Math.round(node.getBoundingClientRect().left),right:Math.round(node.getBoundingClientRect().right),width:Math.round(node.getBoundingClientRect().width)})).filter(item=>item.right>innerWidth+1).slice(0,12)}));
-    assert.ok(narrowLayout.scrollWidth<=narrowLayout.width,JSON.stringify(narrowLayout));
-    assert.equal(await page.locator('.graphs-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length), 1);
+    const offenders = () => page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: innerWidth, offenders: [...document.querySelectorAll('body *')].map(node => ({ tag: node.tagName, cls: String(node.className), right: Math.round(node.getBoundingClientRect().right) })).filter(item => item.right > innerWidth + 1).slice(0, 12) }));
+    const narrowLayout = await offenders(); assert.ok(narrowLayout.scrollWidth <= narrowLayout.width, JSON.stringify(narrowLayout));
     await gross.scrollIntoViewIfNeeded(); await page.screenshot({ path: '.local-tools/compact-review-mobile.png' });
     await page.setViewportSize({ width: 195, height: 700 });
-    const zoomLayout = await page.evaluate(() => ({scrollWidth:document.documentElement.scrollWidth,width:innerWidth,bodyGrid:getComputedStyle(document.querySelector('#graph-15a .graph-card-body')).gridTemplateColumns,bodyWidth:document.querySelector('#graph-15a .graph-card-body').getBoundingClientRect().width,offenders:[...document.querySelectorAll('body *')].map(node=>({tag:node.tagName,cls:String(node.className),id:node.id,left:Math.round(node.getBoundingClientRect().left),right:Math.round(node.getBoundingClientRect().right),width:Math.round(node.getBoundingClientRect().width),parent:node.parentElement?.className,parentWidth:Math.round(node.parentElement?.getBoundingClientRect().width??0),grand:node.parentElement?.parentElement?.className,card:node.closest('.graph-card')?.id})).filter(item=>item.right>innerWidth+1).slice(0,12)}));
-    assert.ok(zoomLayout.scrollWidth<=zoomLayout.width,JSON.stringify(zoomLayout));
-    const narrowInput = await page.locator('[data-address="goods/goods-1/grossMass"] input').evaluate(input => { const r=input.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth; });
-    assert.equal(narrowInput,true);
+    const zoomLayout = await offenders(); assert.ok(zoomLayout.scrollWidth <= zoomLayout.width, JSON.stringify(zoomLayout));
+    const narrowInput = await gross.locator('textarea').evaluate(input => { const r = input.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; });
+    assert.equal(narrowInput, true);
     await page.setViewportSize({ width: 1440, height: 960 });
+    // A warning alone does not block the calculation.
     session.draft.documents[0].date = null;
     const validation = session.reviewValidation ?? session.validation;
     validation.errors = validation.errors.filter(error => error.address !== 'goods/goods-1/grossMass'); validation.valid = true;
@@ -159,10 +159,6 @@ test('compact review uses one desktop column, single values without choice butto
     validation.errors.push({ address: 'document/record-invoice/date', graphId: '44', code: 'DOCUMENT_DATE', message: '04021: не указана дата', severity: 'warning' });
     validation.count = validation.errors.length;
     await page.reload(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
-    await expect(page.locator('#graph-44 .field-error')).toHaveText('04021: не указана дата');
-    assert.equal(await page.locator('#graph-44 .field-error').count(), 1);
-    await expect(page.locator('.review-footer strong')).toHaveText('Графы расчёта заполнены · предупреждений: 1');
-    await expect(page.getByRole('button', { name: 'К расчёту', exact: true })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Перейти к первому предупреждению' })).toBeVisible();
+    await expect(await calculateButton(page)).toBeEnabled();
   } finally { await browser.close(); }
 });

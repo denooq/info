@@ -32,4 +32,12 @@ final class GraphEdits
         }
         return $state;
     }
+
+    /** Drops the own text of a mirroring graph (9, 14, 21) so that it repeats its source graph again. */
+    public function mirror(array $state, string $graphId): array
+    {
+        if (!isset(CompactGraphs::MIRRORS[$graphId])) throw new ApiError('GRAPH_REQUEST','Эта графа не повторяет другую графу.',422);
+        unset($state['draft']['graphTexts'][CompactGraphs::address($graphId,null)]);
+        return $state;
+    }
 }

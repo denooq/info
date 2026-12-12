@@ -6,7 +6,7 @@ import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
 import { DeclarationPage } from './DeclarationPage';
 import { DeclarationsScreen, Preloader, SideMenu, TabBar, type Overlay, type View } from './AppShell';
-import { mergeValidation } from './ReviewPage';
+import { mergeValidation, type DataTab } from './ReviewPage';
 import { tabStates, type Tab } from './tabs';
 import type { Session, Registry, FieldChange, UploadFailure } from './types';
 import {rateRequestKey,ratesComplete} from './ExchangeRates';
@@ -22,7 +22,7 @@ function App() {
   const [connection,setConnection]=useState<{code:string;message:string}|null>(null);
   const [registry,setRegistry]=useState<Registry|null>(null); const [page,setPage]=useState<Page|null>(null);
   const [awaitingRecognition,setAwaitingRecognition]=useState(false);const recognitionTarget=useRef<string|null>(null);const continueAfterRecognition=useRef(false);
-  const [reviewTab,setReviewTab]=useState<Tab>('parties');const [view,setView]=useState<View|null>(null);const [menuCollapsed,setMenuCollapsed]=useState(false);
+  const [reviewTab,setReviewTab]=useState<DataTab>('parties');const [view,setView]=useState<View|null>(null);const [menuCollapsed,setMenuCollapsed]=useState(false);
   const [overlay,setOverlay]=useState<Overlay|null>(null);const recognitionOverlay=useRef<Overlay|null>(null);
   const update=useCallback((value:Session)=>{current.current=value;setSession(value);},[]);
   function startBlocking(){blocking.current++;setBusy(true);}
@@ -198,7 +198,7 @@ function App() {
     if(!session||!states||states[tab]==='locked')return;
     if(tab==='documents'){setPage('documents');return;}
     if(tab==='result'){if(shown!=='calculation'&&shown!=='declaration')void enterCalculation();return;}
-    setReviewTab(tab);setPage('review');
+    setReviewTab(tab);setPage('review');window.scrollTo({top:0});
   }
   const shown:Page=page??defaultPage(session);
   const validation=session?mergeValidation(session.reviewValidation??session.validation,session.calculationValidation):null;
@@ -212,7 +212,7 @@ function App() {
     :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><TabBar active={activeTab} states={states} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
       {shown==='declaration'?<DeclarationPage session={session} onBack={()=>setPage('calculation')}/>
       :shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()} onBack={()=>setPage('review')} onNext={()=>setPage('declaration')}/>
-      :shown==='review'?<ReviewPage session={session} registry={registry} busy={busy} onChange={change} onEntity={entity} onBack={()=>setPage('documents')} onCalculate={()=>void enterCalculation()} onValidate={()=>void validate()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
+      :shown==='review'?<ReviewPage session={session} registry={registry} tab={reviewTab as DataTab} busy={busy} onChange={change} onEntity={entity} onTab={openTab} onCalculate={()=>void enterCalculation()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
       :<DocumentsTab session={session} busy={busy} errors={errors} uploadFailures={uploadFailures} onUpload={uploadAndClassify} onAttach={(file,kind)=>upload([file],kind)} onRemoveBlock={id=>void removeBlock(id)} onRemoveFile={id=>void remove(id)} onRecognize={()=>void next()} onRetryKinds={()=>void recognize()} onChange={change}/>}
     </div></>;
   const connectionBanner=connection?<div className="notice error session-connection" role="alert"><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</div>:null;

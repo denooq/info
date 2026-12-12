@@ -93,6 +93,7 @@ final class Application
                 foreach ($body['changes'] as $change) {
                     if (isset($change['graphId'])) {
                         if (!is_string($change['graphId']) || (isset($change['entityId']) && !is_string($change['entityId']))) throw new ApiError('GRAPH_REQUEST','Укажите графу и текущий товар.',422);
+                        if (($change['mirror'] ?? false) === true) { $current = (new \Customs\Domain\GraphEdits())->mirror($current,$change['graphId']); continue; }
                         $current = (new \Customs\Domain\GraphEdits())->edit($current,$change['graphId'],$change['entityId'] ?? null,$change['value'] ?? '',$change['candidateId'] ?? null);
                         continue;
                     }
