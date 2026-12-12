@@ -21,8 +21,8 @@ test('calculation page shows a calculated result as read-only text blocks with o
   const rates=page.locator('#section-rate');await expect(rates.getByRole('heading',{name:'Курсы валют'})).toBeVisible();await expect(rates).toContainText('USD — 455,63 KZT на 28.10.2026');
   await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Рассчитать|Пересчитать|Принять/})).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Изменить данные',exact:true})).toBeEnabled();
-  await expect(page.getByRole('button',{name:'Далее: декларация',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:/Изменить данные|Далее: декларация/})).toHaveCount(0);
+  await expect(page.getByRole('region',{name:'Всего начислено к уплате'}).getByRole('link',{name:'Скачать PDF'})).toHaveAttribute('download','declaration-project.pdf');
   await page.screenshot({path:'.local-tools/calculation-rates.png',fullPage:true});
  }finally{await browser.close();}
 });
@@ -34,12 +34,12 @@ test('without a bank quote calculation explains the failure and the rate is ente
   await page.goto('http://127.0.0.1:8080');await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
   await expect(page.locator('#section-rate')).toContainText('USD — нет курса на дату декларации');
   await expect(page.locator('.calculation-page [role="alert"]')).toBeVisible();await expect(page.locator('.calculation-page input')).toHaveCount(0);
-  await page.getByRole('button',{name:'Изменить данные',exact:true}).first().click();await openTab(page,'costs');
+  await openTab(page,'costs');
   const usd=page.locator('#graph-23').getByLabel('Курс USD к KZT');await usd.fill('459');await usd.press('Tab');
   await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.rates.find(r=>r.currency==='USD')?.source)).toBe('manual');
   await toCalculation(page);await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
   await expect(page.locator('#section-rate')).toContainText('USD — 459,00 KZT на 28.10.2026, вручную');
-  await expect(page.getByRole('button',{name:'Далее: декларация',exact:true})).toBeEnabled();
+  await expect(page.getByRole('link',{name:'Скачать PDF'})).toBeVisible();
   const rate=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.rates.find(r=>r.currency==='USD'));
   assert.equal(rate.nominal,'1');assert.equal(rate.source,'manual');
  }finally{await browser.close();}

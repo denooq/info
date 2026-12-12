@@ -34,7 +34,7 @@ test('graphs are split over tabs, graph 8 warning, five goods and a third calcul
     await openTab(page,'parties');const consignee=page.locator('[data-address="graph/8/_"] textarea');await consignee.fill('');await consignee.blur();await expect(page.locator('.review-footer strong')).toHaveText('предупреждений: 1');
     const review=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).reviewValidation);assert.deepEqual(review.errors.map(e=>[e.address,e.severity]),[['graph/8/_','warning']]);
     await consignee.fill('Проверочный получатель');await consignee.blur();const calculate=await calculateButton(page);await expect(calculate).toBeEnabled();await calculate.click();await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
-    await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();await page.getByRole('button',{name:'Изменить данные',exact:true}).click();await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();await page.getByRole('link',{name:'Скачать PDF'}).waitFor();await openTab(page,'parties');
     await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     assert.deepEqual(runtimeErrors,[]);
   }finally{await browser.close();await server.stop();}

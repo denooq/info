@@ -98,12 +98,12 @@ test('review calculation and return keep one revision and reject an invalid new 
     const sender=text(page,'#graph-2');await sender.fill('Сохранённый полный отправитель');await sender.blur();await toCalculation(page);
     await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
     const before=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).calculation.hash);
-    await page.getByRole('button',{name:'Изменить данные',exact:true}).click();await openTab(page,'parties');await expect(text(page,'#graph-2')).toHaveValue('Сохранённый полный отправитель');
+    await openTab(page,'parties');await expect(text(page,'#graph-2')).toHaveValue('Сохранённый полный отправитель');
     await openTab(page,'goods');const price=page.locator('#graph-42 .field-row textarea');await price.fill('100');await price.blur();
     await expect.poll(()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.goods[0].invoiceValue)).toBe('100');
     await toCalculation(page);await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
     const after=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).calculation);assert.notEqual(after.hash,before);assert.equal(after.items[0].nationalInvoiceValue,'45563.00');assert.equal(after.totals.fee,'25950.00');assert.ok(after.ruleHash);
-    await page.getByRole('button',{name:'Изменить данные',exact:true}).click();await openTab(page,'goods');await price.fill('не число');await price.blur();await expect(await calculateButton(page)).toBeDisabled();await openTab(page,'goods');await expect(price).toHaveValue('не число');
+    await openTab(page,'goods');await price.fill('не число');await price.blur();await expect(await calculateButton(page)).toBeDisabled();await openTab(page,'goods');await expect(price).toHaveValue('не число');
     const status=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return(await fetch('/api/calculate',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision})})).status;});assert.equal(status,422);
     await price.fill('123');await price.blur();await expect(await calculateButton(page)).toBeEnabled();
   }finally{await browser.close();await server.stop();}

@@ -21,10 +21,25 @@ function printText(string $html): string { return trim(preg_replace('/\s+/u',' '
 test('graph 47 and B follow the printed form rules on example4 sums', function(): void {
     $print=new DeclarationPrint();$model=$print->model(example4PrintState());
     same([['code'=>'1010','base'=>'25950,00','rate'=>'6 МРП','amount'=>'25950,00','method'=>'ИУ'],['code'=>'5060','base'=>'283427,60','rate'=>'16 %','amount'=>'45348,42','method'=>'ИУ']],$model['goods'][0]['payments']);
-    same('71298,42',$model['total']);same(['1010','5060'],array_column($model['graphB'],'code'));
+    same('71298,42',$model['total']);same([],$model['graphB']);
     $main=printText($print->pages($model)[0]);
     foreach(['1010 25950,00 6 МРП 25950,00 ИУ','5060 283427,60 16 % 45348,42 ИУ','Всего: 71298,42','Общая сумма, подлежащая уплате (взысканию) или возврату: 71298,42 KZT'] as $expected)truth(str_contains($main,$expected),$expected);
     truth(!str_contains($main,'2010'),'no zero 2010 row');
+});
+
+test('graph B lists the confirmed payment documents with 398, date and number; none without payment facts', function(): void {
+    $s=example4PrintState();$print=new DeclarationPrint();
+    $s['draft']['declaration']['paymentFactsAvailable']=true;
+    $s['draft']['payments']=[
+        ['id'=>'payment-1','code'=>'1010','amount'=>'25950','source'=>'payment_order','documentNumber'=>'ПП-1187','date'=>'2026-12-10'],
+        ['id'=>'payment-2','code'=>'2010','amount'=>'40000','source'=>'payment_order','documentNumber'=>'ПП-1188','date'=>'2026-12-10'],
+    ];
+    $model=$print->model($s);
+    same([['code'=>'1010','amount'=>'25950,00','currency'=>'398','date'=>'10.12.2026','document'=>'ПП-1187'],['code'=>'2010','amount'=>'40000,00','currency'=>'398','date'=>'10.12.2026','document'=>'ПП-1188']],$model['graphB']);
+    same('71298,42',$model['total']);
+    $main=printText($print->pages($model)[0]);
+    foreach(['1010 25950,00 398 10.12.2026 ПП-1187','2010 40000,00 398 10.12.2026 ПП-1188','Общая сумма, подлежащая уплате (взысканию) или возврату: 71298,42 KZT'] as $expected)truth(str_contains($main,$expected),$expected);
+    $s['draft']['declaration']['paymentFactsAvailable']=false;same([],$print->model($s)['graphB']);
 });
 
 test('graphs 8 and 9 refer to graph 14 when they repeat the declarant; A, C, D and 54 stay empty', function(): void {

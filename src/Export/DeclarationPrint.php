@@ -95,7 +95,8 @@ final class DeclarationPrint
             'borderOffice' => $text('29'), 'location' => $text('30'),
             'deferment' => $text('48'), 'warehouse' => $text('49'),
             'goods' => $goods,
-            'graphB' => array_map(fn($code, BigDecimal $amount) => ['code' => (string)$code, 'amount' => self::decimal((string)$amount, 2)], array_keys($byCode), array_values($byCode)),
+            // Graph B lists the confirmed payment documents, as in XML; accrued sums stay in graph 47 and the total line.
+            'graphB' => ($d['paymentFactsAvailable'] ?? null) === true ? array_map(fn(array $p) => ['code' => (string)($p['code'] ?? ''), 'amount' => self::decimal($p['amount'] ?? null, 2), 'currency' => '398', 'date' => self::date($p['date'] ?? null), 'document' => (string)($p['documentNumber'] ?? '')], array_values($draft['payments'] ?? [])) : [],
             'total' => self::decimal((string)$total, 2),
         ];
     }
@@ -307,9 +308,9 @@ final class DeclarationPrint
 
     private function graphB(array $m): string
     {
-        $h = '<table class="docs"><tr><td class="lbl">Вид платежа</td><td class="lbl">Сумма</td></tr>';
-        foreach ($m['graphB'] as $row) $h .= '<tr><td>'.$row['code'].'</td><td>'.$row['amount'].' KZT</td></tr>';
-        return $h.'<tr><td colspan="2">Общая сумма, подлежащая уплате (взысканию) или возврату: '.$m['total'].' KZT</td></tr></table>';
+        $h = '<table class="docs"><tr><td class="lbl">Вид</td><td class="lbl">Сумма</td><td class="lbl">Валюта</td><td class="lbl">Дата</td><td class="lbl">Документ</td></tr>';
+        foreach ($m['graphB'] as $row) $h .= '<tr><td>'.$this->e($row['code']).'</td><td>'.$row['amount'].'</td><td>'.$row['currency'].'</td><td>'.$this->e($row['date']).'</td><td>'.$this->e($row['document']).'</td></tr>';
+        return $h.'<tr><td colspan="5">Общая сумма, подлежащая уплате (взысканию) или возврату: '.$m['total'].' KZT</td></tr></table>';
     }
 
     private function reg(): string { return '<div class="reg">Рег. номер </div>'; }
