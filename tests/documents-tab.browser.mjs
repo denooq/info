@@ -1,0 +1,31 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium,expect} from '@playwright/test';
+import {graphServer} from './support/graph-server.mjs';
+
+test('a document added from the classifier waits for its file and "Распознать" opens the other tabs',async()=>{
+  const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
+    await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
+    await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true})});});
+    await page.reload();await page.locator('.documents-table').waitFor();
+    await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+    await expect(page.getByRole('tab',{name:'Участники'})).toBeDisabled();
+    await expect(page.locator('.document-record-head')).toHaveText(['Вид документаНомерДатаУдалить']);
+    await expect(page.getByText('графа 44')).toHaveCount(0);
+    const recognize=page.getByRole('button',{name:'Распознать',exact:true});await expect(recognize).toBeEnabled();
+    const search=page.getByRole('combobox',{name:'Добавить документ из справочника',exact:true});await search.fill('04021');await page.getByRole('option').filter({hasText:'04021'}).click();
+    await page.getByRole('button',{name:'+ Добавить',exact:true}).click();
+    const draft=page.locator('.documents-table [data-pending="true"]');
+    await expect(page.locator('.documents-table .document-record').first()).toHaveAttribute('data-pending','true');
+    await expect(draft.getByRole('button',{name:'Прикрепите документ',exact:true})).toBeVisible();
+    await expect(draft).toContainText('Прикрепите документ или удалите строку');
+    assert.equal(await draft.evaluate(row=>getComputedStyle(row).backgroundColor),'rgb(255, 241, 224)');
+    await expect(recognize).toBeDisabled();
+    await draft.getByRole('button',{name:'Удалить строку 04021',exact:true}).click();await expect(draft).toHaveCount(0);await expect(recognize).toBeEnabled();
+    await recognize.click();await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
+    await expect(page.getByRole('tab',{name:'Участники'})).toHaveAttribute('aria-selected','true');
+    for(const name of ['Участники','Перевозка','Товары','Стоимость и платежи'])await expect(page.getByRole('tab',{name})).toBeEnabled();
+  } finally {await browser.close();await server.stop();}
+});
