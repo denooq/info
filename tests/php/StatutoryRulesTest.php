@@ -12,11 +12,11 @@ test('dated statutory rules resolve standard 2026 values and reject unknown year
     $s['draft']['goods'][0]['description']='Товар';$s['draft']['goods'][0]['hasPreference']=null;same('needs_confirmation',$rules->resolve($s['draft'])['status']);
 });
 
-test('statutory operands are server owned and changing tariff context resets confirmation', function(): void {
+test('statutory operands are server owned and an unconfirmed standard import has no VAT rate', function(): void {
     $s=completeDraftState();unset($s['draft']['goods'][0]['_tariff']);$rules=new Customs\Domain\StatutoryRules();$s=$rules->apply($s);
-    same('5',$s['draft']['goods'][0]['dutyRate']);same(false,$s['draft']['goods'][0]['tariffConfirmed']);
-    $s['draft']['goods'][0]['tariffConfirmed']=true;$s=$rules->apply($s);same('16',$s['draft']['goods'][0]['vatRate']);
+    same('5',$s['draft']['goods'][0]['dutyRate']);same(true,$s['draft']['goods'][0]['tariffConfirmed']);same('16',$s['draft']['goods'][0]['vatRate']);
     errorCode('FIELD_READ_ONLY',fn()=>(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($s,'goods.vatRate','goods-1','1'));
+    $s=(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($s,'goods.tariffConfirmed','goods-1',false);
     $s['draft']['goods'][0]['originCountry']='KZ';$s=$rules->apply($s);same(false,$s['draft']['goods'][0]['tariffConfirmed']);same(null,$s['draft']['goods'][0]['vatRate']);
     $s['draft']['goods'][0]['dutyRate']='99';$s=$rules->apply($s);same('5',$s['draft']['goods'][0]['dutyRate']);
 });

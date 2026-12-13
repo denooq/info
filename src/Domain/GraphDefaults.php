@@ -37,6 +37,10 @@ final class GraphDefaults
             self::fill($draft,'goods',$goods['id'],'movementFeature','000');
             self::fill($draft,'goods',$goods['id'],'intellectualPropertyCode','N');
             self::fill($draft,'goods',$goods['id'],'hasQuota',false);
+            // Calculation page: no statistical additions or deductions, no excise unless the broker says otherwise.
+            self::fill($draft,'goods',$goods['id'],'statisticalAddition','0');
+            self::fill($draft,'goods',$goods['id'],'statisticalDeduction','0');
+            self::fill($draft,'goods',$goods['id'],'exciseApplicable',false);
             $preferenceKeys=['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'];
             $preferenceMeta=$draft['fieldStates']['goods/'.$goods['id'].'/hasPreference']??[];
             $hasPreferenceEvidence=($preferenceMeta['evidenceIds']??[])!==[]||in_array($preferenceMeta['status']??'', ['manual','selected','auto'], true);

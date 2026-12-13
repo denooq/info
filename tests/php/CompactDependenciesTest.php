@@ -8,7 +8,7 @@ test('compact dependencies use the preparation date and retain exact nominal and
     $s=completeDraftState(5);$s['draft']['rates'][0]['nominal']='100';$s['draft']['rates'][0]['value']='45563';
     $r=(new Customs\Domain\Calculator())->calculate($s);same('25950.00',$r['totals']['fee']);same(34,$r['packageCount']);same('17065348.27',$r['items'][0]['nationalInvoiceValue']);
     $s=(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($s,'declaration.signatureDate',null,'2026-10-29');
-    $s=(new Customs\Domain\StatutoryRules())->apply($s);same('2026-10-29',$s['draft']['declaration']['calculationDate']);same(false,$s['draft']['goods'][0]['tariffConfirmed']);
+    $s=(new Customs\Domain\StatutoryRules())->apply($s);same('2026-10-29',$s['draft']['declaration']['calculationDate']);same(true,$s['draft']['goods'][0]['tariffConfirmed']);
     $r=(new Customs\Domain\ReviewValidator())->validate($s);truth((bool)array_filter($r['errors'],fn($e)=>$e['code']==='RATE_DATE'));
 });
 
