@@ -15,7 +15,7 @@ test('a choice or text in graph 8 and 18 flows to the attached mirrors', functio
     $s=completeDraftState();$edits=new Customs\Domain\GraphEdits();
     $s=$edits->edit($s,'8',null,'TOO GEOFIX, КАЗАХСТАН, АЛМАТЫ');
     same('TOO GEOFIX, КАЗАХСТАН, АЛМАТЫ',mirrorItem($s,'9')['value']);same('TOO GEOFIX, КАЗАХСТАН, АЛМАТЫ',mirrorItem($s,'14')['value']);
-    $s=$edits->edit($s,'18',null,'1: 8217 CN');same('1: 8217 CN',mirrorItem($s,'21')['value']);same('mirrored',mirrorItem($s,'21')['status']);
+    $s=$edits->edit($s,'18',null,'8217, CN');same('1:8217, CN',mirrorItem($s,'21')['value']);same('mirrored',mirrorItem($s,'21')['status']);
     truth(!isset($s['draft']['graphTexts']['graph/9/_']));
 });
 
@@ -25,8 +25,8 @@ test('own text detaches a mirror from its source', function(): void {
     $s=$edits->edit($s,'8',null,'Новый получатель');
     same('Плательщик отдельно',mirrorItem($s,'9')['value']);same(null,mirrorItem($s,'9')['mirrorOf']);
     same('Новый получатель',mirrorItem($s,'14')['value']);
-    $s=$edits->edit($s,'21',null,'2: 9999 KZ');$s=$edits->edit($s,'18',null,'1: 8217 CN');
-    same('2: 9999 KZ',mirrorItem($s,'21')['value']);
+    $s=$edits->edit($s,'21',null,'9999, KZ');$s=$edits->edit($s,'18',null,'8217, CN');
+    same('1:9999, KZ',mirrorItem($s,'21')['value']);
     $s=$edits->edit($s,'14',null,'');$s=$edits->edit($s,'8',null,'Ещё один получатель');
     same('',mirrorItem($s,'14')['value']);same(null,mirrorItem($s,'14')['mirrorOf']);
 });

@@ -5,9 +5,10 @@ require_once dirname(__DIR__).'/support/fixtures.php';
 test('compact code strings retain leading zeroes and reject malformed current input atomically', function(): void {
     $s=completeDraftState();$edit=new Customs\Domain\GraphEdits();
     $s=$edit->edit($s,'37','goods-1','40; 00; 000');same('00',$s['draft']['goods'][0]['previousProcedure']);same('000',$s['draft']['goods'][0]['movementFeature']);
-    $s=$edit->edit($s,'36','goods-1','Нет; ОО; ОО; ОО; ОО');same(false,$s['draft']['goods'][0]['hasPreference']);same(null,$s['draft']['graphTexts']['graph/36/goods-1']['error']);
-    $s=$edit->edit($s,'20',null,'FCA; HUAIBEI');same('FCA',$s['draft']['declaration']['deliveryCode']);
-    $s=$edit->edit($s,'20',null,'Неясный текст');truth($s['draft']['graphTexts']['graph/20/_']['error']!==null);same('FCA',$s['draft']['declaration']['deliveryCode']);
+    // Graphs 20 and 36 are edited in their windows, not as text.
+    errorCode('FIELD_READ_ONLY',fn()=>$edit->edit($s,'20',null,'FCA; HUAIBEI'));
+    $s=$edit->edit($s,'24',null,'010; 00');same('010',$s['draft']['declaration']['transactionCode']);
+    $s=$edit->edit($s,'24',null,'Неясный текст');truth($s['draft']['graphTexts']['graph/24/_']['error']!==null);same('010',$s['draft']['declaration']['transactionCode']);
     errorCode('DECLARATION_INVALID',fn()=>(new Customs\Domain\Calculator())->calculate($s,false));
     errorCode('GRAPH_EDIT_REQUIRED',fn()=>(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($s,'party.city','party-consignor','Скрытая правка'));
 });

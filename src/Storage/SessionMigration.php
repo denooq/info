@@ -9,7 +9,7 @@ final class SessionMigration
 {
     /** Fields removed from the calculation profile (calculation-inputs-only); stripped from older drafts. */
     public const REMOVED_DECLARATION_FIELDS = ['buyerConsumablesApplicable','buyerEngineeringApplicable','buyerMaterialsApplicable','buyerToolsApplicable','conditionsQuantifiable','containersCostApplicable','freightApplicable','importTaxesApplicable','indirectPaymentsApplicable','inlandTransportApplicable','insuranceApplicable','loadingApplicable','methodOneConfirmed','packingCostApplicable','postImportWorkApplicable','relatedParties','relationshipAffectedPrice','relationshipEvidence','resaleProceedsApplicable','restrictionsCompatible','royaltiesApplicable','royaltyContract','royaltyFees','sellingCommissionApplicable','subsequentProceeds','useRestrictions','valuationDocumentIds','valuationPlace','valueConditions'];
-    public const REMOVED_GOODS_FIELDS = ['ntinCode','paymentFeature','rateBasis','ratesDate','statisticalBasisConfirmed'];
+    public const REMOVED_GOODS_FIELDS = ['ntinCode','paymentFeature','rateBasis','ratesDate','statisticalBasisConfirmed','secondaryAdditionalUnitRequired','secondaryAdditionalUnit','secondaryAdditionalQuantity','quotaQuantity','quotaUnit'];
 
     public static function upgrade(array $state, bool $new = false): array
     {
@@ -23,6 +23,8 @@ final class SessionMigration
             foreach($state['documents'] as &$doc){$doc['groupId']??=null;$doc['documentKind']??=null;$doc['classifierVersion']??=null;}unset($doc);
         }
         $state['draft']=self::withoutPackageGroups($state['draft']);
+        $state['draft']=self::withVehicleTexts($state['draft']);
+        $state['draft']=self::withoutPopupTexts($state['draft']);
         $state['draft']=self::withoutRemovedFields($state['draft']);
         if(!isset($state['intake']))$state=self::withIntake($state);
         $state['confirmed']=$state['artifactSet']=null;
@@ -81,6 +83,41 @@ final class SessionMigration
             foreach($state['draft']['fieldStates']??[] as $address=>$meta)if(str_starts_with($address,'document/'.$old.'/')){unset($state['draft']['fieldStates'][$address]);$state['draft']['fieldStates']['document/'.$new.'/'.substr($address,strlen('document/'.$old.'/'))]=$meta;}
         }
         return $state;
+    }
+
+    /**
+     * Graphs 18/21 typed before dt40-field-editors ("944AKU11/994AQQ11; KZ; 31"): the vehicles and the country move to
+     * the transport row and the text takes the one-field form "2:944AKU11/994AQQ11, KZ". Idempotent.
+     */
+    public static function withVehicleTexts(array $draft): array
+    {
+        foreach (['18'=>'arrival','21'=>'border'] as $graphId=>$stage) {
+            $address=\Customs\Domain\CompactGraphs::address((string)$graphId,null);
+            $saved=$draft['graphTexts'][$address]??null;
+            if(!is_array($saved)||!is_string($saved['value']??null)||preg_match('/^\d+:/u',trim($saved['value']))||trim($saved['value'])==='')continue;
+            $parts=array_map('trim',explode(';',$saved['value']));
+            foreach($draft['transports'] as &$row){
+                if(($row['stage']??null)!==$stage)continue;
+                // Old parts were "vehicles; country; transport type": a 2-letter country and a 2-3 digit type code are not vehicles.
+                $vehicles=implode(';',array_filter($parts,fn($part)=>$part!==''&&!preg_match('/^(?:[A-Z]{2}|\d{2,3})$/',$part)));
+                if($vehicles!==''){$row['registration']=$vehicles;$draft['fieldStates']['transport/'.$row['id'].'/registration']=\Customs\Domain\DeclarationDate::meta('manual');}
+                foreach(array_slice($parts,1) as $part)if(preg_match('/^[A-Z]{2}$/',$part)){$row['country']=$part;$draft['fieldStates']['transport/'.$row['id'].'/country']=\Customs\Domain\DeclarationDate::meta('manual');break;}
+                $draft['graphTexts'][$address]['value']=\Customs\Domain\CompactGraphs::vehicleText($row,(string)$graphId);
+            }
+            unset($row);
+        }
+        return $draft;
+    }
+
+    /**
+     * Graph 19 follows the shipment container list. Graphs 20 and 36 are composed from their window fields; the old texts ("CPT; ALMATY", "Нет; ОО; ОО; ОО; ОО") were
+     * already split into those fields when saved. Graph 30 had no split: its old text stays until a window field changes.
+     */
+    public static function withoutPopupTexts(array $draft): array
+    {
+        foreach (array_keys($draft['graphTexts'] ?? []) as $address)
+            if (preg_match('#^graph/(19|20|36)/#', (string) $address) && ($draft['graphTexts'][$address]['error'] ?? null) === null) unset($draft['graphTexts'][$address]);
+        return $draft;
     }
 
     /**

@@ -37,8 +37,8 @@ test('compact review uses one desktop column, single values without choice butto
     }
   }
   const deliveryEditor = session.graphProjection.editors.find(item => item.graphId === '20' && item.entityId === null);
-  deliveryEditor.value = 'CPT; Алматы'; deliveryEditor.status = 'auto'; deliveryEditor.evidenceIds = ['delivery'];
-  deliveryEditor.choices = [{ id: 'delivery', value: 'CPT; Алматы', evidenceIds: ['delivery'] }];
+  deliveryEditor.value = 'CPT Алматы'; deliveryEditor.status = 'auto'; deliveryEditor.evidenceIds = ['delivery'];
+  deliveryEditor.choices = [{ id: 'delivery', value: 'CPT Алматы', evidenceIds: ['delivery'] }];
   const transactionEditor = session.graphProjection.editors.find(item => item.graphId === '24');
   Object.assign(transactionEditor, { status: 'auto', origin: 'profile' });
   const browser = await chromium.launch({ channel: 'msedge', headless: true, timeout: 10000 });
@@ -104,9 +104,8 @@ test('compact review uses one desktop column, single values without choice butto
     await expect(page.locator('#graph-17a input')).toHaveValue(/KZ/);
     // Costs: delivery terms and transaction nature are single descriptive editors.
     await openTab(page, 'costs');
-    const delivery = page.locator('#graph-20 .graph-text-editor');
-    await expect(delivery.locator('textarea')).toHaveValue('CPT; Алматы'); assert.equal(await delivery.locator('.compact-alternatives button').count(), 0);
-    assert.equal(await delivery.locator('.compact-error').textContent(), '');
+    // Graph 20 is composed from its window fields.
+    await expect(page.locator('#graph-20 input[aria-label="Графа 20: значение"]')).toHaveValue('CPT Алматы');
     await expect(page.locator('#graph-24 textarea')).toHaveValue('010; 00'); await expect(page.locator('#graph-24 .compact-meta')).toContainText('По умолчанию');
     // Graph 44 lives on the documents tab.
     await page.locator('#tab-documents').click(); await page.locator('.documents-table').waitFor();

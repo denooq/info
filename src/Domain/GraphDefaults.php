@@ -22,6 +22,7 @@ final class GraphDefaults
         self::fill($draft,'declaration',null,'signatoryPlace',self::SIGNATORY_PLACE);
         self::fill($draft,'declaration',null,'paymentFactsAvailable',false);
         self::transport($draft);
+        self::containers($draft);
         // Graph 30: a confirmed placement in temporary storage (09026) is goods location kind 11; the office and the
         // certificate come from that document, never from the entry office of graph 29.
         $kinds=array_map(fn(array $row):string=>(string)($row['kind']??''),$draft['documents']);
@@ -87,6 +88,7 @@ final class GraphDefaults
     private const GROSS_RULE = 'gross_total';
     private const BORDER_MODE_RULE = 'border_mode';
     private const STORAGE_RULE = 'temporary_storage';
+    private const CONTAINER_RULE = 'single_container';
     /** Confirmation of placement in temporary storage. */
     public const STORAGE_DOCUMENT = '09026';
 
@@ -106,8 +108,13 @@ final class GraphDefaults
             if (!Conditions::missing($row['mode'] ?? null) && !in_array($row['mode'], $codes, true) && !in_array($meta['status'] ?? null, ['manual','selected'], true)) $row['mode'] = null;
         }
         unset($row);
+        // Road transport: 30 without a trailer, 31 with one trailer or semi-trailer, 32 with more (graph 26 by graph 18, graph 25 by graph 21).
+        $vehicles = [];
+        foreach ($draft['transports'] as $row) $vehicles[$row['stage'] ?? ''] = CompactGraphs::vehicles(is_string($row['registration'] ?? null) ? $row['registration'] : null);
         foreach ($draft['transports'] as $row) {
-            self::fill($draft, 'transport', $row['id'], 'mode', $mode, $status, self::TRANSPORT_RULE);
+            $own = $vehicles[$row['stage'] ?? ''] ?? [];
+            if (($row['stage'] ?? null) === 'border' && $own === []) $own = $vehicles['arrival'] ?? [];
+            self::fill($draft, 'transport', $row['id'], 'mode', $mode === '31' ? self::roadMode($own) : $mode, $status, self::TRANSPORT_RULE);
             if (($row['stage'] ?? null) === 'border') $border = $row['id'];
         }
         $borderMode = null;
@@ -126,11 +133,45 @@ final class GraphDefaults
             if (($row['stage'] ?? null) !== 'arrival') continue;
             $address = Draft::address('transport', $row['id'], 'mode');
             if (in_array($draft['fieldStates'][$address]['status'] ?? null, ['manual','selected','auto'], true)) continue;
+            // A road composition of graph 18 sets graph 26 itself.
+            if (self::modeKind((string) $borderMode) === 'road' && ($vehicles['arrival'] ?? []) !== [] && ($draft['fieldStates'][$address]['rule'] ?? null) === self::TRANSPORT_RULE) continue;
             $row['mode'] = $borderMode;
             $draft['fieldStates'][$address] = [...DeclarationDate::meta('linked'), 'rule' => self::BORDER_MODE_RULE];
         }
         unset($row);
-        self::fill($draft, 'declaration', null, 'container', $borderMode === '31' ? false : null, 'rule', self::TRANSPORT_RULE);
+    }
+
+    /**
+     * Graph 19 is 1 when the shipment has containers, otherwise 0: a trailer or a body is not a container.
+     * One container goes to every goods item; with several the packing list links them, an unlinked item waits for a choice.
+     */
+    private static function containers(array &$draft): void
+    {
+        $list = array_values((array) ($draft['declaration']['containerNumbers'] ?? []));
+        self::set($draft, 'declaration', null, 'container', $list !== [], 'rule');
+        foreach ($draft['goods'] as $goods) {
+            $address = Draft::address('goods', $goods['id'], 'containerNumbers');
+            $meta = $draft['fieldStates'][$address] ?? [];
+            $own = (array) ($goods['containerNumbers'] ?? []);
+            $linked = ($meta['rule'] ?? null) === self::CONTAINER_RULE && ($meta['status'] ?? null) === 'linked';
+            if (count($list) === 1 && ($own === [] || $linked)) {
+                self::set($draft, 'goods', $goods['id'], 'containerNumbers', $list, 'linked');
+                $draft['fieldStates'][$address]['rule'] = self::CONTAINER_RULE;
+                continue;
+            }
+            // A container linked while it was the only one stays while it is in the list.
+            $kept = array_values(array_intersect($own, $list));
+            if ($linked && $kept !== $own) { self::set($draft, 'goods', $goods['id'], 'containerNumbers', $kept, $kept === [] ? 'unknown' : 'linked'); if ($kept !== []) $draft['fieldStates'][$address]['rule'] = self::CONTAINER_RULE; $own = $kept; $meta = $draft['fieldStates'][$address]; }
+            if (count($list) > 1 && $own === []) $draft['fieldStates'][$address] = [...($meta ?: DeclarationDate::meta('unknown')), 'needsReview' => true];
+        }
+    }
+
+    /** Road transport code by vehicle composition; 31 when the vehicles are not known yet. */
+    public static function roadMode(array $vehicles): string
+    {
+        if ($vehicles === []) return '31';
+        $trailers = max(array_map(fn(array $parts): int => count($parts) - 1, $vehicles));
+        return $trailers === 0 ? '30' : ($trailers === 1 ? '31' : '32');
     }
 
     /** Road modes 30, 31 and 32 are one kind of transport; the other codes are each their own kind. */

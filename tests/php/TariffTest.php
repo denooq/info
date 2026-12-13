@@ -59,7 +59,7 @@ test('specific duty links net mass while reporting units and two simultaneous qu
     $s=tariffState('0808101000'); same('24480',$s['draft']['goods'][0]['dutyQuantity']); same('166',$s['draft']['goods'][0]['dutyUnitCode']);
     $s=$service->apply($model->edit($s,'goods.netMass','goods-1','1000')); same('1000',$s['draft']['goods'][0]['dutyQuantity']);
     errorCode('FIELD_READ_ONLY',fn()=>$model->edit($s,'goods.dutyQuantity','goods-1','2000'));
-    $s=tariffState('3702319100'); $g=$s['draft']['goods'][0]; same(true,$g['additionalUnitRequired']); same(true,$g['secondaryAdditionalUnitRequired']); same('796',$g['additionalUnit']); same('006',$g['secondaryAdditionalUnit']); same(null,$g['additionalQuantity']); same(null,$g['secondaryAdditionalQuantity']);
+    $s=tariffState('3702319100'); $g=$s['draft']['goods'][0]; same(true,$g['additionalUnitRequired']); same('796',$g['additionalUnit']); same(null,$g['additionalQuantity']); truth(!array_key_exists('secondaryAdditionalUnit',$g));
     errorCode('FIELD_READ_ONLY',fn()=>$model->edit($s,'goods.additionalUnit','goods-1','166'));
     same('2500',TariffEngine::linkedQuantity(['dutyQuantityBasis'=>'goods_quantity','dutyUnitCode'=>'796','additionalUnit'=>'798','additionalQuantity'=>'2.5']));
     same('2000',TariffEngine::linkedQuantity(['dutyQuantityBasis'=>'goods_quantity','dutyUnitCode'=>'112','additionalUnit'=>'130','additionalQuantity'=>'2']));

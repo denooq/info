@@ -215,7 +215,8 @@
         "19"
       ],
       "fieldIds": [
-        "declaration.container"
+        "declaration.container",
+        "declaration.containerNumbers"
       ]
     },
     {
@@ -307,7 +308,6 @@
         "31"
       ],
       "fieldIds": [
-        "declaration.containerNumbers",
         "goods.description",
         "goods.sourceLineIds",
         "goods.packageKind",
@@ -316,7 +316,8 @@
         "goods.tradeMark",
         "goods.brand",
         "goods.model",
-        "goods.article"
+        "goods.article",
+        "goods.containerNumbers"
       ]
     },
     {
@@ -380,9 +381,7 @@
         "39"
       ],
       "fieldIds": [
-        "goods.hasQuota",
-        "goods.quotaQuantity",
-        "goods.quotaUnit"
+        "goods.hasQuota"
       ]
     },
     {
@@ -1422,8 +1421,7 @@
       "label": "Перевозка в контейнере",
       "type": "boolean",
       "acquisition": [
-        "extract",
-        "manual"
+        "calculated"
       ],
       "dtGraphs": [
         "19"
@@ -1462,31 +1460,28 @@
       "id": "declaration.containerNumbers",
       "key": "containerNumbers",
       "scope": "declaration",
-      "label": "Номера контейнеров",
+      "label": "Контейнеры поставки",
       "type": "string-list",
       "acquisition": [
         "extract",
         "manual"
       ],
       "dtGraphs": [
-        "31"
+        "19"
       ],
       "rule": "DT:15(19),(29)",
-      "requiredWhen": {
-        "op": "eq",
-        "field": "container",
-        "value": true
-      },
+      "requiredWhen": false,
       "validWhen": [],
       "sourceHints": [
         {
           "documentKinds": [
-            "invoice",
-            "contract",
             "transport",
+            "packing-list",
+            "invoice",
+            "specification",
             "warehouse-document"
           ],
-          "requisite": "Номера контейнеров",
+          "requisite": "Номера контейнеров (Container No.)",
           "requiresRoleMatch": false,
           "requiresGoodsMatch": false
         }
@@ -1505,6 +1500,50 @@
         }
       },
       "section": "shipment"
+    },
+    {
+      "id": "goods.containerNumbers",
+      "key": "containerNumbers",
+      "scope": "goods",
+      "label": "Контейнер",
+      "type": "string-list",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "packing-list",
+            "transport",
+            "invoice",
+            "specification"
+          ],
+          "requisite": "Номер контейнера, в котором размещён товар",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Официальная XSD не предоставлена; номера выгружаются в элемент локального профиля GDGoodsItemDetails/ContainerDetails/ContainerId."
+        }
+      },
+      "section": "goods"
     },
     {
       "id": "declaration.specificationsApplicable",
@@ -4427,103 +4466,6 @@
         "dt": {
           "status": "rule-only",
           "path": null
-        }
-      }
-    },
-    {
-      "id": "goods.quotaQuantity",
-      "key": "quotaQuantity",
-      "scope": "goods",
-      "label": "Количество по квоте",
-      "type": "decimal",
-      "acquisition": [
-        "extract",
-        "manual"
-      ],
-      "dtGraphs": [
-        "39"
-      ],
-      "rule": "DT:15(34),(37),(38),(39)",
-      "requiredWhen": {
-        "op": "eq",
-        "field": "hasQuota",
-        "value": true
-      },
-      "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "specification",
-            "packing-list",
-            "export-declaration",
-            "spreadsheet"
-          ],
-          "requisite": "Количество по квоте",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": true
-        }
-      ],
-      "pdf": {
-        "document": "dt",
-        "graphs": [
-          "39"
-        ]
-      },
-      "xml": {
-        "dt": {
-          "status": "pending-xsd",
-          "path": null,
-          "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
-        }
-      },
-      "unit": "additionalUnit"
-    },
-    {
-      "id": "goods.quotaUnit",
-      "key": "quotaUnit",
-      "scope": "goods",
-      "label": "Единица квоты",
-      "type": "code",
-      "acquisition": [
-        "extract",
-        "manual"
-      ],
-      "dtGraphs": [
-        "39"
-      ],
-      "rule": "DT:15(34),(37),(38),(39)",
-      "requiredWhen": {
-        "op": "eq",
-        "field": "hasQuota",
-        "value": true
-      },
-      "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "specification",
-            "packing-list",
-            "export-declaration",
-            "spreadsheet"
-          ],
-          "requisite": "Единица квоты",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": true
-        }
-      ],
-      "pdf": {
-        "document": "dt",
-        "graphs": [
-          "39"
-        ]
-      },
-      "xml": {
-        "dt": {
-          "status": "pending-xsd",
-          "path": null,
-          "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
         }
       }
     },
@@ -7453,84 +7395,6 @@
             "value": "alternative_minimum"
           }
         ]
-      },
-      "validWhen": [
-        {
-          "op": "decimal",
-          "min": "0",
-          "exclusiveMin": true
-        }
-      ],
-      "sourceHints": [],
-      "pdf": {
-        "document": null,
-        "graphs": []
-      },
-      "xml": {},
-      "unit": "tariffQuantity"
-    },
-    {
-      "id": "goods.secondaryAdditionalUnitRequired",
-      "key": "secondaryAdditionalUnitRequired",
-      "scope": "goods",
-      "label": "Требуется вторая дополнительная единица",
-      "type": "boolean",
-      "acquisition": [
-        "reference",
-        "manual"
-      ],
-      "dtGraphs": [],
-      "rule": "TNVED:tariff-and-units-v2",
-      "requiredWhen": false,
-      "validWhen": [],
-      "sourceHints": [],
-      "pdf": {
-        "document": null,
-        "graphs": []
-      },
-      "xml": {}
-    },
-    {
-      "id": "goods.secondaryAdditionalUnit",
-      "key": "secondaryAdditionalUnit",
-      "scope": "goods",
-      "label": "Вторая дополнительная единица",
-      "type": "code",
-      "acquisition": [
-        "reference",
-        "manual"
-      ],
-      "dtGraphs": [],
-      "rule": "TNVED:tariff-and-units-v2",
-      "requiredWhen": {
-        "op": "eq",
-        "field": "secondaryAdditionalUnitRequired",
-        "value": true
-      },
-      "validWhen": [],
-      "sourceHints": [],
-      "pdf": {
-        "document": null,
-        "graphs": []
-      },
-      "xml": {}
-    },
-    {
-      "id": "goods.secondaryAdditionalQuantity",
-      "key": "secondaryAdditionalQuantity",
-      "scope": "goods",
-      "label": "Количество во второй дополнительной единице",
-      "type": "decimal",
-      "acquisition": [
-        "reference",
-        "manual"
-      ],
-      "dtGraphs": [],
-      "rule": "TNVED:tariff-and-units-v2",
-      "requiredWhen": {
-        "op": "eq",
-        "field": "secondaryAdditionalUnitRequired",
-        "value": true
       },
       "validWhen": [
         {

@@ -12,11 +12,11 @@ test('compact dependencies use the preparation date and retain exact nominal and
     $r=(new Customs\Domain\ReviewValidator())->validate($s);truth((bool)array_filter($r['errors'],fn($e)=>$e['code']==='RATE_DATE'));
 });
 
-test('switching to two reporting units clears incompatible quantities without replacing a manual code', function(): void {
+test('switching the reporting unit clears incompatible quantities without replacing a manual code', function(): void {
     $s=completeDraftState();$model=new Customs\Domain\Draft(new Customs\Domain\Registry());
     $s=$model->edit($s,'goods.commodityCode','goods-1','3702319100');$s=(new Customs\Domain\StatutoryRules())->apply($s);
-    same('3702319100',$s['draft']['goods'][0]['commodityCode']);same(true,$s['draft']['goods'][0]['secondaryAdditionalUnitRequired']);same('006',$s['draft']['goods'][0]['secondaryAdditionalUnit']);
-    $s=$model->edit($s,'goods.additionalQuantity','goods-1','10');$s=$model->edit($s,'goods.secondaryAdditionalQuantity','goods-1','20');
+    same('3702319100',$s['draft']['goods'][0]['commodityCode']);same(true,$s['draft']['goods'][0]['additionalUnitRequired']);same('796',$s['draft']['goods'][0]['additionalUnit']);
+    $s=$model->edit($s,'goods.additionalQuantity','goods-1','10');
     $s=$model->edit($s,'goods.commodityCode','goods-1','2915310000');$s=(new Customs\Domain\StatutoryRules())->apply($s);
-    same(null,$s['draft']['goods'][0]['additionalQuantity']);same(null,$s['draft']['goods'][0]['secondaryAdditionalQuantity']);
+    same(null,$s['draft']['goods'][0]['additionalQuantity']);
 });

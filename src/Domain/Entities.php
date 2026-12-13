@@ -97,7 +97,7 @@ final class Entities
             $new['sourceLineIds']=$lines;
             $row['sourceLineIds']=array_values(array_diff($row['sourceLineIds'],$lines));
             // No speculative allocation of totals: both groups require explicit input and confirmation.
-            foreach (['grossMass','netMass','invoiceValue','packageQuantity','groupConfirmed','additionalQuantity','secondaryAdditionalQuantity','dutyQuantity','tariffConfirmed'] as $key) $row[$key]=null;
+            foreach (['grossMass','netMass','invoiceValue','packageQuantity','groupConfirmed','additionalQuantity','dutyQuantity','tariffConfirmed'] as $key) $row[$key]=null;
             $d['goods'][]=$new;
         } elseif ($scope === 'goods' && $action === 'merge') {
             $ids=$request['ids']??[];
@@ -113,7 +113,7 @@ final class Entities
             foreach ($this->registry->fields() as $f) if ($f['scope']==='goods') {
                 $key=$f['key']; $values=array_column($selected,$key);
                 if (in_array($key,['sourceLineIds'],true)) $merged[$key]=array_values(array_unique(array_merge(...$values)));
-                elseif (in_array($key,['grossMass','netMass','invoiceValue','additionalQuantity','secondaryAdditionalQuantity','dutyQuantity'],true)) {
+                elseif (in_array($key,['grossMass','netMass','invoiceValue','additionalQuantity','dutyQuantity'],true)) {
                     if ($request['mode']==='sum') $merged[$key]=in_array(null,$values,true)?null:(string)array_reduce($values,fn($s,$v)=>$s->plus($v),BigDecimal::zero());
                     elseif (count(array_unique(array_filter($values,fn($v)=>$v!==null)))>1) $merged[$key]=null;
                     else $merged[$key]=array_values(array_filter($values,fn($v)=>$v!==null))[0]??null;

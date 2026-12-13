@@ -69,7 +69,14 @@ final class Draft
         unset($state['draft']['invalidInputs'][$address]);
         $row =& $this->entity($state['draft'], $field['scope'], $entityId);
         $oldValue=$row[$field['key']]??null;
-        if ($field['scope'] === 'goods' && isset($row['_tariff']) && (in_array($field['key'], TariffDefaults::UNIT_FIELDS, true) || ($field['key'] === 'dutyQuantity' && (TariffDefaults::linkedQuantity($row) !== null || ($row['dutyQuantityBasis'] ?? '') === 'net_mass')))) throw new ApiError('FIELD_READ_ONLY', 'Единица задана кодом ТН ВЭД; связанное количество меняется через исходную массу или количество товара.', 422);
+        // Graph 41: the unit may be switched only to another unit the commodity code allows.
+        $allowedUnit = $field['key'] === 'additionalUnit' && in_array((string)$value, $row['_tariff']['units']['additional_unit_codes'] ?? [], true);
+        if ($field['scope'] === 'goods' && isset($row['_tariff']) && ((in_array($field['key'], TariffDefaults::UNIT_FIELDS, true) && !$allowedUnit) || ($field['key'] === 'dutyQuantity' && (TariffDefaults::linkedQuantity($row) !== null || ($row['dutyQuantityBasis'] ?? '') === 'net_mass')))) throw new ApiError('FIELD_READ_ONLY', 'Единица задана кодом ТН ВЭД; связанное количество меняется через исходную массу или количество товара.', 422);
+        // Graph 31: a goods item takes only containers of the shipment list.
+        if ($fieldId === 'goods.containerNumbers') {
+            $unknown = array_diff((array) $value, (array) ($state['draft']['declaration']['containerNumbers'] ?? []));
+            if ($unknown !== []) throw new ApiError('CONTAINER_UNKNOWN', 'Контейнера '.implode(', ', $unknown).' нет в списке контейнеров поставки.', 422);
+        }
         $row[$field['key']] = $value;
         if ($fieldId === 'document.kind') {
             $catalog=new Classifiers();$official=$catalog->requireDocument((string)$value,$catalog->version());
@@ -87,6 +94,20 @@ final class Draft
             if($fieldId==='declaration.calculationDate')$state['draft']['fieldStates']['declaration/_/signatureDate']=DeclarationDate::meta('manual');
             $state['draft']=DeclarationDate::defaults($state['draft'],time());
             if(isset($state['exchangeRates']))$state['exchangeRates']['status']='stale';
+        }
+        // Graphs 20, 30, 36 are composed from their window fields: an old saved text gives way to the edited field.
+        foreach ((new GraphEditors())->data()['graphs'] as $editor) if ($editor['editorKind'] === 'popup-fields' && in_array($fieldId, $editor['popupFields'] ?? [], true))
+            unset($state['draft']['graphTexts'][CompactGraphs::address($editor['graphId'], $editor['scope'] === 'goods' ? $entityId : null)]);
+        // A container removed from the shipment list leaves the goods items too.
+        if ($fieldId === 'declaration.containerNumbers') foreach ($state['draft']['goods'] as &$item) {
+            if (!isset($item['containerNumbers']) || !is_array($item['containerNumbers'])) continue;
+            $item['containerNumbers'] = array_values(array_intersect($item['containerNumbers'], (array) $value));
+        }
+        unset($item);
+        // Graph 41: another unit makes the quantity unknown; the field waits for the quantity in the new unit.
+        if ($fieldId==='goods.additionalUnit' && $value!==$oldValue) {
+            $goods=&$this->entity($state['draft'],'goods',$entityId);$goods['additionalQuantity']=null;unset($goods);
+            $state['draft']['fieldStates'][self::address('goods',$entityId,'additionalQuantity')]=[...DeclarationDate::meta('unknown'),'needsReview'=>true];
         }
         if ($field['scope']==='rate' && $field['key']!=='confirmed') {
             $row['confirmed']=false;$state['draft']['fieldStates'][self::address('rate',$entityId,'confirmed')]=DeclarationDate::meta('linked');

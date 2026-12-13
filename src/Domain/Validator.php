@@ -120,9 +120,10 @@ final class Validator
         $entry = $goods['_tariff'] ?? null;
         if ($entry !== null) {
             if ($entry['code'] !== ($goods['commodityCode'] ?? '') || $entry['version'] !== (new TariffCatalogue())->version()) $this->error($prefix.'commodityCode', 'TARIFF_STALE', 'Код или версия тарифа изменены. Обновите данные товара.');
-            foreach ([['additionalUnitRequired','additionalUnit',0], ['secondaryAdditionalUnitRequired','secondaryAdditionalUnit',1]] as [$flag,$unit,$index]) {
-                $expected = $entry['units']['additional_unit_codes'][$index] ?? null;
-                if (($goods[$flag]??false)!==($expected!==null) || ($goods[$unit]??null)!==$expected) $this->error($prefix.$unit, 'TARIFF_UNIT', 'Дополнительная единица должна соответствовать выбранному коду ТН ВЭД.');
+            // Graph 41: one of the additional units the TN VED code allows (the first is set automatically).
+            foreach ([['additionalUnitRequired','additionalUnit']] as [$flag,$unit]) {
+                $allowed = $entry['units']['additional_unit_codes'] ?? [];
+                if (($goods[$flag]??false)!==($allowed!==[]) || ($allowed===[] ? ($goods[$unit]??null)!==null : !in_array($goods[$unit]??null,$allowed,true))) $this->error($prefix.$unit, 'TARIFF_UNIT', 'Дополнительная единица должна соответствовать выбранному коду ТН ВЭД.');
             }
         }
         if (($goods['tariffFromCatalogue'] ?? false) === true) {

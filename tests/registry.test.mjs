@@ -41,7 +41,9 @@ test('conditional rules only reference declared fields of their scope', () => {
     if (condition.arg) check(condition.arg, field);
   }
   for (const field of registry.fields) check(field.requiredWhen, field);
-  assert.deepEqual(byId.get('declaration.containerNumbers').requiredWhen, {op:'eq',field:'container',value:true});
+  // Graph 19 follows the container list, so the list itself is optional.
+  assert.equal(byId.get('declaration.containerNumbers').requiredWhen, false);
+  assert.ok(byId.get('declaration.container').acquisition.includes('calculated'));
   assert.equal(byId.get('declaration.container').type, 'boolean');
   for (const removed of ['declaration.relatedParties','declaration.methodOneConfirmed','declaration.freightApplicable','goods.ratesDate']) assert.equal(byId.has(removed), false, removed);
 });

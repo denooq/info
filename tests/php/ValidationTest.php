@@ -7,8 +7,9 @@ test('all required initial data is checked; zero, false and inapplicability are 
     truth($valid['valid'],json_encode($valid['errors'],JSON_UNESCAPED_UNICODE));
     foreach(['paymentFactsAvailable'] as $key){$copy=$s;$copy['draft']['declaration'][$key]=null;truth(!$v->validate($copy)['valid'],$key);}
     $copy=$s;$copy['draft']['goods'][0]['statisticalAddition']=null;truth(!$v->validate($copy)['valid']);
-    // Graph 19 is outside the calculation: an incomplete container answer is a review warning, not a calculation error.
-    $s['draft']['declaration']['container']=true;truth($v->validate($s)['valid']);truth((bool)array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['graphId']==='19'&&$e['severity']==='warning'));
+    // Graph 31: a goods container missing from the shipment list is not accepted.
+    $s['draft']['declaration']['containerNumbers']=['MSKU1234567'];$s['draft']['goods'][0]['containerNumbers']=['TGHU7654321'];truth(!$v->validate($s)['valid']);truth((bool)array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['code']==='CONTAINER_UNKNOWN'));
+    $s['draft']['declaration']['containerNumbers']=[];$s['draft']['goods'][0]['containerNumbers']=[];
     $s['draft']['declaration']['container']=false;same(true,$v->validate($s)['valid']);
     $s['draft']['parties'][0]['name']=null;errorCode('DECLARATION_INVALID',fn()=>$v->requireValid($s));
 });
