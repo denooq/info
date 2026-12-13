@@ -63,19 +63,355 @@
     ],
     "currencies": [
       {
-        "code": "KZT",
-        "numeric": "398",
-        "label": "Тенге",
+        "code": "AED",
+        "numeric": "784",
+        "label": "Дирхам (ОАЭ)",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "AFN",
+        "numeric": "971",
+        "label": "Афгани",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ALL",
+        "numeric": "008",
+        "label": "Лек",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "AMD",
+        "numeric": "051",
+        "label": "Армянский драм",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "XCG",
+        "numeric": "532",
+        "label": "Карибский гульден",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "AOA",
+        "numeric": "973",
+        "label": "Кванза",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ARS",
+        "numeric": "032",
+        "label": "Аргентинское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "AUD",
+        "numeric": "036",
+        "label": "Австралийский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "AWG",
+        "numeric": "533",
+        "label": "Арубанский флорин",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "AZN",
+        "numeric": "944",
+        "label": "Азербайджанский манат",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BAM",
+        "numeric": "977",
+        "label": "Конвертируемая марка",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BBD",
+        "numeric": "052",
+        "label": "Барбадосский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BDT",
+        "numeric": "050",
+        "label": "Така",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BGN",
+        "numeric": "975",
+        "label": "Болгарский лев",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BHD",
+        "numeric": "048",
+        "label": "Бахрейнский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BIF",
+        "numeric": "108",
+        "label": "Бурундийский франк",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BMD",
+        "numeric": "060",
+        "label": "Бермудский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BND",
+        "numeric": "096",
+        "label": "Брунейский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BOB",
+        "numeric": "068",
+        "label": "Боливиано",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BRL",
+        "numeric": "986",
+        "label": "Бразильский реал",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BSD",
+        "numeric": "044",
+        "label": "Багамский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BTN",
+        "numeric": "064",
+        "label": "Нгултрум",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BWP",
+        "numeric": "072",
+        "label": "Пула",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BYN",
+        "numeric": "933",
+        "label": "Белорусский рубль",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "BZD",
+        "numeric": "084",
+        "label": "Белизский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CAD",
+        "numeric": "124",
+        "label": "Канадский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CDF",
+        "numeric": "976",
+        "label": "Конголезский франк",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CHF",
+        "numeric": "756",
+        "label": "Швейцарский франк",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CLP",
+        "numeric": "152",
+        "label": "Чилийское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CNY",
+        "numeric": "156",
+        "label": "Юань",
         "source": "reference/expected-output/ и первичные документы двух наборов",
         "status": "sample-observed",
         "quotationNominal": null
       },
       {
-        "code": "USD",
-        "numeric": "840",
-        "label": "Доллар США",
-        "source": "reference/expected-output/ и первичные документы двух наборов",
-        "status": "sample-observed",
+        "code": "COP",
+        "numeric": "170",
+        "label": "Колумбийское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "COU",
+        "numeric": "970",
+        "label": "Единица реальной стоимости",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CRC",
+        "numeric": "188",
+        "label": "Костариканский колон",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CUC",
+        "numeric": "931",
+        "label": "Конвертируемое песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CUP",
+        "numeric": "192",
+        "label": "Кубинское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CVE",
+        "numeric": "132",
+        "label": "Эскудо Кабо-Верде",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "CZK",
+        "numeric": "203",
+        "label": "Чешская крона",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "DJF",
+        "numeric": "262",
+        "label": "Франк Джибути",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "DKK",
+        "numeric": "208",
+        "label": "Датская крона",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "DOP",
+        "numeric": "214",
+        "label": "Доминиканское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "DZD",
+        "numeric": "012",
+        "label": "Алжирский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "EGP",
+        "numeric": "818",
+        "label": "Египетский фунт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ERN",
+        "numeric": "232",
+        "label": "Накфа",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ETB",
+        "numeric": "230",
+        "label": "Эфиопский быр",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
         "quotationNominal": null
       },
       {
@@ -87,15 +423,990 @@
         "quotationNominal": null
       },
       {
-        "code": "CNY",
-        "numeric": "156",
-        "label": "Юань",
+        "code": "FJD",
+        "numeric": "242",
+        "label": "Доллар Фиджи",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "FKP",
+        "numeric": "238",
+        "label": "Фунт Фолклендских островов",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GBP",
+        "numeric": "826",
+        "label": "Фунт стерлингов",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GEL",
+        "numeric": "981",
+        "label": "Лари",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GHS",
+        "numeric": "936",
+        "label": "Ганский седи",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GIP",
+        "numeric": "292",
+        "label": "Гибралтарский фунт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GMD",
+        "numeric": "270",
+        "label": "Даласи",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GNF",
+        "numeric": "324",
+        "label": "Гвинейский франк",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GTQ",
+        "numeric": "320",
+        "label": "Кетсаль",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "GYD",
+        "numeric": "328",
+        "label": "Гайанский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "HKD",
+        "numeric": "344",
+        "label": "Гонконгский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "HNL",
+        "numeric": "340",
+        "label": "Лемпира",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "HRK",
+        "numeric": "191",
+        "label": "Куна",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "HTG",
+        "numeric": "332",
+        "label": "Гурд",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "HUF",
+        "numeric": "348",
+        "label": "Форинт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "IDR",
+        "numeric": "360",
+        "label": "Рупия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ILS",
+        "numeric": "376",
+        "label": "Новый израильский шекель",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "INR",
+        "numeric": "356",
+        "label": "Индийская рупия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "IQD",
+        "numeric": "368",
+        "label": "Иракский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "IRR",
+        "numeric": "364",
+        "label": "Иранский риал",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ISK",
+        "numeric": "352",
+        "label": "Исландская крона",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "JMD",
+        "numeric": "388",
+        "label": "Ямайский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "JOD",
+        "numeric": "400",
+        "label": "Иорданский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "JPY",
+        "numeric": "392",
+        "label": "Иена",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KES",
+        "numeric": "404",
+        "label": "Кенийский шиллинг",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KGS",
+        "numeric": "417",
+        "label": "Сом",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KHR",
+        "numeric": "116",
+        "label": "Риель",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KMF",
+        "numeric": "174",
+        "label": "Коморский франк",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KPW",
+        "numeric": "408",
+        "label": "Северокорейская вона",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KRW",
+        "numeric": "410",
+        "label": "Вона",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KWD",
+        "numeric": "414",
+        "label": "Кувейтский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KYD",
+        "numeric": "136",
+        "label": "Доллар Островов Кайман",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "KZT",
+        "numeric": "398",
+        "label": "Тенге",
         "source": "reference/expected-output/ и первичные документы двух наборов",
         "status": "sample-observed",
+        "quotationNominal": null
+      },
+      {
+        "code": "LAK",
+        "numeric": "418",
+        "label": "Лаосский кип",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "LBP",
+        "numeric": "422",
+        "label": "Ливанский фунт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "LKR",
+        "numeric": "144",
+        "label": "Шри-Ланкийская рупия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "LRD",
+        "numeric": "430",
+        "label": "Либерийский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "LSL",
+        "numeric": "426",
+        "label": "Лоти",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "LYD",
+        "numeric": "434",
+        "label": "Ливийский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MAD",
+        "numeric": "504",
+        "label": "Марокканский дирхам",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MDL",
+        "numeric": "498",
+        "label": "Молдавский лей",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MGA",
+        "numeric": "969",
+        "label": "Малагасийский ариари",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MKD",
+        "numeric": "807",
+        "label": "Денар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MMK",
+        "numeric": "104",
+        "label": "Кьят",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MNT",
+        "numeric": "496",
+        "label": "Тугрик",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MOP",
+        "numeric": "446",
+        "label": "Патака",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MRU",
+        "numeric": "929",
+        "label": "Угия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MUR",
+        "numeric": "480",
+        "label": "Маврикийская рупия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MVR",
+        "numeric": "462",
+        "label": "Руфия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MWK",
+        "numeric": "454",
+        "label": "Малавийская квача",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MXN",
+        "numeric": "484",
+        "label": "Мексиканское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MYR",
+        "numeric": "458",
+        "label": "Малайзийский ринггит",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "MZN",
+        "numeric": "943",
+        "label": "Мозамбикский метикал",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "NAD",
+        "numeric": "516",
+        "label": "Доллар Намибии",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "NGN",
+        "numeric": "566",
+        "label": "Найра",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "NIO",
+        "numeric": "558",
+        "label": "Золотая кордоба",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "NOK",
+        "numeric": "578",
+        "label": "Норвежская крона",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "NPR",
+        "numeric": "524",
+        "label": "Непальская рупия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "NZD",
+        "numeric": "554",
+        "label": "Новозеландский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "OMR",
+        "numeric": "512",
+        "label": "Оманский риал",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "PAB",
+        "numeric": "590",
+        "label": "Бальбоа",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "PEN",
+        "numeric": "604",
+        "label": "Соль",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "PGK",
+        "numeric": "598",
+        "label": "Кина",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "PHP",
+        "numeric": "608",
+        "label": "Филиппинское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "PKR",
+        "numeric": "586",
+        "label": "Пакистанская рупия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "PLN",
+        "numeric": "985",
+        "label": "Злотый",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "PYG",
+        "numeric": "600",
+        "label": "Гуарани",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "QAR",
+        "numeric": "634",
+        "label": "Катарский риал",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "RON",
+        "numeric": "946",
+        "label": "Румынский лей",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "RSD",
+        "numeric": "941",
+        "label": "Сербский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "RUB",
+        "numeric": "643",
+        "label": "Российский рубль",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "RWF",
+        "numeric": "646",
+        "label": "Франк Руанды",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SAR",
+        "numeric": "682",
+        "label": "Саудовский риял",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SBD",
+        "numeric": "090",
+        "label": "Доллар Соломоновых Островов",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SCR",
+        "numeric": "690",
+        "label": "Сейшельская рупия",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SDG",
+        "numeric": "938",
+        "label": "Суданский фунт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SEK",
+        "numeric": "752",
+        "label": "Шведская крона",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SGD",
+        "numeric": "702",
+        "label": "Сингапурский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SHP",
+        "numeric": "654",
+        "label": "Фунт Святой Елены",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SLL",
+        "numeric": "694",
+        "label": "Леоне",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SLE",
+        "numeric": "925",
+        "label": "Леоне",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SOS",
+        "numeric": "706",
+        "label": "Сомалийский шиллинг",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SRD",
+        "numeric": "968",
+        "label": "Суринамский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SSP",
+        "numeric": "728",
+        "label": "Южносуданский фунт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "STN",
+        "numeric": "930",
+        "label": "Добра",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SVC",
+        "numeric": "222",
+        "label": "Сальвадорский колон",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SYP",
+        "numeric": "760",
+        "label": "Сирийский фунт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "SZL",
+        "numeric": "748",
+        "label": "Лилангени",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "THB",
+        "numeric": "764",
+        "label": "Бат",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TJS",
+        "numeric": "972",
+        "label": "Сомони",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TMT",
+        "numeric": "934",
+        "label": "Новый туркменский манат",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TND",
+        "numeric": "788",
+        "label": "Тунисский динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TOP",
+        "numeric": "776",
+        "label": "Паанга",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TRY",
+        "numeric": "949",
+        "label": "Турецкая лира",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TTD",
+        "numeric": "780",
+        "label": "Доллар Тринидада и Тобаго",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TWD",
+        "numeric": "901",
+        "label": "Новый тайваньский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "TZS",
+        "numeric": "834",
+        "label": "Танзанийский шиллинг",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "UAH",
+        "numeric": "980",
+        "label": "Гривна",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "UGX",
+        "numeric": "800",
+        "label": "Угандийский шиллинг",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "USD",
+        "numeric": "840",
+        "label": "Доллар США",
+        "source": "reference/expected-output/ и первичные документы двух наборов",
+        "status": "sample-observed",
+        "quotationNominal": null
+      },
+      {
+        "code": "UYI",
+        "numeric": "940",
+        "label": "Уругвайское песо в индексированных единицах",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "UYU",
+        "numeric": "858",
+        "label": "Уругвайское песо",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "UZS",
+        "numeric": "860",
+        "label": "Узбекский сум",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "VES",
+        "numeric": "928",
+        "label": "Боливар Соберано",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "VND",
+        "numeric": "704",
+        "label": "Донг",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "VUV",
+        "numeric": "548",
+        "label": "Вату",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "WST",
+        "numeric": "882",
+        "label": "Тала",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "XAF",
+        "numeric": "950",
+        "label": "Франк КФА ВЕАС",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "XCD",
+        "numeric": "951",
+        "label": "Восточно-карибский доллар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "XDR",
+        "numeric": "960",
+        "label": "СДР (специальные права заимствования)",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "XOF",
+        "numeric": "952",
+        "label": "Франк КФА ВСЕАО",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "XPF",
+        "numeric": "953",
+        "label": "Франк КФП",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "YER",
+        "numeric": "886",
+        "label": "Йеменский риал",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ZAR",
+        "numeric": "710",
+        "label": "Рэнд",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ZMW",
+        "numeric": "967",
+        "label": "Замбийская квача",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "ZWG",
+        "numeric": "924",
+        "label": "Зимбабвийский золотой",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
+        "quotationNominal": null
+      },
+      {
+        "code": "XAD",
+        "numeric": "396",
+        "label": "Арабский расчетный динар",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 23)",
+        "status": "official-classifier",
         "quotationNominal": null
       }
     ],
     "transportModes": [
+      {
+        "code": "10",
+        "label": "Морской/речной транспорт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "SEA",
+          "BY SEA",
+          "OCEAN",
+          "SEA FREIGHT",
+          "VESSEL",
+          "МОРСКОЙ",
+          "МОРЕМ"
+        ]
+      },
+      {
+        "code": "20",
+        "label": "Железнодорожный транспорт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "RAIL",
+          "RAILWAY",
+          "BY RAIL",
+          "RAIL FREIGHT",
+          "Ж/Д",
+          "ЖЕЛЕЗНОДОРОЖНЫЙ"
+        ]
+      },
+      {
+        "code": "30",
+        "label": "Автодорожный транспорт, за исключением транспортных средств с кодами 31, 32",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "ROAD",
+          "BY ROAD",
+          "TRUCK",
+          "BY TRUCK",
+          "АВТО",
+          "АВТОМОБИЛЬНЫЙ",
+          "АВТОТРАНСПОРТ"
+        ]
+      },
       {
         "code": "31",
         "label": "Автомобильный транспорт",
@@ -104,11 +1415,85 @@
         "verifiedOn": "2026-11-12"
       },
       {
+        "code": "32",
+        "label": "Состав транспортных средств (тягач с прицепом (-ами) и полуприцепом (-ами))",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13"
+      },
+      {
         "code": "40",
         "label": "Воздушный транспорт",
         "source": "reference/expected-output/S116510021328.xml",
         "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
+        "verifiedOn": "2026-11-12",
+        "aliases": [
+          "AIR",
+          "BY AIR",
+          "AIR FREIGHT",
+          "AIRFREIGHT",
+          "AIR CARGO",
+          "AVIA",
+          "АВИА",
+          "АВИАПЕРЕВОЗКА",
+          "АВИАТРАНСПОРТ",
+          "ВОЗДУШНЫЙ"
+        ]
+      },
+      {
+        "code": "50",
+        "label": "Почтовое отправление",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "POST",
+          "MAIL",
+          "POSTAL",
+          "ПОЧТА"
+        ]
+      },
+      {
+        "code": "71",
+        "label": "Трубопроводный транспорт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "PIPELINE"
+        ]
+      },
+      {
+        "code": "72",
+        "label": "Линии электропередачи",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13"
+      },
+      {
+        "code": "80",
+        "label": "Внутренний водный транспорт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "INLAND WATERWAY",
+          "RIVER"
+        ]
+      },
+      {
+        "code": "90",
+        "label": "Транспортное средство, перемещающееся в качестве товара своим ходом",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13"
+      },
+      {
+        "code": "99",
+        "label": "Прочие",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 3)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13"
       }
     ],
     "transportTypes": [
@@ -188,18 +1573,171 @@
     ],
     "deliveryTerms": [
       {
-        "code": "CPT",
-        "label": "Перевозка оплачена до указанного места",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
+        "code": "EXW",
+        "label": "Франко-завод",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "EX WORKS"
+        ]
       },
       {
         "code": "FCA",
         "label": "Франко-перевозчик в указанном месте",
         "source": "reference/expected-output/S116510021328.xml",
         "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
+        "verifiedOn": "2026-11-12",
+        "aliases": [
+          "FREE CARRIER"
+        ]
+      },
+      {
+        "code": "FAS",
+        "label": "Свободно вдоль борта судна",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "FREE ALONGSIDE SHIP"
+        ]
+      },
+      {
+        "code": "FOB",
+        "label": "Свободно на борту судна",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "FREE ON BOARD"
+        ]
+      },
+      {
+        "code": "CFR",
+        "label": "Стоимость и фрахт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "COST AND FREIGHT"
+        ]
+      },
+      {
+        "code": "CIF",
+        "label": "Стоимость, страхование и фрахт",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "COST, INSURANCE AND FREIGHT"
+        ]
+      },
+      {
+        "code": "CPT",
+        "label": "Перевозка оплачена до указанного места",
+        "source": "reference/expected-output/S116510021328.xml",
+        "status": "sample-observed",
+        "verifiedOn": "2026-11-12",
+        "aliases": [
+          "CARRIAGE PAID TO"
+        ]
+      },
+      {
+        "code": "CIP",
+        "label": "Перевозка и страхование оплачены до…",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "CARRIAGE AND INSURANCE PAID TO"
+        ]
+      },
+      {
+        "code": "DAF",
+        "label": "Франко-граница",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED AT FRONTIER"
+        ]
+      },
+      {
+        "code": "DAT",
+        "label": "Поставка на терминале",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED AT TERMINAL"
+        ]
+      },
+      {
+        "code": "DAP",
+        "label": "Поставка в пункте",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED AT PLACE"
+        ]
+      },
+      {
+        "code": "DES",
+        "label": "Поставка с судна",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED EX SHIP"
+        ]
+      },
+      {
+        "code": "DEQ",
+        "label": "Поставка с пристани",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED EX QUAY"
+        ]
+      },
+      {
+        "code": "DDU",
+        "label": "Поставка без оплаты пошлины",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED DUTY UNPAID"
+        ]
+      },
+      {
+        "code": "DDP",
+        "label": "Поставка с оплатой пошлины",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED DUTY PAID"
+        ]
+      },
+      {
+        "code": "DPU",
+        "label": "Доставка до места разгрузки",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13",
+        "aliases": [
+          "DELIVERED AT PLACE UNLOADED"
+        ]
+      },
+      {
+        "code": "XXX",
+        "label": "Иное наименование условия поставки",
+        "source": "reference/classifiers/decision-378-adilet-2026-11-23.html (приложение 13)",
+        "status": "official-classifier",
+        "verifiedOn": "2026-12-13"
       }
     ],
     "procedures": [

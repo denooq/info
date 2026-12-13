@@ -48,6 +48,8 @@ final class CompactGraphs
                 if($editor['editorKind']==='documents'&&$choices!==[])$status='conflict';
                 $currentValue=$saved['value']??$value;
                 if(($saved!==null||$editor['editorKind']==='documents')&&$status==='conflict'&&$currentValue!==''&&$currentValue!==null&&!in_array($currentValue,array_column($choices,'value'),true))$choices[]=['id'=>'graph-manual-'.hash('sha256',$address.$currentValue),'value'=>$currentValue,'label'=>'Сохранённое значение','evidenceIds'=>$evidence,'kind'=>'manual'];
+                // A filled graph is not a conflict: other document variants stay selectable in the source window.
+                if($status==='conflict'&&$editor['editorKind']!=='documents'&&!Conditions::missing($currentValue)&&trim((string)$currentValue)!=='')$status=$saved['status']??'auto';
                 if($saved!==null&&($saved['status']??'')==='selected'&&$evidence===[]&&$status!=='conflict')$status='manual';
                 $origin = $saved === null && $status === 'auto' && $evidence === [] ? $this->origin($draft, $graph, $id) : null;
                 $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'origin'=>$origin,'mirrorOf'=>null,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
@@ -73,6 +75,21 @@ final class CompactGraphs
             $items[$index] = [...$item, 'value'=>$missing ? null : $source['value'], 'status'=>$missing ? 'missing' : 'mirrored', 'origin'=>null, 'mirrorOf'=>$sourceId, 'evidenceIds'=>$missing ? [] : $source['evidenceIds'], 'error'=>null];
         }
         return $items;
+    }
+
+    /** Graph 16 as in the print form: the one origin country of graph 34, "РАЗНЫЕ" for several, empty without goods countries. */
+    public static function originCountries(array $goods): array
+    {
+        return array_values(array_unique(array_filter(array_map(fn(array $row): string => (string)($row['originCountry'] ?? ''), $goods), fn(string $code): bool => $code !== '')));
+    }
+
+    public static function originText(array $goods): ?string
+    {
+        $codes = self::originCountries($goods);
+        if ($codes === []) return null;
+        if (count($codes) > 1) return 'РАЗНЫЕ';
+        $country = (new Classifiers())->country($codes[0]);
+        return $codes[0] . ($country === null ? '' : ' — ' . $country['name']);
     }
 
     public static function address(string $graphId, ?string $entityId): string { return 'graph/'.$graphId.'/'.($entityId ?? '_'); }
@@ -146,7 +163,7 @@ final class CompactGraphs
             '1' => $this->parts($d, ['kind','procedure','format']),
             '5' => (string)count($draft['goods']),
             '6' => isset($d['packageCount']) ? (string)$d['packageCount'] : null,
-            '11' => $d['tradeCountry'], '15' => $d['dispatchCountry'], '16' => $d['originCountry'], '17' => 'KZ — КАЗАХСТАН',
+            '11' => $d['tradeCountry'], '15' => $d['dispatchCountry'], '16' => self::originText($draft['goods']), '17' => 'KZ — КАЗАХСТАН',
             '19' => $d['container']===null?null:($d['container']?$this->compound($d,['container','containerNumbers']):'Нет'),
             '20' => $this->compound($d, ['deliveryCode','deliveryPlace']),
             '22' => $this->parts($d, ['invoiceCurrency','invoiceTotal']),

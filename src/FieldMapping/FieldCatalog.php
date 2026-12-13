@@ -23,7 +23,8 @@ final class FieldCatalog
     {
         $targets = [];
         foreach ($this->graphs() as $graph) {
-            if ($graph['id'] === '44' || !in_array($graph['fillMode'], ['extract', 'mixed'], true)) continue;
+            // Graph 44 is built from documentRecords; graph 16 is computed from the goods origin countries (graph 34).
+            if (in_array($graph['id'], ['44', '16'], true) || !in_array($graph['fillMode'], ['extract', 'mixed'], true)) continue;
             $documentPriority = array_filter($graph['priority'], static fn(array $item): bool => $item['role'] !== null) !== [];
             foreach ($graph['fields'] as $field) {
                 $acquisition = $field['acquisition'] ?? [];

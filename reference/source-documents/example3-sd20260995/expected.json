@@ -13,7 +13,6 @@
     { "graphId": "8", "field": "party.taxId", "line": null, "value": "210440012368", "match": "equals", "documentCode": null },
     { "graphId": "11", "field": "declaration.tradeCountry", "line": null, "value": "CN", "match": "equals", "documentCode": "03011" },
     { "graphId": "14", "field": "party.name", "line": null, "value": "GEOFIX", "match": "contains", "documentCode": "04021" },
-    { "graphId": "16", "field": "declaration.originCountry", "line": null, "value": "CN", "match": "equals", "documentCode": "04021" },
     { "graphId": "18", "field": "transport.registration", "line": null, "value": "553AID19", "match": "contains", "documentCode": "02016" },
     { "graphId": "20", "field": "declaration.deliveryCode", "line": null, "value": "EXW", "match": "equals", "documentCode": "04021" },
     { "graphId": "22", "field": "declaration.invoiceCurrency", "line": null, "value": "CNY", "match": "equals", "documentCode": "04021" },

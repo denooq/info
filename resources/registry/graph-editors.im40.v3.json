@@ -278,16 +278,12 @@
       "graphId": "16",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "fields",
-      "visibleInputs": [
-        "declaration.originCountry"
-      ],
-      "typedBindings": [
-        "declaration.originCountry"
-      ],
+      "editorKind": "readonly",
+      "visibleInputs": [],
+      "typedBindings": [],
       "textBinding": null,
       "requiredWhen": true,
-      "readOnlyWhen": false,
+      "readOnlyWhen": true,
       "childPositions": [],
       "presentation": {
         "layout": "framed",

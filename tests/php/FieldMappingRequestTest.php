@@ -40,7 +40,11 @@ test('request carries the full text of every recognized document and all targets
     same(['goodsLines', 'documentRecords', 'candidates'], $request['tasks']);
     same(10, count($request['documents']));
     same(count($targets), count($request['fields']));
-    same(['graphId', 'graph', 'field', 'label', 'type', 'scope'], array_keys($request['fields'][0]));
+    same(['graphId', 'graph', 'field', 'label', 'type', 'scope'], array_slice(array_keys($request['fields'][0]), 0, 6));
+    $modes = array_values(array_filter($request['fields'], static fn(array $field): bool => $field['field'] === 'transport.mode'));
+    same('transportModes', $modes[0]['catalog']);
+    same(['code' => '40', 'name' => 'Воздушный транспорт'], array_values(array_filter($request['catalogs']['transportModes'], static fn(array $entry): bool => $entry['code'] === '40'))[0]);
+    truth(isset($request['catalogs']['deliveryTerms']) && !isset($request['catalogs']['countries']) && !isset($request['catalogs']['packages']), 'Only complete small catalogs are sent');
     truth(!str_contains($json, 'priority') && !str_contains($json, 'товаротранспортный документ >'), 'Priorities must not be sent');
     truth(!str_contains($json, '![img-'), 'Image placeholders are dropped');
     foreach ($ocr['documents'] as $document) {

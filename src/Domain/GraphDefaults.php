@@ -13,6 +13,8 @@ final class GraphDefaults
     {
         self::set($draft,'declaration',null,'destinationCountry','KZ','profile');
         self::set($draft,'declaration',null,'goodsCount',count($draft['goods']),'rule');
+        $origins=CompactGraphs::originCountries($draft['goods']);
+        self::set($draft,'declaration',null,'originCountry',count($origins)===1?$origins[0]:null,'rule');
         self::fill($draft,'declaration',null,'transactionCode','010');
         self::fill($draft,'declaration',null,'transactionFeature','00');
         self::transport($draft);
@@ -85,6 +87,13 @@ final class GraphDefaults
         elseif (array_intersect($kinds, self::AIR_DOCUMENTS) !== []) $mode = '40';
         elseif ($kinds === []) { $mode = '31'; $status = 'profile'; }
         $border = null;
+        // A document value that is not a transport mode code ("AIR") gives way to the code of the transport document.
+        $codes = array_column(Registry::resource('catalogs')['lists']['transportModes'], 'code');
+        if ($mode !== null) foreach ($draft['transports'] as &$row) {
+            $meta = $draft['fieldStates'][Draft::address('transport', $row['id'], 'mode')] ?? [];
+            if (!Conditions::missing($row['mode'] ?? null) && !in_array($row['mode'], $codes, true) && !in_array($meta['status'] ?? null, ['manual','selected'], true)) $row['mode'] = null;
+        }
+        unset($row);
         foreach ($draft['transports'] as $row) {
             self::fill($draft, 'transport', $row['id'], 'mode', $mode, $status, self::TRANSPORT_RULE);
             if (($row['stage'] ?? null) === 'border') $border = $row['id'];

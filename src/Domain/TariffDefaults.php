@@ -5,6 +5,8 @@ namespace Customs\Domain;
 final class TariffDefaults
 {
     public const VERSION = 'tariff-units-v2';
+    /** Nomenclature unit code of pieces ("шт"). */
+    public const PIECES = '796';
     public const UNIT_FIELDS = ['additionalUnitRequired','additionalUnit','secondaryAdditionalUnitRequired','secondaryAdditionalUnit'];
 
     public function apply(array $state): array
@@ -37,7 +39,12 @@ final class TariffDefaults
             $units = $entry['units']['additional_unit_codes'];
             foreach ([['additionalUnitRequired','additionalUnit','additionalQuantity',0], ['secondaryAdditionalUnitRequired','secondaryAdditionalUnit','secondaryAdditionalQuantity',1]] as [$flag,$unit,$quantity,$index]) {
                 $newUnit = $units[$index] ?? null;
-                if (($goods[$unit] ?? null) !== $newUnit && ($goods[$quantity] ?? null) !== null) $this->set($state, $goods, $quantity, null, $evidence);
+                // The invoice line quantity found by the AI is a piece count: it stays when the unit first becomes "шт" (796).
+                $quantityMeta = $state['draft']['fieldStates'][$prefix.$quantity] ?? [];
+                $fromDocument = ($quantityMeta['status'] ?? null) === 'auto' && ($quantityMeta['evidenceIds'] ?? []) !== [];
+                $pieces = $newUnit === self::PIECES && ($goods[$unit] ?? null) === null && $fromDocument;
+                $unused = $newUnit === null && $fromDocument;
+                if (($goods[$quantity] ?? null) !== null && ((($goods[$unit] ?? null) !== $newUnit && !$pieces) || $unused)) $this->set($state, $goods, $quantity, null, $evidence);
                 $this->set($state, $goods, $flag, $newUnit !== null, $evidence);
                 $this->set($state, $goods, $unit, $newUnit, $evidence);
             }
