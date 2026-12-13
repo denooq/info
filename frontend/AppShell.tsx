@@ -5,18 +5,24 @@ import {formatElapsed} from './recognition';
 export type View='declarations'|'dt40';
 export type Overlay={label:string;details?:string;note?:string;startedAt:number};
 
-type MenuProps={collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=>void;onDt40:()=>void};
+type MenuProps={collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=>void;onDt40:()=>void;onReset?:()=>void;resetDisabled?:boolean};
 
-/** Left menu: user block on top, "Декларация" with the nested "ДТ40"; collapses into a narrow rail. */
-export function SideMenu({collapsed,view,onToggle,onDeclarations,onDt40}:MenuProps) {
+export const RESET_CONFIRM='Сбросить сессию? Загруженные документы и все введённые данные будут удалены, начнётся новая декларация.';
+
+/** Left menu: user block on top, "Декларация" with the nested "ДТ40", "Сбросить сессию"; collapses into a narrow rail. */
+export function SideMenu({collapsed,view,onToggle,onDeclarations,onDt40,onReset,resetDisabled}:MenuProps) {
+  const reset=()=>{if(onReset&&window.confirm(RESET_CONFIRM))onReset();};
   return <aside className={`side-menu${collapsed?' collapsed':''}`} aria-label="Меню">
     <div className="menu-user"><span className="avatar" aria-hidden="true">П</span>{!collapsed&&<div><b>Пользователь</b><small>Личный кабинет</small></div>}
       {!collapsed&&<button type="button" className="menu-toggle" aria-label="Свернуть меню" onClick={onToggle}>‹</button>}</div>
     {collapsed
-      ?<nav className="menu-rail" aria-label="Разделы"><button type="button" className={`rail-item${view==='dt40'?' active':''}`} aria-label="ДТ40" title="ДТ40" onClick={onDt40}><span aria-hidden="true"/></button></nav>
+      ?<nav className="menu-rail" aria-label="Разделы"><button type="button" className={`rail-item${view==='dt40'?' active':''}`} aria-label="ДТ40" title="ДТ40" onClick={onDt40}><span aria-hidden="true"/></button>
+        {onReset&&<button type="button" className="rail-item rail-reset" aria-label="Сбросить сессию" title="Сбросить сессию" disabled={resetDisabled} onClick={reset}><b aria-hidden="true">↺</b></button>}</nav>
       :<nav className="menu-items" aria-label="Разделы"><p className="menu-label">Документы</p>
         <button type="button" className={`menu-item${view==='declarations'?' current':''}`} aria-current={view==='declarations'?'page':undefined} onClick={onDeclarations}><span className="menu-icon" aria-hidden="true"/>Декларация</button>
-        <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}>ДТ40</button></nav>}
+        <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}>ДТ40</button>
+        {onReset&&<><p className="menu-label">Сессия</p>
+        <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><span className="menu-reset-icon" aria-hidden="true">↺</span>Сбросить сессию</button></>}</nav>}
     {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}>›</button>}
   </aside>;
 }
