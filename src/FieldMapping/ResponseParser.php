@@ -59,6 +59,7 @@ final class ResponseParser
             'fileName' => $fileName === null ? null : trim($fileName),
             'page' => self::isPositiveInt($entry['page'] ?? null) ? (int) $entry['page'] : null,
             'quote' => $quote,
+            'trailer' => ($entry['trailer'] ?? false) === true || ($entry['trailer'] ?? null) === 'true',
         ];
     }
 
@@ -91,7 +92,17 @@ final class ResponseParser
             'date' => self::nullableText($entry['date'] ?? null),
             'dateQuote' => self::nullableText($entry['dateQuote'] ?? null),
             'page' => self::isPositiveInt($entry['page'] ?? null) ? (int) $entry['page'] : null,
+            'transportLeg' => self::transportLeg($entry['transportLeg'] ?? null),
         ];
+    }
+
+    /** first, last, single or unknown; anything else (or nothing) is unknown: the model must not guess. */
+    private static function transportLeg(mixed $value): ?string
+    {
+        $text = self::nullableText($value);
+        if ($text === null) return null;
+        $text = strtolower($text);
+        return in_array($text, MappingAssembler::TRANSPORT_LEGS, true) ? $text : 'unknown';
     }
 
     private static function scalar(mixed $value): ?string

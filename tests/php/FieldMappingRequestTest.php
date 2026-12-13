@@ -51,7 +51,7 @@ test('request carries the full text of every recognized document and all targets
         if ($document['status'] !== 'recognized') continue;
         foreach ($document['pages'] as $page) truth(str_contains($json, json_encode(MappingRequestBuilder::cleanText($page['text']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'Full page text of ' . $document['fileName']);
     }
-    truth(str_contains($builder->system(), 'field-mapping-v1'), 'Prompt version');
+    truth(str_contains($builder->system(), 'field-mapping-v2'), 'Prompt version');
 });
 
 test('targets split into declaration, parties and goods groups with their own tasks', function (): void {
@@ -61,4 +61,20 @@ test('targets split into declaration, parties and goods groups with their own ta
     truth(in_array('31', $groups['goods'], true) && in_array('2', $groups['parties'], true) && in_array('22', $groups['declaration'], true), 'Group membership');
     same(['goodsLines', 'candidates'], MappingRequestBuilder::groupTasks('goods'));
     same(['documentRecords', 'candidates'], MappingRequestBuilder::groupTasks('declaration'));
+});
+
+test('prompt v2 carries the field description rules and keeps the parties rule', function (): void {
+    $system = (new MappingRequestBuilder())->system();
+    same('field-mapping-v2', MappingRequestBuilder::PROMPT_VERSION);
+    foreach (['transportLeg', 'Chargeable Weight', 'Flight No.', '"trailer": true', 'страну банка продавца', 'валюта цены договора', 'Для импорта лица 9 и 14 — это покупатель/импортёр', 'первого участка перевозки'] as $rule) {
+        truth(str_contains($system, $rule), 'Missing prompt rule: ' . $rule);
+    }
+});
+
+test('small code catalogs travel with the request: graph 30 gets the 12 goods locations, countries stay out', function (): void {
+    $targets = array_values(array_filter((new FieldCatalog())->targets(), static fn(array $t): bool => in_array($t['graphId'], ['18', '30', '41'], true)));
+    $request = json_decode((new MappingRequestBuilder())->user(sd20260995Ocr(), $targets), true, 512, JSON_THROW_ON_ERROR);
+    same(12, count($request['catalogs']['goodsLocations']));
+    same(['00', '99'], array_column($request['catalogs']['registrationCountries'], 'code'));
+    truth(isset($request['catalogs']['nomenclatureUnits']) && !isset($request['catalogs']['countries']) && !isset($request['catalogs']['customsOffices']), 'Large catalogs are not sent');
 });

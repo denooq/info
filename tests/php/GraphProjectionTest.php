@@ -24,7 +24,7 @@ test('a cited shipment place count creates one shared group and manual package e
 });
 test('graph 36 defaults only an untouched ordinary product to no preference and preserves confirmed preferences',function():void {
     $registry=new Customs\Domain\Registry();$draft=(new Customs\Domain\Draft($registry))->empty();$goodsId=$draft['goods'][0]['id'];$draft=Customs\Domain\GraphDefaults::apply($draft);
-    same(false,$draft['goods'][0]['hasPreference']);foreach(['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'] as $key)same('ОО',$draft['goods'][0][$key]);same('profile',$draft['fieldStates']['goods/'.$goodsId.'/hasPreference']['status']);
+    same(false,$draft['goods'][0]['hasPreference']);foreach(\Customs\Domain\GraphDefaults::PLAIN_PREFERENCE as $key=>$code)same($code,$draft['goods'][0][$key]);same('profile',$draft['fieldStates']['goods/'.$goodsId.'/hasPreference']['status']);
     $draft['goods'][0]['hasPreference']=true;$draft['goods'][0]['preferenceDuty']='ОО';$draft['fieldStates']['goods/'.$goodsId.'/hasPreference']=['status'=>'manual','candidateId'=>null,'evidenceIds'=>[]];
     $next=Customs\Domain\GraphDefaults::apply($draft);same(true,$next['goods'][0]['hasPreference']);same('ОО',$next['goods'][0]['preferenceDuty']);
     $draft=(new Customs\Domain\Draft($registry))->empty();$draft['goods'][0]['commodityCode']='3004900000';$next=Customs\Domain\GraphDefaults::apply($draft);same(null,$next['goods'][0]['hasPreference']);

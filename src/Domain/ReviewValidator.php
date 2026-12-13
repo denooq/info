@@ -84,7 +84,7 @@ final class ReviewValidator
             if($required)$this->error($target,$graphId,'REQUIRED','Заполните обязательное значение графы.');return;}
         foreach((new Normalizer())->issues($field,$value) as $message) {
             $catalog=Registry::resource('catalogs')['fieldCatalogs'][$field['id']]??null;
-            if(str_contains($message,'справочник')&&!in_array($catalog,['countries','documentKinds'],true)&&$field['id']!=='goods.commodityCode'&&(in_array($meta['status']??'',['manual','selected'],true)||($meta['status']??'')==='nbk'))continue;
+            if(str_contains($message,'справочник')&&!in_array($catalog,Registry::COMPLETE_CATALOGS,true)&&$field['id']!=='goods.commodityCode'&&(in_array($meta['status']??'',['manual','selected'],true)||($meta['status']??'')==='nbk'))continue;
             $this->error($target,$graphId,'VALUE',$message);
         }
     }

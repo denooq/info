@@ -11,8 +11,8 @@ use Customs\Domain\Registry;
  */
 final class MappingRequestBuilder
 {
-    public const PROMPT_VERSION = 'field-mapping-v1';
-    private const PROMPT = __DIR__ . '/../../resources/prompts/field-mapping.v1.txt';
+    public const PROMPT_VERSION = 'field-mapping-v2';
+    private const PROMPT = __DIR__ . '/../../resources/prompts/field-mapping.v2.txt';
 
     /** Request groups used when the whole set does not fit the context limit. */
     public const GROUPS = ['declaration', 'parties', 'goods'];
@@ -53,17 +53,20 @@ final class MappingRequestBuilder
     }
 
     /**
-     * Complete lists sent with the request (code and name of each entry). Countries and currencies are large and
-     * follow ISO codes from the prompt; partial sample lists are not sent so the model is not pushed to a wrong code.
+     * Complete lists of up to 100 entries sent with the request (code and name of each entry). Countries,
+     * currencies and customs offices are large and follow the coding rule of the prompt (ISO codes).
      */
-    public const SENT_CATALOGS = ['transportModes', 'deliveryTerms'];
+    public const SENT_CATALOGS = ['transportModes', 'deliveryTerms', 'goodsLocations', 'containerFlags', 'units', 'nomenclatureUnits', 'registrationCountries'];
+    public const MAX_SENT_ENTRIES = 100;
 
     public static function catalogs(array $catalogs, array $names): array
     {
         $result = [];
         foreach ($names as $name) {
             $list = $catalogs['lists'][$name] ?? [];
-            if ($list === [] || !in_array($name, self::SENT_CATALOGS, true)) continue;
+            // Registration countries: only the special values (00 unknown, 99 different countries); the rest are ISO codes.
+            if ($name === 'registrationCountries') $list = array_values(array_filter($list, static fn(array $entry): bool => preg_match('/^[A-Z]{2}$/', (string) $entry['code']) !== 1));
+            if ($list === [] || count($list) > self::MAX_SENT_ENTRIES || !in_array($name, self::SENT_CATALOGS, true)) continue;
             $result[$name] = array_map(static fn(array $entry): array => ['code' => $entry['code'], 'name' => $entry['label']], $list);
         }
         return $result;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Customs\FieldMapping;
 
 use Customs\Domain\Draft;
-use Customs\Domain\SourceRoles;
+use Customs\Domain\GraphPriorities;
 
 /**
  * Declaration fields the AI searches for, built from the graph registries:
@@ -25,7 +25,7 @@ final class FieldCatalog
         foreach ($this->graphs() as $graph) {
             // Graph 44 is built from documentRecords; graph 16 is computed from the goods origin countries (graph 34).
             if (in_array($graph['id'], ['44', '16'], true) || !in_array($graph['fillMode'], ['extract', 'mixed'], true)) continue;
-            $documentPriority = array_filter($graph['priority'], static fn(array $item): bool => $item['role'] !== null) !== [];
+            $documentPriority = array_filter($graph['priority'], static fn(array $item): bool => $item['codes'] !== []) !== [];
             foreach ($graph['fields'] as $field) {
                 $acquisition = $field['acquisition'] ?? [];
                 if (!in_array('extract', $acquisition, true) && !(in_array('calculated', $acquisition, true) && $documentPriority)) continue;
@@ -59,7 +59,7 @@ final class FieldCatalog
         return ['entityId' => $entityId, 'address' => Draft::address($target['fieldScope'], $entityId, $target['key'])];
     }
 
-    /** Every graph with its title, fill mode and resolved document priority. */
+    /** Every graph with its title, fill mode and document priority (graph-priorities.v3.json). */
     public function graphs(): array
     {
         if ($this->graphs !== null) return $this->graphs;
@@ -68,18 +68,9 @@ final class FieldCatalog
         foreach (self::json('graphs.sources.v2.json')['graphs'] as $graph) $sources[$graph['id']] = $graph;
         $fields = [];
         foreach (self::json('fields.v1.json')['fields'] as $field) $fields[$field['id']] = $field;
-        $roles = SourceRoles::data()['roles'];
         $this->graphs = [];
         foreach ($bindings as $binding) {
-            $priority = [];
-            foreach ($sources[$binding['id']]['priorities'] ?? [] as $index => $label) {
-                if (!is_string($label) || trim($label) === '') continue;
-                $role = null; $codes = [];
-                foreach ($roles as $name => $item) {
-                    if (mb_strtolower(trim($label)) === $item['sourceLabel']) { $role = $name; $codes = $item['codes']; }
-                }
-                $priority[] = ['rank' => $index + 1, 'label' => trim($label), 'role' => $role, 'codes' => $codes];
-            }
+            $priority = GraphPriorities::levels($binding['id']);
             $this->graphs[] = [
                 'id' => $binding['id'],
                 'title' => $sources[$binding['id']]['title'] ?? $binding['id'],

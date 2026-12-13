@@ -38,3 +38,14 @@ test('parser rejects a response without any result section', function (): void {
     errorCode('INVALID_MODEL_RESPONSE', fn() => (new ResponseParser())->parse(['answer' => 'I could not find anything']));
     errorCode('INVALID_MODEL_RESPONSE', fn() => (new ResponseParser())->parse(['candidates' => 'none']));
 });
+
+test('parser keeps the transport leg of a document record and turns anything unexpected into unknown', function (): void {
+    $parsed = (new ResponseParser())->parse(['documentRecords' => [
+        ['fileName' => 'a.pdf', 'transportLeg' => 'first'],
+        ['fileName' => 'b.pdf', 'transportLeg' => 'LAST'],
+        ['fileName' => 'c.pdf', 'transportLeg' => 'unknown'],
+        ['fileName' => 'd.pdf', 'transportLeg' => 'middle'],
+        ['fileName' => 'e.pdf'],
+    ]]);
+    same(['first', 'last', 'unknown', 'unknown', null], array_column($parsed['documentRecords'], 'transportLeg'));
+});

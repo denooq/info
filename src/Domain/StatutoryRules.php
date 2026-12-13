@@ -48,7 +48,8 @@ final class StatutoryRules
             } elseif ($available) {
                 $plain = ($goods['hasPreference'] ?? null) === false;
                 foreach (['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'] as $key) {
-                    if (!in_array($goods[$key] ?? null, ['ОО','OO','00'], true)) $plain = false;
+                    // Excise: Z (not excisable) or О; «ОО» is kept for drafts saved before the one-letter element.
+                    if (!in_array($goods[$key] ?? null, $key === 'preferenceExcise' ? ['Z','О','ОО','OO','00'] : ['ОО','OO','00'], true)) $plain = false;
                 }
                 if (!$plain || ($goods['tariffConfirmed'] ?? null) !== true) {
                     $status = 'needs_confirmation'; $message = 'Подтвердите применимость стандартного импорта без льгот, акциза, исключений ВТО и защитных пошлин; проверьте базовую ставку ТН ВЭД и сноски.';

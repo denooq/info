@@ -15,6 +15,9 @@ final class MappingAssembler
     public const VERSION = 'field-mapping-v1';
     public const INVOICE = '04021';
     public const NOT_AVAILABLE = 'н/д';
+    public const TRANSPORT_LEGS = ['first', 'last', 'single', 'unknown'];
+    /** Graphs filled from the first leg of the carriage (15, 17) and from the last one (18, 26). */
+    private const LEG_GRAPHS = ['15a' => 'first', '17a' => 'first', '18' => 'last', '26' => 'last'];
 
     public function __construct(private readonly FieldCatalog $catalog = new FieldCatalog()) {}
 
@@ -32,6 +35,8 @@ final class MappingAssembler
 
         $targets = [];
         foreach ($this->catalog->targets() as $target) $targets[$target['graphId'] . '|' . $target['field']] = $target;
+        $legs = [];
+        foreach ($model['documentRecords'] ?? [] as $record) if (($record['transportLeg'] ?? null) !== null) $legs[QuoteVerifier::normalize($record['fileName'])] = $record['transportLeg'];
         $buckets = [];
         $unmatched = [];
         foreach ($model['candidates'] ?? [] as $candidate) {
@@ -50,6 +55,8 @@ final class MappingAssembler
                 'verified' => $check['verified'],
                 'rejectReason' => $check['reason'],
                 'pageCorrected' => $check['pageCorrected'],
+                'trailer' => $candidate['trailer'] ?? false,
+                'transportLeg' => self::isTransport($check['documentCode']) && $check['fileName'] !== null ? ($legs[QuoteVerifier::normalize($check['fileName'])] ?? 'unknown') : null,
             ];
             if ($target['scope'] === 'goods' && $entry['verified'] && !in_array($line, $lines, true)) {
                 $entry['verified'] = false;
@@ -71,7 +78,9 @@ final class MappingAssembler
                 $targetLines = $target['scope'] === 'goods' ? ($lines === [] ? [null] : $lines) : [null];
                 foreach ($targetLines as $line) {
                     $location = FieldCatalog::address($target, $line);
-                    $choice = $selector->select($target, $buckets[$target['graphId'] . '|' . $target['field'] . '|' . ($line ?? '')] ?? [], $presentCodes);
+                    $bucket = self::byTransportLeg($target['graphId'], $buckets[$target['graphId'] . '|' . $target['field'] . '|' . ($line ?? '')] ?? []);
+                    $choice = $selector->select($target, $bucket, $presentCodes);
+                    if ($target['graphId'] === '18' && $target['field'] === 'transport.registration') $choice = self::withTrailers($choice);
                     $field = [
                         'graphId' => $target['graphId'],
                         'graphTitle' => $target['graphTitle'],
@@ -175,9 +184,55 @@ final class MappingAssembler
                 }
             }
             $kind = is_string($code) ? $classifiers->document($code) : null;
-            $result[] = ['documentId' => $document['documentId'], 'fileId' => $document['fileId'] ?? $document['documentId'], 'fileName' => $document['fileName'], 'code' => $code, 'name' => $kind['name'] ?? $document['documentName'] ?? null, 'number' => $number, 'date' => $date];
+            $result[] = ['documentId' => $document['documentId'], 'fileId' => $document['fileId'] ?? $document['documentId'], 'fileName' => $document['fileName'], 'code' => $code, 'name' => $kind['name'] ?? $document['documentName'] ?? null, 'number' => $number, 'date' => $date, 'transportLeg' => self::isTransport(is_string($code) ? $code : null) ? ($record['transportLeg'] ?? 'unknown') : null];
         }
         return $result;
+    }
+
+    public static function isTransport(?string $code): bool
+    {
+        return $code !== null && (str_starts_with($code, '02') || $code === '09013');
+    }
+
+    /**
+     * With several transport documents, a graph of one leg ignores the other leg: graphs 15/17 keep the
+     * first or single leg, graphs 18/26 the last or single one. Unknown legs stay candidates, so differing
+     * values end as a conflict for the user instead of a guess. One transport document is used as is.
+     */
+    private static function byTransportLeg(string $graphId, array $entries): array
+    {
+        $wanted = self::LEG_GRAPHS[$graphId] ?? null;
+        if ($wanted === null) return $entries;
+        $files = [];
+        foreach ($entries as $entry) if ($entry['transportLeg'] !== null) $files[QuoteVerifier::normalize((string) $entry['fileName'])] = true;
+        if (count($files) < 2) return $entries;
+        $other = $wanted === 'first' ? 'last' : 'first';
+        foreach ($entries as $index => $entry) {
+            // A document of an unknown leg goes after the ones of the right leg at the same rank.
+            if ($entry['transportLeg'] === 'unknown') $entries[$index]['deferred'] = true;
+            if ($entry['transportLeg'] !== $other || !$entry['verified']) continue;
+            $entries[$index]['verified'] = false;
+            $entries[$index]['rejectReason'] = 'other_transport_leg';
+        }
+        return $entries;
+    }
+
+    /**
+     * Graph 18 lists the tractor and its trailers ("944AKU11/994AQQ11"): verified trailers of the selected
+     * document are appended to the selected tractor. Graph 21 keeps the tractor only.
+     */
+    private static function withTrailers(array $choice): array
+    {
+        if ($choice['selected'] === null) return $choice;
+        $selected = $choice['candidates'][$choice['selected']['candidate']];
+        if ($selected['trailer']) return $choice;
+        $values = [$choice['selected']['value']];
+        foreach ($choice['candidates'] as $candidate) {
+            if (!$candidate['trailer'] || !$candidate['verified'] || $candidate['fileName'] !== $selected['fileName']) continue;
+            if (!in_array($candidate['value'], $values, true)) $values[] = $candidate['value'];
+        }
+        $choice['selected']['value'] = implode('/', $values);
+        return $choice;
     }
 
     private static function compact(string $value): string
