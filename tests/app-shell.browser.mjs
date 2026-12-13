@@ -15,6 +15,7 @@ test('menu collapses, only documents open before recognition and the preloader b
     await page.getByRole('button',{name:'Развернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Открыть',exact:true}).click();
     await expect(page.getByRole('button',{name:'Развернуть меню'})).toBeVisible();
+    await expect(page.getByRole('heading',{level:1})).toHaveText(/^Декларация ДТ40 · черновик от \d{2}\.\d{2}\.\d{4}$/);
     const tabs=page.getByRole('tablist',{name:'Этапы ДТ40'});
     await expect(tabs.getByRole('tab')).toHaveText(['Документы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
     await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
@@ -26,8 +27,9 @@ test('menu collapses, only documents open before recognition and the preloader b
     await page.locator('input[type=file]').setInputFiles([{name:'invoice.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')}]);
     const preloader=page.locator('.preloader');await expect(preloader).toBeVisible();
     await expect(preloader).toContainText('Определяем виды документов');await expect(preloader).toContainText('invoice.pdf');
-    const first=Number((await preloader.locator('.preloader-time').textContent()).replace(/\D/g,''));
-    await page.waitForTimeout(300);const later=Number((await preloader.locator('.preloader-time').textContent()).replace(/\D/g,''));
+    const time=preloader.locator('.preloader-time');await expect(time).toHaveText(/^\d+ с$/);
+    const first=Number((await time.textContent()).replace(/\D/g,''));
+    await page.waitForTimeout(1300);const later=Number((await time.textContent()).replace(/\D/g,''));
     assert.ok(later>first,`timer grows: ${first} → ${later}`);
     assert.equal(await page.locator('.app-layout').getAttribute('inert'),'');
     release();await expect(preloader).toHaveCount(0);

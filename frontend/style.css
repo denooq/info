@@ -332,6 +332,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .rail-item.active { background: #eef3ff; border-left-color: #245cf2; }
 .rail-item.active span { border-color: #245cf2; }
 .crumbs { color: #929292; font-size: 12px; margin-bottom: 8px; }
+.draft-title { font-size: 24px; font-weight: 600; margin: 0 0 20px; overflow-wrap: anywhere; }
 .declarations-screen h1 { font-size: 24px; margin: 0 0 20px; }
 .declaration-tile { border: 1px solid #e6e6e6; padding: 20px; width: 320px; background: #fff; }
 .declaration-tile b { font-size: 16px; }
@@ -351,6 +352,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .preloader-body b { font-size: 15px; }
 .preloader-time { font-family: Consolas, monospace; font-size: 22px; }
 .preloader-body small { color: rgba(255, 255, 255, .8); font-size: 12px; }
+.preloader-body .preloader-note { color: #ffd48a; }
 .preloader-spinner { width: 44px; height: 44px; border: 4px solid rgba(255, 255, 255, .25); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
 .app-layout[inert] { pointer-events: none; }
 @media (max-width: 900px) { .dt-tab { font-size: 11px; padding: 9px 4px; } .tab-pane { padding: 14px; } }
@@ -449,6 +451,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .source-document { width: 260px; color: #333; }
 .source-document a { color: #245cf2; font-size: 11px; }
 .source-value { white-space: pre-wrap; }
+.source-proposed { display: block; margin-top: 4px; font-size: 11px; color: #a85d00; white-space: normal; }
 .source-action { width: 120px; text-align: right; }
 .source-current { font-size: 11px; color: #245cf2; }
 .source-pick { border: 1px solid #245cf2; background: #fff; color: #245cf2; padding: 4px 10px; font-size: 12px; }
@@ -499,20 +502,30 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
   .goods-head { flex-wrap: wrap; }
 }
 .graph-mirror-value { margin: 6px 0 0; font-size: 12px; color: #333; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* Tab "Расчёт и печать" */
-.payable-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 18px; margin: 0 0 16px; background: #eef3ff; border: 1px solid #c9d6fb; }
-.payable-banner span { display: block; color: #555; font-size: 12px; }
-.payable-banner strong { font-size: 22px; }
-.payable-banner .button, .print-form .button { display: inline-block; min-height: 34px; padding: 8px 18px; font-size: 13px; text-decoration: none; }
-.calculation-line { font-size: 12px; }
-.reconciliation-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.reconciliation-table th, .reconciliation-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
-.reconciliation-table th { color: #777; font-weight: 400; }
-.reconciliation-table tr.underpaid td { background: #fff4e5; color: #a85d00; }
-.reconciliation-table tr.underpaid td:last-child { font-weight: 700; }
-.print-form { display: flex; gap: 18px; align-items: flex-start; }
-.print-thumb { flex: 0 0 84px; height: 118px; border: 1px solid #ccc; background: #fff; padding: 10px 8px; display: grid; gap: 7px; align-content: start; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-.print-thumb span { height: 6px; background: #e3e7ee; }
-.print-thumb span:nth-child(2) { width: 70%; }
-.print-form-info h2 { margin-top: 0; }
-@media (max-width: 700px) { .reconciliation-table { display: block; overflow-x: auto; } .print-form { flex-direction: column; } }
+/* Tab "Расчёт и печать" (mockup tab6) */
+.calculation-page { font-size: 13px; }
+.calculation-page .total { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #f2f6ff; border: 1px solid #c9d6fb; padding: 14px 16px; margin: 0 0 16px; }
+.calculation-page .total-amount { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.calculation-page .total b { font-size: 20px; }
+.calculation-page .button { display: inline-block; min-height: 34px; padding: 8px 16px; font-size: 13px; text-decoration: none; }
+.ib { border: 1px solid #e6e6e6; margin-bottom: 16px; background: #fff; }
+.ib-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #e9ecf0; border-bottom: 1px solid #e6e6e6; }
+.ib-head h2 { margin: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.ib-body { padding: 12px 16px; }
+.kv { display: grid; grid-template-columns: 260px minmax(0,1fr); gap: 20px; padding: 6px 0; border-bottom: 1px solid #f3f3f3; font-size: 13px; }
+.kv:last-child { border-bottom: none; }
+.kv > span { overflow-wrap: anywhere; }
+.kv > span:first-child { color: #666; }
+.kv b { font-weight: 600; }
+.calculation-page .note { color: #929292; font-size: 12px; margin: 8px 0 0; }
+.pt2 { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pt2 th { text-align: left; color: #666; font-weight: 600; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid #e6e6e6; }
+.pt2 td { padding: 7px 8px; border-bottom: 1px solid #f3f3f3; }
+.pt2 .n { text-align: right; }
+.warnrow td { background: #fff6ea; }
+.pt2 .w { color: #a85d00; font-weight: 600; }
+.pdf { display: flex; gap: 16px; align-items: center; border: 1px solid #e6e6e6; padding: 16px; background: #fff; }
+.pdf .thumb { flex: 0 0 84px; height: 110px; border: 1px solid #ccc; background: repeating-linear-gradient(#fff 0 9px, #eee 9px 10px); }
+.pdf .print-form-info { flex: 1; min-width: 0; }
+.pdf h2 { margin: 0; font-size: 14px; font-weight: 700; }
+@media (max-width: 700px) { .kv { grid-template-columns: minmax(0,1fr); gap: 2px; } .pt2 { display: block; overflow-x: auto; } .pdf { flex-direction: column; align-items: flex-start; } }

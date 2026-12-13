@@ -4,12 +4,12 @@ import { ApiError, request } from './api';
 import { DocumentsTab } from './DocumentsTab';
 import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
-import { DeclarationsScreen, Preloader, SideMenu, TabBar, type Overlay, type View } from './AppShell';
+import { DeclarationsScreen, Preloader, SideMenu, TabBar, draftTitle, type Overlay, type View } from './AppShell';
 import { mergeValidation, type DataTab } from './ReviewPage';
 import { tabStates, type Tab } from './tabs';
 import type { Session, Registry, FieldChange, UploadFailure } from './types';
 import {rateRequestKey,ratesComplete} from './ExchangeRates';
-import {recognitionKey,recognitionProgress} from './recognition';
+import {recognitionKey,recognitionProgress,recognitionDetails,retryNote} from './recognition';
 import './style.css';
 
 function App() {
@@ -203,12 +203,11 @@ function App() {
   const validation=session?mergeValidation(session.reviewValidation??session.validation,session.calculationValidation):null;
   const states=session&&validation?tabStates(session,validation):null;
   const activeTab:Tab=shown==='documents'?'documents':shown==='review'?reviewTab:'result';
-  const progress=session?recognitionProgress(session):null;
-  const shownOverlay=overlay??(awaitingRecognition&&recognitionOverlay.current?{...recognitionOverlay.current,details:progress&&progress.total>0?`Распознано файлов: ${progress.recognized} из ${progress.total}${progress.failed>0?` · ошибок: ${progress.failed}`:''}`:undefined}:null);
+  const shownOverlay=overlay??(awaitingRecognition&&recognitionOverlay.current&&session?{...recognitionOverlay.current,details:recognitionDetails(session),note:retryNote(session,Date.now())}:null);
   const content=fatal?<div className="notice error" role="alert"><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></div>
     :!session||!registry||!view||!states?<p className="loading" role="status">Подготавливаем временную сессию…</p>
     :view==='declarations'?<DeclarationsScreen onOpen={openDt40}/>
-    :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><TabBar active={activeTab} states={states} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
+    :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><h1 className="draft-title">{draftTitle(session.createdAt)}</h1><TabBar active={activeTab} states={states} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
       {shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()}/>
       :shown==='review'?<ReviewPage session={session} registry={registry} tab={reviewTab as DataTab} busy={busy} onChange={change} onEntity={entity} onTab={openTab} onCalculate={()=>void enterCalculation()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
       :<DocumentsTab session={session} busy={busy} errors={errors} uploadFailures={uploadFailures} onUpload={uploadAndClassify} onAttach={(file,kind)=>upload([file],kind)} onRemoveBlock={id=>void removeBlock(id)} onRemoveFile={id=>void remove(id)} onRecognize={()=>void next()} onRetryKinds={()=>void recognize()} onChange={change}/>}

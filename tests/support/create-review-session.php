@@ -11,6 +11,13 @@ $state=$store->mutate($created['state']['id'],0,function($s){
         $s['candidates'][$id]=['id'=>$id,'address'=>$address,'fieldId'=>'goods.grossMass','entityId'=>'goods-1','value'=>(string)$value,'unit'=>'kg','valid'=>true,'issues'=>[],'evidenceIds'=>[$ev]];
     }
     $s['draft']['fieldStates'][$address]=['status'=>'unknown','candidateId'=>null,'evidenceIds'=>[],'conflict'=>true,'needsReview'=>true];
+    if(($GLOBALS['argv'][1]??'')==='rejected'){
+        // Graph 15: the AI proposed a country its quote does not contain; the field stays empty.
+        $s['draft']['declaration']['dispatchCountry']=null;
+        $s['evidence']['evidence-dispatch']=['documentId'=>str_repeat('a',32),'documentName'=>'Инвойс','page'=>1,'quote'=>'Country of dispatch: China'];
+        $s['candidates']['candidate-dispatch']=['id'=>'candidate-dispatch','address'=>'declaration/_/dispatchCountry','fieldId'=>'declaration.dispatchCountry','entityId'=>null,'value'=>'CN','unit'=>null,'valid'=>false,'issues'=>['Значение отсутствует в приведённой цитате.'],'evidenceIds'=>['evidence-dispatch']];
+        $s['draft']['fieldStates']['declaration/_/dispatchCountry']=['status'=>'unknown','candidateId'=>null,'evidenceIds'=>[],'conflict'=>false,'needsReview'=>false];
+    }
     return $s;
 });
 echo json_encode(['token'=>$created['token'],'state'=>$store->publicView($state)],JSON_UNESCAPED_UNICODE);

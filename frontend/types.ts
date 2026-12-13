@@ -18,7 +18,7 @@ export type Session = {
   exchangeRates?:{date:string;url:string;status:string;error:{code:string;message:string}|null;missingCurrencies:string[];protectedManual:string[];retrievedAt:number|null};
   draft: { declaration: Record<string, Value>; keden: Record<string, Value>; parties: Entity[]; goods: Entity[]; transports: Entity[]; documents: Entity[]; costs: Entity[]; rates: Entity[]; payments: Entity[]; sourceLines: Record<string, { id: string; quote?: string; origin: string; evidenceId?: string }>; packages: Entity[]; fieldStates: Record<string, FieldState>;statutoryRules?:StatutorySnapshot;invalidInputs?:Record<string,{raw:string;message:string}> };
   documents: { id: string; name: string; mime: string; size: number; pages: number; status: string; groupId?:string|null;documentKind?:string|null;classifierVersion?:string|null;error?: { code: string; message: string } | null }[];
-  jobs: { id: string; kind: string; documentId?: string; status: string; error?: ProcessingError | null }[];
+  jobs: { id: string; kind: string; documentId?: string; status: string; attempts?: number; nextAttemptAt?: number | null; error?: ProcessingError | null }[];
   candidates: Record<string, Candidate>; evidence: Record<string, Evidence>; mappingIssues?: { message: string }[];
   graphMappingOutcome?: 'idle'|'running'|'completed'|'completed_with_errors'|'failed';
   graphMappingPromptVersion?: string|null;
