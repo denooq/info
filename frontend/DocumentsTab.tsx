@@ -30,7 +30,7 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
     const failures=await onAttach(file,row.kind.code);
     if(failures.length===0)setPending(rows=>rows.filter(other=>other.key!==row.key));
   }
-  return <section className="documents-tab" aria-labelledby="documents-heading"><h1 id="documents-heading" className="visually-hidden">Документы</h1>
+  return <section className="documents-tab" aria-labelledby="documents-heading"><h2 id="documents-heading" className="visually-hidden">Документы</h2>
     <div className={`drop-zone${dragging?' is-dragging':''}`} aria-label="Поле загрузки документов"
       onDragOver={e=>{e.preventDefault();if(!busy)setDragging(true);}} onDragLeave={()=>setDragging(false)}
       onDrop={e=>{e.preventDefault();setDragging(false);take(Array.from(e.dataTransfer.files));}}>

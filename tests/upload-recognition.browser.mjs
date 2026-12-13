@@ -29,7 +29,7 @@ test('manual batch shows file progress, survives refresh, waits for mapping and 
     await expect(page.getByRole('button',{name:'Выбрать документы',exact:true})).toBeDisabled();
     await stage(page,'partial');await poll(page);await expect(preloader(page)).toContainText('1 из 2');
     await page.reload();await expect(preloader(page)).toContainText('1 из 2');assert.equal(starts,1);
-    await stage(page,'mapping');await poll(page);await expect(preloader(page)).toContainText('2 из 2');
+    await stage(page,'mapping');await poll(page);await expect(preloader(page)).toContainText('Документы распознаны. Определяем виды и заполняем графы с помощью ИИ');await expect(preloader(page)).not.toContainText('2 из 2');
     await expect(page.getByRole('heading',{name:'Проверьте данные декларации',exact:true})).toHaveCount(0);
     const expiry=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).expiresAt);
     await stage(page,'success');await poll(page);await expect(preloader(page)).toHaveCount(0);await expect(page.locator('.documents-table [data-block]')).toHaveCount(2);
@@ -48,7 +48,7 @@ for(const outcome of ['partial-error','all-error','mapping-error'])test(`termina
   try {
     const page=await browser.newPage();await page.goto(server.base);await open(page);await page.clock.install();await attach(page);
     if(outcome==='partial-error') {
-      await stage(page,'mapping-partial');await poll(page);await expect(preloader(page)).toContainText('1 из 2 · ошибок: 1');
+      await stage(page,'mapping-partial');await poll(page);await expect(preloader(page)).toContainText('Документы распознаны');await expect(preloader(page)).toContainText('ошибок распознавания: 1');
     }
     await stage(page,outcome);await poll(page);await expect(preloader(page)).toHaveCount(0);await expect(page.getByText('Проверочная конечная ошибка обработки.',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Распознать',exact:true}).click();await reviewHeading(page).waitFor();

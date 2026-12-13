@@ -35,6 +35,7 @@ test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c; the calculation 
   await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Изменить данные|Далее: декларация/})).toHaveCount(0);
   const fee=page.locator('#section-graph-b tr[data-code="1010"]');await expect(fee).toHaveClass(/underpaid/);await expect(fee).toContainText('недоплата');await expect(fee).toContainText('1 000,00');
+  await expect(page.locator('#section-graph-b')).toContainText('Недоплата не запрещает печать.');
   const preview=page.locator('#section-print').getByRole('link',{name:'Предпросмотр'});await expect(preview).toHaveAttribute('target','_blank');
   const src=await download.getAttribute('href');assert.match(src,/^\/api\/print\/declaration\?v=\d+-/);assert.equal(await preview.getAttribute('href'),src);
   const response=await page.request.get('http://127.0.0.1:8080'+src);

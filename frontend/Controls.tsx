@@ -10,7 +10,8 @@ export function AutoTextarea({multiline=false,onKeyDown,...props}:TextareaHTMLAt
   return <textarea ref={ref} rows={1} {...props} className={`auto-textarea${props.className?` ${props.className}`:''}`} onKeyDown={event=>{if(!multiline&&event.key==='Enter'&&!event.shiftKey){event.preventDefault();event.currentTarget.blur();}onKeyDown?.(event);}}/>;
 }
 
-export type SourceRow={key:string;document:string;value:string;current:boolean;link?:{href:string;label:string};onPick?:()=>void};
+/** One document value; `proposed`/`note` describe a rejected AI candidate, `pickLabel` names its button. */
+export type SourceRow={key:string;document:string;value:string;current:boolean;link?:{href:string;label:string};onPick?:()=>void;proposed?:string;note?:string;pickLabel?:string};
 
 /**
  * Blue round button inside a field: a click opens a panel across the whole graph row with the documents the value
@@ -35,8 +36,8 @@ export function SourceButton({rows,disabled=false,label='Источники зн
     {host&&createPortal(<div ref={panel} id={id} className="source-panel" role="dialog" aria-label={label}>
       <div className="source-panel-head"><span>Значение в документах</span><button type="button" className="source-panel-close" aria-label="Закрыть" onClick={()=>setOpen(false)}>×</button></div>
       <table className="source-table"><thead><tr><th>Документ</th><th>Значение в документе</th><th><span className="visually-hidden">Действие</span></th></tr></thead>
-        <tbody>{rows.map(row=><tr key={row.key} className={row.current?'is-current':''}><td className="source-document">{row.document}{row.link&&<><br/><a href={row.link.href} target="_blank" rel="noreferrer">{row.link.label}</a></>}</td><td className="source-value">{row.value}</td>
-          <td className="source-action">{row.current?<span className="source-current">В поле</span>:row.onPick?<button type="button" className="source-pick" disabled={disabled} onClick={()=>{row.onPick?.();setOpen(false);}}>Изменить</button>:null}</td></tr>)}</tbody></table>
+        <tbody>{rows.map(row=><tr key={row.key} className={row.current?'is-current':''}><td className="source-document">{row.document}{row.link&&<><br/><a href={row.link.href} target="_blank" rel="noreferrer">{row.link.label}</a></>}</td><td className="source-value">{row.value}{row.proposed!==undefined&&<span className="source-proposed">Предложено: {row.proposed}{row.note?` · ${row.note}`:''}</span>}</td>
+          <td className="source-action">{row.current?<span className="source-current">В поле</span>:row.onPick?<button type="button" className="source-pick" disabled={disabled} onClick={()=>{row.onPick?.();setOpen(false);}}>{row.pickLabel??'Изменить'}</button>:null}</td></tr>)}</tbody></table>
     </div>,host)}
   </>;
 }

@@ -20,7 +20,7 @@ export function GraphTextEditor({item,graph,session,busy,hint,onChange,showValid
   const evidence=item.evidenceIds.map(id=>session.evidence[id]).filter(Boolean);
   const sourceRows:SourceRow[]=item.choices.length>0
     ?item.choices.map(choice=>({key:choice.id,document:choice.evidenceIds.length===0?'Введено вручную':sourceFiles(choice.evidenceIds,session.evidence).join(', '),value:choice.value,current:remote===choice.value,onPick:()=>void save(choice.id,choice.value)}))
-    :evidence.length>0?[{key:'current',document:[...new Set(evidence.map(e=>`${e.documentName}${e.page?`, стр. ${e.page}`:''}`))].join(', '),value:remote,current:true}]:[];
+    :evidence.length>0?[{key:'current',document:[...new Set(evidence.map(e=>`${e.documentName}${e.page?`, стр. ${e.page}`:''}`))].join(', '),value:remote,current:remote!=='' }]:[];
   const conflict=item.status==='conflict';
   const warningOnly=!error&&!item.error&&issues.length>0&&session.validation.errors.filter(e=>e.address===item.address).every(e=>e.severity==='warning');
   return <div className={`graph-text-editor ${message?'has-error':''}${warningOnly?' has-warning':''}${conflict?' has-conflict':''}`} data-address={item.address}>

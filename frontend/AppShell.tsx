@@ -1,8 +1,9 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {TABS,type Tab,type TabState} from './tabs';
+import {formatElapsed} from './recognition';
 
 export type View='declarations'|'dt40';
-export type Overlay={label:string;details?:string;startedAt:number};
+export type Overlay={label:string;details?:string;note?:string;startedAt:number};
 
 type MenuProps={collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=>void;onDt40:()=>void};
 
@@ -27,6 +28,12 @@ export function DeclarationsScreen({onOpen}:{onOpen:()=>void}) {
   </section>;
 }
 
+/** "Декларация ДТ40 · черновик от 11.12.2026": the session start date in Kazakhstan time (as the declaration date). */
+export function draftTitle(createdAt:number):string {
+  const parts=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Qyzylorda',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(createdAt*1000));
+  return `Декларация ДТ40 · черновик от ${parts}`;
+}
+
 /** Tabs of equal width: green when the step is complete, orange while data is missing, grey and disabled when locked. */
 export function TabBar({active,states,onSelect}:{active:Tab;states:Record<Tab,TabState>;onSelect:(tab:Tab)=>void}) {
   return <div className="dt-tabs" role="tablist" aria-label="Этапы ДТ40">{TABS.map(tab=><button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`}
@@ -34,13 +41,12 @@ export function TabBar({active,states,onSelect}:{active:Tab;states:Record<Tab,Ta
     disabled={states[tab.id]==='locked'} onClick={()=>onSelect(tab.id)}>{tab.label}</button>)}</div>;
 }
 
-/** Full-screen preloader: dimmed, blurred background, spinner, operation, elapsed milliseconds and details. */
+/** Full-screen preloader: dimmed, blurred background, spinner, operation, elapsed seconds, details and a retry note. */
 export function Preloader({overlay}:{overlay:Overlay}) {
   const [now,setNow]=useState(()=>Date.now());
-  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),50);return()=>window.clearInterval(timer);},[]);
-  const elapsed=Math.max(0,now-overlay.startedAt);
+  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
   return <div className="preloader" role="status" aria-live="polite"><div className="preloader-body"><span className="preloader-spinner" aria-hidden="true"/>
-    <b>{overlay.label}</b><span className="preloader-time">{elapsed.toLocaleString('ru-RU')} мс</span>{overlay.details&&<small>{overlay.details}</small>}</div></div>;
+    <b>{overlay.label}</b><span className="preloader-time">{formatElapsed(now-overlay.startedAt)}</span>{overlay.details&&<small>{overlay.details}</small>}{overlay.note&&<small className="preloader-note">{overlay.note}</small>}</div></div>;
 }
 
 /** Content under the preloader is inert: it cannot be focused or clicked. */

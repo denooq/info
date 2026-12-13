@@ -76,18 +76,17 @@ test('compact review uses one descriptive editor and controlled operands with a 
   }finally{await browser.close();await server.stop();}
 });
 
-test('calculation shows sourced statutory values without manual rate fields and rejects forged rates',async()=>{
+test('calculation shows statutory values without manual rate fields and rejects forged rates',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
     const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
     await toCalculation(page);await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
-    await expect(page.locator('.statutory-summary')).toContainText('25950.00 KZT');await expect(page.locator('.statutory-vat').first()).toContainText('16%');
+    await expect(page.locator('#section-statutory')).toContainText('6 МРП = 25 950,00 KZT');await expect(page.locator('.ib .kv').filter({hasText:'НДС 5060'}).first()).toContainText('16 % от');
     await expect(page.locator('[data-address$="/vatRate"], [data-address$="/feeBase"], [data-address$="/feeAdditional"], [data-address$="/dutyRate"], [data-address$="/dutyFormula"]')).toHaveCount(0);
-    await page.getByRole('button',{name:'Источники и период действия',exact:true}).click();await expect(page.getByRole('link',{name:'Ставка НДС',exact:true})).toHaveAttribute('href',/gov\.kz/);
     const forged=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/api/draft',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision,changes:[{fieldId:'goods.vatRate',entityId:'goods-1',value:'1'}]})});return{status:response.status,json:await response.json()};});assert.ok(forged.status>=400);assert.equal(forged.json.error.code,'FIELD_READ_ONLY');
     await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
     const result=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).calculation);assert.equal(result.totals.fee,'25950.00');assert.deepEqual(result.graphB,[]);assert.ok(result.ruleHash);
-    await expect(page.locator('#section-rate')).toContainText('USD — 455,63 KZT на');await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);await expect(page.getByRole('button',{name:'Рассчитать',exact:true})).toHaveCount(0);await expect(page.locator('#section-party')).toHaveCount(0);
+    await expect(page.locator('#section-rate .kv').filter({hasText:'USD'})).toContainText('455,63 KZT на');await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);await expect(page.getByRole('button',{name:'Рассчитать',exact:true})).toHaveCount(0);await expect(page.locator('#section-party')).toHaveCount(0);
   }finally{await browser.close();await server.stop();}
 });
 
