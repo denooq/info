@@ -13,7 +13,8 @@ test('the source panel offers only alternatives and an authentication failure re
     await fixture(1);await expect(mass.locator('textarea')).toHaveValue('27860');await mass.getByRole('button',{name:'Источники значения'}).click();await expect(panel).toContainText('В поле');await expect(panel.getByRole('button',{name:'Изменить'})).toHaveCount(0);await panel.getByRole('button',{name:'Закрыть'}).click();await expect(panel).toHaveCount(0);
     await fixture(2);await mass.getByRole('button',{name:'Источники значения'}).click();await expect(panel.getByRole('button',{name:'Изменить'})).toHaveCount(2);await expect(panel).toContainText('Транспортная накладная');await page.mouse.click(5,5);await expect(panel).toHaveCount(0);
     await pickSource(mass,'27860 кг');await expect(mass.locator('textarea')).toHaveValue('27860');
-    const description=page.locator('[data-address="graph/31/goods-1"] textarea');await page.route('**/api/draft',route=>route.fulfill({status:401,json:{error:{code:'SESSION_REQUIRED',message:'Проверка cookie'}}}),{times:1});
+    const openDescription=page.locator('#goods-block-goods-1').getByRole('button',{name:'Изменить блок «Описание»'});if(await openDescription.count())await openDescription.click();
+    const description=page.locator('[data-address="goods/goods-1/description"] textarea');await page.route('**/api/draft',route=>route.fulfill({status:401,json:{error:{code:'SESSION_REQUIRED',message:'Проверка cookie'}}}),{times:1});
     await description.fill('Несохранённый ввод при ошибке сессии');await description.blur();await expect(page.locator('.session-connection')).toBeVisible();await expect(description).toHaveValue('Несохранённый ввод при ошибке сессии');await expect(mass.locator('textarea')).toHaveValue('27860');
   }finally{await browser.close();await server.stop();}
 });

@@ -62,3 +62,9 @@ test('a table row quote with merged words or cell line breaks is verified; inven
     same('quote_not_found', $verifier->verify('04131-упаковочный лист.pdf', '04131', 1, 'длягусеничного трактора', null)['reason']);
     same('quote_not_found', $verifier->verify('04131-упаковочный лист.pdf', '04131', 1, '| 1 | 11KB-11032 | 25 | 17 |', '25', 'decimal')['reason']);
 });
+
+test('Latin and Cyrillic look-alike letters in a quote are the same letter', function (): void {
+    $ocr = ['documents' => [['fileName' => '02017-AWB.pdf', 'documentCode' => '02017', 'status' => 'recognized', 'pages' => [['page' => 1, 'text' => 'Рейс 8217Орын бронирования']]]]];
+    $result = (new QuoteVerifier($ocr))->verify('02017-AWB.pdf', '02017', 1, 'Рейс 8217Oрын', '8217');
+    same([true, null], [$result['verified'], $result['reason']]);
+});

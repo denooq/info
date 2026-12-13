@@ -22,6 +22,9 @@ final class GraphDefaults
         self::fill($draft,'declaration',null,'signatoryPlace',self::SIGNATORY_PLACE);
         self::fill($draft,'declaration',null,'paymentFactsAvailable',false);
         self::transport($draft);
+        self::arrivalFromBorder($draft);
+        // Graph 19: container rows from the recognised numbers and sizes, then the containers of each goods item.
+        Graph31::seedContainers($draft);
         self::containers($draft);
         // Graph 30: a confirmed placement in temporary storage (09026) is goods location kind 11; the office and the
         // certificate come from that document, never from the entry office of graph 29.
@@ -75,6 +78,9 @@ final class GraphDefaults
         if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'packageQuantity',is_int($packageCount)?$packageCount:null,'linked',self::PACKAGE_RULE);
         // Graph 35 of a single goods item is the waybill gross total.
         if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'grossMass',$draft['declaration']['grossMassTotal']??null,'linked',self::GROSS_RULE);
+        // Graph 31 blocks 2 and 3: package rows from the names in the documents and the container load of each item.
+        Graph31::seedPackages($draft);
+        Graph31::loads($draft);
         return $draft;
     }
     /** Graph 36 for standard import of non-excise goods without preferences: «ООООZОО» (Cyrillic О, Latin Z). */
@@ -163,6 +169,33 @@ final class GraphDefaults
             $kept = array_values(array_intersect($own, $list));
             if ($linked && $kept !== $own) { self::set($draft, 'goods', $goods['id'], 'containerNumbers', $kept, $kept === [] ? 'unknown' : 'linked'); if ($kept !== []) $draft['fieldStates'][$address]['rule'] = self::CONTAINER_RULE; $own = $kept; $meta = $draft['fieldStates'][$address]; }
             if (count($list) > 1 && $own === []) $draft['fieldStates'][$address] = [...($meta ?: DeclarationDate::meta('unknown')), 'needsReview' => true];
+        }
+    }
+
+    private const BORDER_VEHICLE_RULE = 'border_vehicle';
+
+    /**
+     * Graph 18 from graph 21 when the documents name only the border vehicle (an air waybill gives the flight once):
+     * the same kind of transport, an empty arrival vehicle the user has not set. The copy is marked for review and
+     * follows the border vehicle until the user edits it. Graph 21 repeats graph 18 by itself (CompactGraphs::MIRRORS).
+     */
+    private static function arrivalFromBorder(array &$draft): void
+    {
+        $rows = [];
+        foreach ($draft['transports'] as $index => $row) $rows[$row['stage'] ?? ''] = $index;
+        if (!isset($rows['arrival'], $rows['border'])) return;
+        $arrival = $draft['transports'][$rows['arrival']]; $border = $draft['transports'][$rows['border']];
+        if (self::modeKind((string) ($arrival['mode'] ?? '')) !== self::modeKind((string) ($border['mode'] ?? ''))) return;
+        foreach (['registration', 'country'] as $key) {
+            $address = Draft::address('transport', $arrival['id'], $key);
+            $meta = $draft['fieldStates'][$address] ?? [];
+            $owned = ($meta['rule'] ?? null) === self::BORDER_VEHICLE_RULE && ($meta['status'] ?? null) === 'linked';
+            if (!$owned && (!Conditions::missing($arrival[$key] ?? null) || in_array($meta['status'] ?? null, ['manual', 'selected'], true))) continue;
+            if ($key === 'country' && Conditions::missing($draft['transports'][$rows['arrival']]['registration'] ?? null)) continue;
+            $value = $border[$key] ?? null;
+            if (Conditions::missing($value)) { if ($owned) { $draft['transports'][$rows['arrival']][$key] = null; $draft['fieldStates'][$address] = DeclarationDate::meta('unknown'); } continue; }
+            $draft['transports'][$rows['arrival']][$key] = $value;
+            $draft['fieldStates'][$address] = [...DeclarationDate::meta('linked'), 'rule' => self::BORDER_VEHICLE_RULE, 'needsReview' => true, 'evidenceIds' => $draft['fieldStates'][Draft::address('transport', $border['id'], $key)]['evidenceIds'] ?? []];
         }
     }
 

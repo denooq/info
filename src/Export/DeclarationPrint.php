@@ -49,8 +49,7 @@ final class DeclarationPrint
             $calc = $calculation['items'][$index] ?? null;
             $goods[] = [
                 'ordinal' => $index + 1,
-                'description' => trim($text('31', $row['id'])."
-".((array)($row['containerNumbers'] ?? []) === [] ? '' : 'Контейнеры: '.implode(', ', (array)$row['containerNumbers']))),
+                'description' => trim((string) $text('31', $row['id'])),
                 'commodityCode' => (string)($row['commodityCode'] ?? ''),
                 'intellectualProperty' => (string)($row['intellectualPropertyCode'] ?? ''),
                 'prohibitionCodes' => implode(', ', (array)($row['prohibitionCodes'] ?? [])),

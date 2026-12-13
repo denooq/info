@@ -49,7 +49,34 @@ final class DraftFiller
             $state = $this->fillField($state, $field, $documentIds);
         }
         $state = $this->borderOffice($state);
+        $state = $this->deliveryPlace($state, $mapping['fields'] ?? []);
         return $this->fillDocumentRecords($state, $mapping['documentRecords'] ?? []);
+    }
+
+    /** Incoterms codes that may be followed by the named place. */
+    private const INCOTERMS = 'EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|DAT|DDU|DAF|DES|DEQ';
+
+    /** Graph 20 place from the quote of the delivery code («EXW PRICE China» → «China») when the model gave no place. */
+    public static function placeFromQuote(string $quote): ?string
+    {
+        $skip = '(?:(?:PRICE|PRICES|TERMS?|BASIS|INCOTERMS(?:\s*20\d\d)?|ИНКОТЕРМС(?:\s*20\d\d)?|УСЛОВИЯ|ПОСТАВКИ|ЦЕНА)[\s,:\-]*)*';
+        if (!preg_match('/(?<![\p{L}])(?:' . self::INCOTERMS . ')(?![\p{L}])[\s,:\-]*' . $skip . '([\p{L}][\p{L}\s.\'\-]{0,40}?)\s*(?=$|[,;:()\d\n]|\s(?:INCOTERMS|ИНКОТЕРМС|PRICE|TERMS?)\b)/iu', $quote, $m)) return null;
+        $place = trim($m[1], " .-'");
+        return mb_strlen($place) >= 2 ? $place : null;
+    }
+
+    private function deliveryPlace(array $state, array $fields): array
+    {
+        $address = 'declaration/_/deliveryPlace';
+        if (!Conditions::missing($state['draft']['declaration']['deliveryPlace'] ?? null) || $this->userOwned($state, $address, null)) return $state;
+        foreach ($fields as $field) {
+            if (($field['field'] ?? null) !== 'declaration.deliveryCode' || !is_string($field['selected']['quote'] ?? null)) continue;
+            $place = self::placeFromQuote($field['selected']['quote']);
+            if ($place === null) return $state;
+            $state['draft']['declaration']['deliveryPlace'] = $place;
+            $state['draft']['fieldStates'][$address] = ['status' => 'auto', 'candidateId' => null, 'evidenceIds' => $state['draft']['fieldStates']['declaration/_/deliveryCode']['evidenceIds'] ?? [], 'conflict' => false, 'needsReview' => true];
+        }
+        return $state;
     }
 
     /**
@@ -234,7 +261,7 @@ final class DraftFiller
         foreach ($attempts as $raw) {
             try {
                 return match ($type) {
-                    'string', 'identifier' => trim(preg_replace('/\s+/u', ' ', $candidate['value']) ?? $candidate['value']),
+                    'string', 'identifier' => trim(preg_replace('/\s+/u', ' ', $this->translated($definition, $candidate)) ?? ''),
                     'integer' => (int) (QuoteVerifier::number($raw) ?? throw new ApiError('VALUE_INVALID', 'not a number')),
                     'decimal' => $this->normalizer->decimal(['type' => 'decimal'], preg_replace('/[^\d.,\s\x{00A0}]/u', '', $raw) ?? $raw, null, ''),
                     'date' => $this->normalizer->date($raw),
@@ -246,6 +273,16 @@ final class DraftFiller
             } catch (ApiError) {}
         }
         return null;
+    }
+
+    /** Graph 31 is written in Russian: the description fields take the translation the model gives in "normalized". */
+    public const TRANSLATED = ['goods.description', 'goods.purpose', 'goods.material', 'goods.composition', 'goods.characteristics', 'goods.descriptionUnit'];
+
+    private function translated(array $definition, array $candidate): string
+    {
+        $russian = $candidate['normalized'] ?? null;
+        if (in_array($definition['id'], self::TRANSLATED, true) && is_string($russian) && preg_match('/\p{Cyrillic}/u', $russian)) return $russian;
+        return (string) $candidate['value'];
     }
 
     /** Verified document values of a calculated field: {document, value} per source, for review warnings. */

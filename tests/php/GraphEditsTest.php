@@ -11,7 +11,7 @@ test('graph edits persist one manual text and invalid numeric input cannot reuse
     truth(!(new Customs\Domain\ReviewValidator())->validate($s)['valid']);
     errorCode('DECLARATION_INVALID',fn()=>(new Customs\Domain\Calculator())->calculate($s,false));
     $s=$model->edit($s,'goods.netMass','goods-1','123');truth(($s['draft']['invalidInputs']??[])===[]);
-    errorCode('GRAPH_ENTITY',fn()=>$edits->edit($s,'31','other-goods','Товар'));
+    errorCode('GRAPH_ENTITY',fn()=>$edits->edit($s,'44','other-goods','Товар'));
 });
 
 test('graph changes use the existing atomic revision guard', function(): void {

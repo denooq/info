@@ -110,13 +110,14 @@ final class SessionMigration
     }
 
     /**
-     * Graph 19 follows the shipment container list. Graphs 20 and 36 are composed from their window fields; the old texts ("CPT; ALMATY", "Нет; ОО; ОО; ОО; ОО") were
+     * Graph 19 follows the container rows and graph 31 its three blocks; graphs 24 and 37 became windows of their code fields
+     * (their old texts were split into those fields when saved, an old graph 31 text into the description). Graphs 20 and 36 are composed from their window fields; the old texts ("CPT; ALMATY", "Нет; ОО; ОО; ОО; ОО") were
      * already split into those fields when saved. Graph 30 had no split: its old text stays until a window field changes.
      */
     public static function withoutPopupTexts(array $draft): array
     {
         foreach (array_keys($draft['graphTexts'] ?? []) as $address)
-            if (preg_match('#^graph/(19|20|36)/#', (string) $address) && ($draft['graphTexts'][$address]['error'] ?? null) === null) unset($draft['graphTexts'][$address]);
+            if (preg_match('#^graph/(19|20|24|31|36|37)/#', (string) $address) && ($draft['graphTexts'][$address]['error'] ?? null) === null) unset($draft['graphTexts'][$address]);
         return $draft;
     }
 
@@ -127,8 +128,12 @@ final class SessionMigration
      */
     public static function withoutPackageGroups(array $draft): array
     {
-        if (!array_key_exists('packages', $draft) && !array_key_exists('shipmentPackageIds', $draft['declaration'] ?? [])) return $draft;
-        $groups = array_column($draft['packages'] ?? [], null, 'id');
+        // Package rows of graph 31 belong to a goods item; only rows without one are the old groups of places.
+        $draft['containers'] ??= [];
+        $rows = array_values(array_filter($draft['packages'] ?? [], fn($row): bool => is_array($row) && isset($row['goodsId'])));
+        $old = array_values(array_filter($draft['packages'] ?? [], fn($row): bool => !is_array($row) || !isset($row['goodsId'])));
+        if ($old === [] && !array_key_exists('shipmentPackageIds', $draft['declaration'] ?? [])) { $draft['packages'] = $rows; return $draft; }
+        $groups = array_column($old, null, 'id');
         $shipment = array_values(array_unique($draft['declaration']['shipmentPackageIds'] ?? []));
         $source = $draft['declaration']['sourcePackageCount'] ?? null;
         $sourceMeta = $draft['fieldStates']['declaration/_/sourcePackageCount'] ?? null;
@@ -165,8 +170,9 @@ final class SessionMigration
             }
             unset($draft['goods'][$index]['packageIds'], $draft['fieldStates']['goods/' . $goods['id'] . '/packageIds']);
         }
-        unset($draft['packages'], $draft['declaration']['shipmentPackageIds'], $draft['declaration']['sourcePackageCount'], $draft['fieldStates']['declaration/_/shipmentPackageIds'], $draft['fieldStates']['declaration/_/sourcePackageCount']);
-        foreach (array_keys($draft['fieldStates'] ?? []) as $address) if (str_starts_with($address, 'package/')) unset($draft['fieldStates'][$address]);
+        $draft['packages'] = $rows;
+        unset($draft['declaration']['shipmentPackageIds'], $draft['declaration']['sourcePackageCount'], $draft['fieldStates']['declaration/_/shipmentPackageIds'], $draft['fieldStates']['declaration/_/sourcePackageCount']);
+        foreach (array_keys($draft['fieldStates'] ?? []) as $address) if (str_starts_with($address, 'package/') && isset($groups[explode('/', $address)[1]])) unset($draft['fieldStates'][$address]);
         return $draft;
     }
 

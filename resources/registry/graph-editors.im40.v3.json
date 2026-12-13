@@ -329,13 +329,15 @@
       "graphId": "19",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "fields",
-      "visibleInputs": [
-        "declaration.containerNumbers"
-      ],
+      "editorKind": "popup-fields",
+      "visibleInputs": [],
       "typedBindings": [
         "declaration.container",
-        "declaration.containerNumbers"
+        "declaration.containerNumbers",
+        "container.number",
+        "container.lengthCode",
+        "container.sizeCode",
+        "container.typeCode"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -345,7 +347,8 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(19)"
+      "ruleSource": "DT:15(19)",
+      "popupFields": []
     },
     {
       "graphId": "20",
@@ -440,13 +443,13 @@
       "graphId": "24",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "code-text",
+      "editorKind": "popup-fields",
       "visibleInputs": [],
       "typedBindings": [
         "declaration.transactionCode",
         "declaration.transactionFeature"
       ],
-      "textBinding": "graphTexts/24",
+      "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": false,
       "childPositions": [],
@@ -454,7 +457,11 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(24)"
+      "ruleSource": "DT:15(24)",
+      "popupFields": [
+        "declaration.transactionCode",
+        "declaration.transactionFeature"
+      ]
     },
     {
       "graphId": "25",
@@ -581,14 +588,36 @@
       "graphId": "31",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "text",
-      "visibleInputs": [
-        "goods.containerNumbers"
-      ],
+      "editorKind": "blocks",
+      "visibleInputs": [],
       "typedBindings": [
-        "goods.containerNumbers"
+        "goods.description",
+        "goods.purpose",
+        "goods.manufacturer",
+        "goods.tradeMark",
+        "goods.brand",
+        "goods.model",
+        "goods.article",
+        "goods.grade",
+        "goods.standard",
+        "goods.material",
+        "goods.composition",
+        "goods.characteristics",
+        "goods.descriptionQuantity",
+        "goods.descriptionUnit",
+        "goods.productionDate",
+        "goods.packageQuantity",
+        "goods.partialPlaceCount",
+        "goods.packageKind",
+        "goods.palletKind",
+        "goods.palletQuantity",
+        "goods.noPackage",
+        "package.code",
+        "package.quantity",
+        "goods.containerNumbers",
+        "goods.containerLoads"
       ],
-      "textBinding": "graphTexts/31",
+      "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": false,
       "childPositions": [],
@@ -596,7 +625,44 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(31)"
+      "ruleSource": "DT:15(31)",
+      "blocks": [
+        {
+          "id": "description",
+          "title": "Описание",
+          "fields": [
+            "goods.description",
+            "goods.purpose",
+            "goods.manufacturer",
+            "goods.tradeMark",
+            "goods.brand",
+            "goods.model",
+            "goods.article",
+            "goods.grade",
+            "goods.standard",
+            "goods.material",
+            "goods.composition",
+            "goods.characteristics",
+            "goods.descriptionQuantity",
+            "goods.descriptionUnit",
+            "goods.productionDate"
+          ]
+        },
+        {
+          "id": "packaging",
+          "title": "Упаковка",
+          "fields": [
+            "goods.packageQuantity",
+            "goods.partialPlaceCount",
+            "goods.noPackage"
+          ]
+        },
+        {
+          "id": "container",
+          "title": "Контейнер",
+          "fields": []
+        }
+      ]
     },
     {
       "graphId": "32",
@@ -714,14 +780,14 @@
       "graphId": "37",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "code-text",
+      "editorKind": "popup-fields",
       "visibleInputs": [],
       "typedBindings": [
         "declaration.procedure",
         "goods.previousProcedure",
         "goods.movementFeature"
       ],
-      "textBinding": "graphTexts/37",
+      "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": false,
       "childPositions": [],
@@ -729,7 +795,11 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(37)"
+      "ruleSource": "DT:15(37)",
+      "popupFields": [
+        "goods.previousProcedure",
+        "goods.movementFeature"
+      ]
     },
     {
       "graphId": "38",
@@ -794,11 +864,8 @@
       "graphId": "41",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "quantities",
-      "visibleInputs": [
-        "goods.additionalQuantity",
-        "goods.additionalUnit"
-      ],
+      "editorKind": "popup-fields",
+      "visibleInputs": [],
       "typedBindings": [
         "goods.additionalQuantity",
         "goods.additionalUnit"
@@ -811,7 +878,11 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(41)"
+      "ruleSource": "DT:15(41)",
+      "popupFields": [
+        "goods.additionalQuantity",
+        "goods.additionalUnit"
+      ]
     },
     {
       "graphId": "42",

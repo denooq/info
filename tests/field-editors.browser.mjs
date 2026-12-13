@@ -26,14 +26,18 @@ test('graph 41 offers the other allowed unit in the arrow window; the change cle
   await openTab(page,'goods');
   const code=page.locator('[data-address="goods/goods-1/commodityCode"] textarea');await code.fill('3702319100');await code.blur();
   const quantity=page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea');
-  await expect(page.locator('#graph-41 .unit-label')).toContainText('796');
+  const value=page.locator('#graph-41 input[aria-label="Графа 41: значение"]');
+  await expect(value).toHaveValue(/\/796$/);
+  await page.locator('#graph-41').getByRole('button',{name:'Изменить графу 41'}).click();
   await quantity.fill('100');await quantity.blur();
-  await expect(page.locator('#graph-41 .compact-meta')).toContainText('100.000000/ШТ./796');
-  await page.locator('#graph-41').getByRole('button',{name:'Единицы графы 41'}).click();
-  const dialog=page.getByRole('dialog',{name:'Единицы графы 41'});
+  await expect(value).toHaveValue('100.000000/ШТ./796');
+  // No extra captions: the unit and the graph text are only in the locked field.
+  await expect(page.locator('#graph-41 .unit-label')).toHaveCount(0);await expect(page.locator('#graph-41 .compact-meta')).toHaveCount(0);
+  await page.locator('#graph-41').getByRole('button',{name:'Другая единица графы 41'}).click();
+  const dialog=page.getByRole('dialog',{name:'Другая единица графы 41'});
   await expect(dialog).toContainText('Допустимая единица ТН ВЭД');
   await dialog.locator('tr',{hasText:'006'}).locator('button.source-pick').click();
-  await expect(page.locator('#graph-41 .unit-label')).toContainText('006');
+  await expect(value).toHaveValue(/\/006$/);
   await expect(quantity).toHaveValue('');
   const goods=(await draft(page)).goods[0];
   assert.equal(goods.additionalUnit,'006');assert.equal(goods.additionalQuantity,null);
@@ -41,19 +45,19 @@ test('graph 41 offers the other allowed unit in the arrow window; the change cle
 
 async function pick(scope,address,text){const box=scope.locator(`[data-address="${address}"] input[role="combobox"]`);await box.fill(text);await scope.page().getByRole('option',{name:new RegExp('^'+text)}).first().click();}
 async function type(scope,address,text){const box=scope.locator(`[data-address="${address}"] textarea, [data-address="${address}"] input:not([role="combobox"])`).first();await box.fill(text);await box.blur();}
-async function openWindow(page,id){const value=page.locator(`#${id} input[aria-label$=": значение"]`);const button=page.locator(`#${id}`).getByRole('button',{name:'Изменить'});if(await button.count())await button.click();return value;}
+async function openWindow(page,id){const value=page.locator(`#${id} input[aria-label$=": значение"]`);const button=page.locator(`#${id}`).getByRole('button',{name:/^Изменить графу/});if(await button.count())await button.click();return value;}
 
 test('graphs 20, 30 and 36 are edited in their windows and composed into the graph text',()=>withPage(async page=>{
   await openTab(page,'costs');
-  let value=await openWindow(page,'graph-20');let dialog=page.getByRole('dialog',{name:'Графа 20'});
+  let value=await openWindow(page,'graph-20');let dialog=page.getByRole('group',{name:'Графа 20'});
   await pick(dialog,'declaration/_/deliveryCode','CPT');await type(dialog,'declaration/_/deliveryPlace','АЛМАТЫ');
   await expect(value).toHaveValue('CPT АЛМАТЫ');
   await openTab(page,'transport');
-  value=await openWindow(page,'graph-30');dialog=page.getByRole('dialog',{name:'Графа 30'});
+  value=await openWindow(page,'graph-30');dialog=page.getByRole('group',{name:'Графа 30'});
   await pick(dialog,'declaration/_/locationCode','11');await pick(dialog,'declaration/_/locationOfficeCode','55400');await type(dialog,'declaration/_/locationRegistration','KZ05VSY00003769');
   await expect(value).toHaveValue('11, 55400, KZ05VSY00003769');
   await openTab(page,'goods');
-  value=await openWindow(page,'graph-36');dialog=page.getByRole('dialog',{name:'Графа 36'});
+  value=await openWindow(page,'graph-36');dialog=page.getByRole('group',{name:'Графа 36'});
   for(const [key,code] of [['preferenceFee','ОО'],['preferenceDuty','ОО'],['preferenceExcise','Z'],['preferenceVat','ОО']])await pick(dialog,`goods/goods-1/${key}`,code);
   await expect(value).toHaveValue('ООООZОО');
 }));
@@ -69,17 +73,25 @@ test('graph 32 is the goods number in the header; graph 39 says "Нет"; graph 
   await expect(page.locator('[data-address="declaration/_/paymentFactsAvailable"] select')).toHaveValue('no');
 },{goodsCount:2}));
 
-test('containers: the shipment list on "Перевозка" sets graph 19; goods pick one or several containers',()=>withPage(async page=>{
-  await openTab(page,'transport');
-  const list=page.locator('#graph-19 [data-address="declaration/_/containerNumbers"] textarea');
-  await list.fill('MSKU1234567');await list.blur();
-  await expect(page.locator('#graph-19 .compact-meta')).toContainText('Графа 19: 1');
+test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one or several containers in block 3 of graph 31',()=>withPage(async page=>{
+  const blockOf=id=>page.locator(`#goods-block-${id} .block-container`);
+  const openContainers=async id=>{const button=blockOf(id).getByRole('button',{name:'Изменить блок «Контейнер»'});if(await button.count())await button.click();};
   await openTab(page,'goods');
+  await expect(blockOf('goods-1').locator('input.graph-readonly')).toHaveValue('товар перевозится без контейнера либо сведения отсутствуют');
+  await openTab(page,'transport');
+  const graph19=page.locator('#graph-19');const value=graph19.locator('input[aria-label="Графа 19: значение"]');
+  await expect(value).toHaveValue(/^0 — товар перевозится без контейнера/);
+  await graph19.getByRole('button',{name:'Изменить графу 19'}).click();
+  const add=async number=>{await graph19.getByRole('button',{name:'Добавить контейнер'}).click();const box=graph19.getByRole('textbox',{name:'Номер контейнера'}).last();await expect(box).toHaveValue('');await box.fill(number);await box.blur();await expect.poll(async()=>(await draft(page)).declaration.containerNumbers).toContain(number);};
+  await add('MSKU1234567');
+  await expect(value).toHaveValue(/^1 — товар перевозится в контейнере/);
+  await openTab(page,'goods');await openContainers('goods-1');
   const picker=page.locator('[data-address="goods/goods-1/containerNumbers"]').first();
   await expect(picker.getByRole('checkbox',{name:'MSKU1234567'})).toBeChecked();
   await openTab(page,'transport');
-  await list.fill('MSKU1234567\nTGHU7654321');await list.blur();
-  await openTab(page,'goods');
+  if(await graph19.getByRole('button',{name:'Изменить графу 19'}).count())await graph19.getByRole('button',{name:'Изменить графу 19'}).click();
+  await add('TGHU7654321');
+  await openTab(page,'goods');await openContainers('goods-1');await openContainers('goods-2');
   const second=page.locator('[data-address="goods/goods-2/containerNumbers"]').first();
   await expect(second.getByRole('checkbox',{name:'MSKU1234567'})).toBeChecked();
   await second.getByRole('checkbox',{name:'MSKU1234567'}).click();
@@ -90,4 +102,35 @@ test('containers: the shipment list on "Перевозка" sets graph 19; goods
   await expect(picker.getByRole('checkbox',{name:'TGHU7654321'})).toBeChecked();
   const goods=(await draft(page)).goods;
   assert.deepEqual(goods[0].containerNumbers,['MSKU1234567','TGHU7654321']);assert.deepEqual(goods[1].containerNumbers,['TGHU7654321']);
+  // The load of a container shared by two goods items is 2 (part of the container).
+  await expect.poll(async()=>(await draft(page)).goods[1].containerLoads).toEqual(['TGHU7654321:2']);
+  // Removing every container row brings graph 19 back to 0 and block 3 to its statement.
+  await openTab(page,'transport');
+  if(await graph19.getByRole('button',{name:'Изменить графу 19'}).count())await graph19.getByRole('button',{name:'Изменить графу 19'}).click();
+  for(const number of ['MSKU1234567','TGHU7654321'])await graph19.getByRole('button',{name:`Удалить контейнер ${number}`}).click();
+  await expect(value).toHaveValue(/^0 — /);
+  await openTab(page,'goods');
+  await expect(blockOf('goods-1').locator('input.graph-readonly')).toHaveValue('товар перевозится без контейнера либо сведения отсутствуют');
 },{goodsCount:2}));
+
+test('graph 31 shows the blocks «Описание», «Упаковка», «Контейнер» top to bottom; the pencil opens the block fields',()=>withPage(async page=>{
+  await openTab(page,'goods');
+  const graph=page.locator('#goods-block-goods-1 [id^="graph-31"]');
+  await expect(graph.locator('.block-title')).toHaveText(['Описание','Упаковка','Контейнер']);
+  await expect(page.getByText('Состав товара')).toHaveCount(0);
+  const pencil=graph.getByRole('button',{name:'Изменить блок «Упаковка»'});
+  await expect(pencil).toBeVisible();
+  const box=await pencil.boundingBox();const field=await graph.locator('input[aria-label="Упаковка (графа 31): значение"]').boundingBox();
+  assert.ok(box.x>field.x&&box.x+box.width<=field.x+field.width+1,'The pencil sits inside the field');
+  await pencil.click();
+  await expect(graph.getByRole('group',{name:'Упаковка (графа 31)'})).toBeVisible();
+  await expect(graph.getByRole('button',{name:'+ Поддон'})).toBeVisible();
+}));
+
+test('an empty graph 29 colours the transport tab orange',()=>withPage(async page=>{
+  const tab=page.locator('.dt-tab[data-state]',{hasText:'Перевозка'});
+  await openTab(page,'transport');await expect(tab).toHaveAttribute('data-state','ok');
+  // The same session with graph 29 empty and no validation message for it.
+  await page.route('**/api/session',async route=>{const response=await route.fetch();const s=await response.json();for(const item of s.graphProjection.editors)if(item.graphId==='29'){item.value=null;item.status='missing';}await route.fulfill({response,json:s});});
+  await page.reload();await expect(tab).toHaveAttribute('data-state','wait');
+}));

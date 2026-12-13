@@ -9,12 +9,27 @@ type MenuProps={collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=
 
 /** Declaration kinds that are planned but not built yet: shown in the menu and on the declarations screen as "В работе". */
 export const PLANNED_KINDS=[
-  {code:'ЭК 10',title:'Экспорт',description:'Вывоз товаров за пределы ЕАЭС'},
-  {code:'ТТ 80',title:'Таможенный транзит',description:'Перевозка товаров под таможенным контролем'},
-  {code:'ИМ 70',title:'Таможенный склад',description:'Хранение товаров под таможенным контролем'},
-  {code:'ИМ 53',title:'Временный ввоз',description:'Временное использование товаров на таможенной территории'},
-  {code:'ИМ 78',title:'Свободная таможенная зона',description:'Размещение и использование товаров в СЭЗ'},
-];
+  {code:'ЭК 10',title:'Экспорт',description:'Вывоз товаров за пределы ЕАЭС',icon:'export'},
+  {code:'ТТ 80',title:'Таможенный транзит',description:'Перевозка товаров под таможенным контролем',icon:'transit'},
+  {code:'ИМ 70',title:'Таможенный склад',description:'Хранение товаров под таможенным контролем',icon:'warehouse'},
+  {code:'ИМ 53',title:'Временный ввоз',description:'Временное использование товаров на таможенной территории',icon:'temporary'},
+  {code:'ИМ 78',title:'Свободная таможенная зона',description:'Размещение и использование товаров в СЭЗ',icon:'zone'},
+] as const;
+
+/** Line icons of the menu (16×16, current colour). */
+const ICONS:Record<string,ReactNode>={
+  declaration:<><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.5 8.5h4M6.5 11h4"/></>,
+  import:<><path d="M2 8h8M7 5l3 3-3 3"/><path d="M10 2.5h3.5v11H10"/></>,
+  export:<><path d="M6 8h8M11 5l3 3-3 3"/><path d="M6 2.5H2.5v11H6"/></>,
+  transit:<><path d="M1.5 4h8v7h-8zM9.5 6.5h3l2 2.5V11h-5"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/></>,
+  warehouse:<><path d="M1.5 6.5 8 2.5l6.5 4v7.5h-13z"/><path d="M5 14V9h6v5M5 11.5h6"/></>,
+  temporary:<><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></>,
+  zone:<><path d="M2.5 2.5h11v11h-11z" strokeDasharray="2 1.5"/><path d="M5.5 8h5M8 5.5v5"/></>,
+  reset:<><path d="M3 8a5 5 0 1 0 1.5-3.5"/><path d="M3 2v3h3"/></>,
+};
+export function MenuIcon({name}:{name:string}) {
+  return <svg className="menu-svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
+}
 
 export const RESET_CONFIRM='Сбросить сессию? Загруженные документы и все введённые данные будут удалены, начнётся новая декларация.';
 
@@ -25,14 +40,14 @@ export function SideMenu({collapsed,view,onToggle,onDeclarations,onDt40,onReset,
     <div className="menu-user"><span className="avatar" aria-hidden="true">П</span>{!collapsed&&<div><b>Пользователь</b><small>Личный кабинет</small></div>}
       {!collapsed&&<button type="button" className="menu-toggle" aria-label="Свернуть меню" onClick={onToggle}>‹</button>}</div>
     {collapsed
-      ?<nav className="menu-rail" aria-label="Разделы"><button type="button" className={`rail-item${view==='dt40'?' active':''}`} aria-label="ДТ40" title="ДТ40" onClick={onDt40}><span aria-hidden="true"/></button>
-        {onReset&&<button type="button" className="rail-item rail-reset" aria-label="Сбросить сессию" title="Сбросить сессию" disabled={resetDisabled} onClick={reset}><b aria-hidden="true">↺</b></button>}</nav>
+      ?<nav className="menu-rail" aria-label="Разделы"><button type="button" className={`rail-item${view==='dt40'?' active':''}`} aria-label="ДТ40" title="ДТ40" onClick={onDt40}><MenuIcon name="import"/></button>
+        {onReset&&<button type="button" className="rail-item rail-reset" aria-label="Сбросить сессию" title="Сбросить сессию" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/></button>}</nav>
       :<nav className="menu-items" aria-label="Разделы"><p className="menu-label">Документы</p>
-        <button type="button" className={`menu-item${view==='declarations'?' current':''}`} aria-current={view==='declarations'?'page':undefined} onClick={onDeclarations}><span className="menu-icon" aria-hidden="true"/>Декларация</button>
-        <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}>ДТ40</button>
-        {PLANNED_KINDS.map(kind=><button key={kind.code} type="button" className="menu-sub planned" disabled aria-label={`${kind.code} — в работе`}>{kind.code}<span className="in-progress">В работе</span></button>)}
+        <button type="button" className={`menu-item${view==='declarations'?' current':''}`} aria-current={view==='declarations'?'page':undefined} onClick={onDeclarations}><MenuIcon name="declaration"/>Декларация</button>
+        <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}><MenuIcon name="import"/>ДТ40</button>
+        {PLANNED_KINDS.map(kind=><button key={kind.code} type="button" className="menu-sub planned" disabled aria-label={`${kind.code} — в работе`}><MenuIcon name={kind.icon}/>{kind.code}<span className="in-progress">В работе</span></button>)}
         {onReset&&<><p className="menu-label">Сессия</p>
-        <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><span className="menu-reset-icon" aria-hidden="true">↺</span>Сбросить сессию</button></>}</nav>}
+        <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/>Сбросить сессию</button></>}</nav>}
     {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}>›</button>}
   </aside>;
 }

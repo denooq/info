@@ -14,6 +14,12 @@ test('errors map to the tab that shows their graph or address',()=>{
   assert.equal(tabOfError({address:'graph/23/_',graphId:'23'}),'costs');
 });
 
+test('an empty or conflicting graph colours its tab without a validation error',()=>{
+  const editors=[{graphId:'29',status:'missing'},{graphId:'33',status:'conflict'},{graphId:'2',status:'auto'},{graphId:'19',status:'auto'}];
+  const states=tabStates({phase:'reviewing',calculation:null,dataRevision:3,graphProjection:{editors}},valid);
+  assert.equal(states.transport,'wait');assert.equal(states.goods,'wait');assert.equal(states.parties,'ok');assert.equal(states.result,'wait');
+});
+
 test('before recognition only documents can be opened',()=>{
   for(const phase of ['uploading','recognizing','documents']){
     const states=tabStates({phase,calculation:null,dataRevision:1},valid);
@@ -27,9 +33,10 @@ test('a missing graph 30 colours transport and locks the result',()=>{
   assert.deepEqual(states,{documents:'ok',parties:'ok',transport:'wait',goods:'ok',costs:'ok',result:'locked'});
 });
 
-test('warnings do not colour a tab and a current calculation makes the result green',()=>{
+test('a warning colours its tab but not the result; a current calculation makes the result green',()=>{
   const warning={address:'graph/2/_',code:'REQUIRED',message:'',graphId:'2',severity:'warning'};
   const states=tabStates({phase:'calculated',calculation:{dataRevision:5},dataRevision:5},{valid:true,count:1,errors:[warning]});
-  assert.equal(states.parties,'ok');assert.equal(states.result,'ok');
+  assert.equal(states.parties,'wait');assert.equal(states.result,'ok');
+  assert.equal(tabStates({phase:'calculated',calculation:{dataRevision:5},dataRevision:5},valid).parties,'ok');
   assert.equal(tabStates({phase:'reviewing',calculation:{dataRevision:4},dataRevision:5},valid).result,'wait');
 });

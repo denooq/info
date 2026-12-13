@@ -53,7 +53,7 @@ test('graphs 8 and 9 refer to graph 14 when they repeat the declarant; A, C, D a
 
 test('main sheet cuts long text and lists only five documents of graph 44; full text goes to supplementary sheets', function(): void {
     $s=example4PrintState();
-    $s=(new Customs\Domain\GraphEdits())->edit($s,'31',$s['draft']['goods'][0]['id'],str_repeat('Длинное описание товара; ',80).'КОНЕЦ_ОПИСАНИЯ');
+    $s=(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($s,'goods.description',$s['draft']['goods'][0]['id'],str_repeat('Длинное описание товара; ',80).'КОНЕЦ_ОПИСАНИЯ');
     $template=$s['draft']['documents'][0];
     for($i=1;$i<=6;$i++)$s['draft']['documents'][]=[...$template,'id'=>'doc-extra-'.$i,'number'=>'NUMBER-LONG-000'.$i,'goodsIds'=>[]];
     $print=new DeclarationPrint();$model=$print->model($s);$pages=$print->pages($model);
@@ -100,7 +100,7 @@ test('graph 16 falls back to the single origin of the goods, or «РАЗНЫЕ»
 
 test('graph 6 prints the single place count of the declaration, without package groups', function(): void {
     $s=example4PrintState();
-    same(34,$s['draft']['declaration']['packageCount']);truth(!array_key_exists('packages',$s['draft']),'No groups');
+    same(34,$s['draft']['declaration']['packageCount']);truth(array_filter($s['draft']['packages']??[],fn(array $r):bool=>!isset($r['goodsId']))===[],'No groups');
     $print=new DeclarationPrint();$model=$print->model($s);
     same('34',$model['packageCount']);
     truth(str_contains(printText($print->pages($model)[0]),'6 Всего мест 34'),'Graph 6 box shows 34');

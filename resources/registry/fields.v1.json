@@ -54,6 +54,12 @@
     },
     "keden": {
       "collection": null
+    },
+    "container": {
+      "collection": "containers"
+    },
+    "package": {
+      "collection": "packages"
     }
   },
   "matrixCoverage": [
@@ -216,7 +222,12 @@
       ],
       "fieldIds": [
         "declaration.container",
-        "declaration.containerNumbers"
+        "declaration.containerNumbers",
+        "container.number",
+        "container.lengthCode",
+        "container.sizeCode",
+        "container.typeCode",
+        "declaration.containerSizes"
       ]
     },
     {
@@ -317,7 +328,27 @@
         "goods.brand",
         "goods.model",
         "goods.article",
-        "goods.containerNumbers"
+        "goods.containerNumbers",
+        "goods.groupConfirmed",
+        "goods.purpose",
+        "goods.grade",
+        "goods.standard",
+        "goods.material",
+        "goods.composition",
+        "goods.characteristics",
+        "goods.productionDate",
+        "goods.descriptionQuantity",
+        "goods.descriptionUnit",
+        "goods.partialPlaceCount",
+        "goods.noPackage",
+        "goods.palletKind",
+        "goods.palletQuantity",
+        "goods.containerLoads",
+        "package.goodsId",
+        "package.kind",
+        "package.code",
+        "package.quantity",
+        "package.sourceName"
       ]
     },
     {
@@ -3759,8 +3790,8 @@
       "id": "goods.packageKind",
       "key": "packageKind",
       "scope": "goods",
-      "label": "Код упаковки",
-      "type": "code",
+      "label": "Упаковка по документу",
+      "type": "string",
       "acquisition": [
         "extract",
         "manual"
@@ -3768,19 +3799,18 @@
       "dtGraphs": [
         "31"
       ],
-      "rule": "DT:15(29)",
-      "requiredWhen": true,
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
       "validWhen": [],
       "sourceHints": [
         {
           "documentKinds": [
-            "invoice",
-            "specification",
             "packing-list",
-            "export-declaration",
-            "spreadsheet"
+            "transport",
+            "invoice",
+            "specification"
           ],
-          "requisite": "Код упаковки",
+          "requisite": "Вид упаковки, как он назван в документе (Carton, A Cartoon Box, Pallet)",
           "requiresRoleMatch": false,
           "requiresGoodsMatch": true
         }
@@ -3793,8 +3823,9 @@
       },
       "xml": {
         "dt": {
-          "status": "sample-observed",
-          "path": "I/CargoPackagePalletDetails/PackagePalletDetails/PackageKindCode"
+          "status": "rule-only",
+          "path": null,
+          "reason": "Код упаковки выгружается из строк упаковки товара."
         }
       }
     },
@@ -3802,7 +3833,7 @@
       "id": "goods.packageQuantity",
       "key": "packageQuantity",
       "scope": "goods",
-      "label": "Количество мест товара",
+      "label": "Количество мест",
       "type": "integer",
       "acquisition": [
         "extract",
@@ -4976,7 +5007,14 @@
         "26"
       ],
       "rule": "DT:15(18),(21),(25),(26)",
-      "requiredWhen": true,
+      "requiredWhen": {
+        "op": "not",
+        "arg": {
+          "op": "eq",
+          "field": "mode",
+          "value": "40"
+        }
+      },
       "validWhen": [],
       "sourceHints": [
         {
@@ -7628,6 +7666,933 @@
         }
       },
       "section": "customs-value"
+    },
+    {
+      "id": "goods.purpose",
+      "key": "purpose",
+      "scope": "goods",
+      "label": "Назначение",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Назначение",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.grade",
+      "key": "grade",
+      "scope": "goods",
+      "label": "Сорт",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Сорт",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.standard",
+      "key": "standard",
+      "scope": "goods",
+      "label": "Стандарт",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Стандарт",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.material",
+      "key": "material",
+      "scope": "goods",
+      "label": "Материал",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Материал",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.composition",
+      "key": "composition",
+      "scope": "goods",
+      "label": "Состав",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Состав",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.characteristics",
+      "key": "characteristics",
+      "scope": "goods",
+      "label": "Технические характеристики",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Технические характеристики",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.productionDate",
+      "key": "productionDate",
+      "scope": "goods",
+      "label": "Дата изготовления",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Дата изготовления",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.descriptionQuantity",
+      "key": "descriptionQuantity",
+      "scope": "goods",
+      "label": "Количество в описании",
+      "type": "decimal",
+      "unit": "descriptionUnit",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Количество в описании",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.descriptionUnit",
+      "key": "descriptionUnit",
+      "scope": "goods",
+      "label": "Единица количества в описании",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "invoice",
+            "specification",
+            "packing-list",
+            "export-declaration",
+            "spreadsheet"
+          ],
+          "requisite": "Единица количества в описании",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.partialPlaceCount",
+      "key": "partialPlaceCount",
+      "scope": "goods",
+      "label": "Частично занятые места",
+      "type": "integer",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "packing-list",
+            "transport"
+          ],
+          "requisite": "Количество частично занятых грузовых мест",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.noPackage",
+      "key": "noPackage",
+      "scope": "goods",
+      "label": "Без упаковки",
+      "type": "boolean",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "packing-list",
+            "transport",
+            "invoice"
+          ],
+          "requisite": "Товар без упаковки (навалом, наливом, насыпью)",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.palletKind",
+      "key": "palletKind",
+      "scope": "goods",
+      "label": "Поддоны по документу",
+      "type": "string",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "packing-list",
+            "transport"
+          ],
+          "requisite": "Вид поддона, как он назван в документе (Pallet, wooden pallet)",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.palletQuantity",
+      "key": "palletQuantity",
+      "scope": "goods",
+      "label": "Количество поддонов по документу",
+      "type": "integer",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "packing-list",
+            "transport"
+          ],
+          "requisite": "Количество поддонов товара",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": true
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.containerLoads",
+      "key": "containerLoads",
+      "scope": "goods",
+      "label": "Загрузка контейнера",
+      "type": "string-list",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Признак загрузки контейнера не подтверждён официальной XSD."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "package.goodsId",
+      "key": "goodsId",
+      "scope": "package",
+      "label": "Товар",
+      "type": "string",
+      "acquisition": [
+        "calculated"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "rule-only",
+          "path": null
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "package.kind",
+      "key": "kind",
+      "scope": "package",
+      "label": "Вид строки",
+      "type": "enum",
+      "acquisition": [
+        "calculated"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "rule-only",
+          "path": null
+        }
+      },
+      "section": "goods",
+      "values": [
+        "package",
+        "pallet",
+        "tara"
+      ]
+    },
+    {
+      "id": "package.code",
+      "key": "code",
+      "scope": "package",
+      "label": "Код упаковки",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "sample-observed",
+          "path": "I/CargoPackagePalletDetails/PackagePalletDetails/PackageKindCode"
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "package.quantity",
+      "key": "quantity",
+      "scope": "package",
+      "label": "Количество",
+      "type": "integer",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "sample-observed",
+          "path": "I/CargoPackagePalletDetails/PackagePalletDetails/PackageQuantity"
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "package.sourceName",
+      "key": "sourceName",
+      "scope": "package",
+      "label": "Название в документе",
+      "type": "string",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "rule-only",
+          "path": null
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "container.number",
+      "key": "number",
+      "scope": "container",
+      "label": "Номер контейнера",
+      "type": "string",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "19"
+      ],
+      "rule": "DT:15(19),(31)",
+      "requiredWhen": true,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Номер выгружается в элемент локального профиля ContainerDetails/ContainerId."
+        }
+      },
+      "section": "shipment"
+    },
+    {
+      "id": "container.lengthCode",
+      "key": "lengthCode",
+      "scope": "container",
+      "label": "Код длины",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "19"
+      ],
+      "rule": "DT:15(19),(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Размер и тип контейнера не подтверждены официальной XSD."
+        }
+      },
+      "section": "shipment"
+    },
+    {
+      "id": "container.sizeCode",
+      "key": "sizeCode",
+      "scope": "container",
+      "label": "Код ширины и высоты",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "19"
+      ],
+      "rule": "DT:15(19),(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Размер и тип контейнера не подтверждены официальной XSD."
+        }
+      },
+      "section": "shipment"
+    },
+    {
+      "id": "container.typeCode",
+      "key": "typeCode",
+      "scope": "container",
+      "label": "Код типа",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "19"
+      ],
+      "rule": "DT:15(19),(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Размер и тип контейнера не подтверждены официальной XSD."
+        }
+      },
+      "section": "shipment"
+    },
+    {
+      "id": "declaration.containerSizes",
+      "key": "containerSizes",
+      "scope": "declaration",
+      "label": "Размер и тип контейнеров по документу",
+      "type": "string-list",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "19"
+      ],
+      "rule": "DT:15(19),(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "transport",
+            "packing-list",
+            "warehouse-document"
+          ],
+          "requisite": "Номер контейнера с размером и типом, как в документе (MSKU1234567 40HC)",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": false
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "rule-only",
+          "path": null
+        }
+      },
+      "section": "shipment"
     }
   ],
   "dtsMatrixCoverage": [

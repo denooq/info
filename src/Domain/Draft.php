@@ -11,7 +11,7 @@ final class Draft
 
     public function empty(?int $timestamp = null): array
     {
-        $draft = ['declaration' => $this->row('declaration'), 'keden' => $this->row('keden'), 'parties' => [], 'goods' => [], 'transports' => [], 'documents' => [], 'costs' => [], 'rates' => [], 'payments' => [], 'sourceLines' => [], 'fieldStates' => [], 'entityAliases' => []];
+        $draft = ['declaration' => $this->row('declaration'), 'keden' => $this->row('keden'), 'parties' => [], 'goods' => [], 'transports' => [], 'documents' => [], 'costs' => [], 'rates' => [], 'payments' => [], 'containers' => [], 'packages' => [], 'sourceLines' => [], 'fieldStates' => [], 'entityAliases' => []];
         foreach (['seller','buyer','consignor','consignee','declarant','financial'] as $role) $draft['parties'][] = ['id' => 'party-' . $role, ...$this->row('party'), 'role' => $role];
         foreach (['arrival','border'] as $stage) $draft['transports'][] = ['id' => 'transport-' . $stage, ...$this->row('transport'), 'stage' => $stage];
         $draft['goods'][] = ['id' => 'goods-1', ...$this->row('goods')];
@@ -77,7 +77,20 @@ final class Draft
             $unknown = array_diff((array) $value, (array) ($state['draft']['declaration']['containerNumbers'] ?? []));
             if ($unknown !== []) throw new ApiError('CONTAINER_UNKNOWN', 'Контейнера '.implode(', ', $unknown).' нет в списке контейнеров поставки.', 422);
         }
+        // Graph 19: a container number is unique in the shipment; codes come from the catalogs of decision 378.
+        if ($fieldId === 'container.number' && $value !== null) {
+            $value = mb_strtoupper(preg_replace('/\s+/u', '', (string) $value) ?? '');
+            foreach ($state['draft']['containers'] as $other) if ($other['id'] !== $entityId && ($other['number'] ?? null) === $value) throw new ApiError('CONTAINER_DUPLICATE', 'Контейнер '.$value.' уже есть в графе 19.', 422);
+        }
+        $catalog = Registry::resource('catalogs')['fieldCatalogs'][$fieldId] ?? null;
+        if (in_array($field['scope'], ['container','package'], true) && is_string($catalog) && $value !== null && !in_array($value, array_column(Registry::resource('catalogs')['lists'][$catalog] ?? [], 'code'), true))
+            throw new ApiError('FIELD_CATALOG', 'Выберите значение из справочника.', 422);
+        if ($fieldId === 'goods.containerLoads') {
+            $numbers = (array) ($row['containerNumbers'] ?? []);
+            foreach ((array) $value as $entry) if (!preg_match('/^(.+):([12])$/u', $entry, $m) || !in_array($m[1], $numbers, true)) throw new ApiError('CONTAINER_LOAD', 'Загрузка указывается для выбранного контейнера товара: 1 — полностью, 2 — частично.', 422);
+        }
         $row[$field['key']] = $value;
+        if ($fieldId === 'container.number' && $oldValue !== $value) { unset($row); Graph31::syncContainers($state['draft'], is_string($oldValue) ? $oldValue : null, $value); $row =& $this->entity($state['draft'], $field['scope'], $entityId); }
         if ($fieldId === 'document.kind') {
             $catalog=new Classifiers();$official=$catalog->requireDocument((string)$value,$catalog->version());
             $row['classifierVersion']=$catalog->version();
@@ -98,7 +111,9 @@ final class Draft
         // Graphs 20, 30, 36 are composed from their window fields: an old saved text gives way to the edited field.
         foreach ((new GraphEditors())->data()['graphs'] as $editor) if ($editor['editorKind'] === 'popup-fields' && in_array($fieldId, $editor['popupFields'] ?? [], true))
             unset($state['draft']['graphTexts'][CompactGraphs::address($editor['graphId'], $editor['scope'] === 'goods' ? $entityId : null)]);
-        // A container removed from the shipment list leaves the goods items too.
+        // A container removed from the shipment list leaves the container rows of graph 19 and the goods items too;
+        // a new number gets its row when the defaults run.
+        if ($fieldId === 'declaration.containerNumbers') $state['draft']['containers'] = array_values(array_filter($state['draft']['containers'] ?? [], fn(array $c): bool => in_array($c['number'] ?? null, (array) $value, true)));
         if ($fieldId === 'declaration.containerNumbers') foreach ($state['draft']['goods'] as &$item) {
             if (!isset($item['containerNumbers']) || !is_array($item['containerNumbers'])) continue;
             $item['containerNumbers'] = array_values(array_intersect($item['containerNumbers'], (array) $value));

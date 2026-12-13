@@ -220,7 +220,7 @@ test('goods containers are printed in graph 31 and exported to XML with graph 19
     $s['confirmed'] = $s['artifactSet'] = null;
     $s['calculation'] = (new Customs\Domain\Calculator())->calculate($s);
     $print = (new Customs\Export\DeclarationPrint())->model([...$s, 'calculation' => [...$s['calculation'], 'consistent' => true]]);
-    truth(str_contains($print['goods'][0]['description'], 'Контейнеры: MSKU1234567, TGHU7654321'), $print['goods'][0]['description']);
+    truth(str_contains($print['goods'][0]['description'], '3. MSKU1234567/1, TGHU7654321/2'), $print['goods'][0]['description']);
     same('1', $print['container']);
     $snapshot = (new Customs\Export\Snapshot())->confirm($s, $s['calculation']['hash'])['confirmed'];
     $xml = (new Customs\Export\XmlProfiles())->serialize($snapshot)['declaration.xml'];
