@@ -11,7 +11,7 @@ test('ranked sources retain inter-rank conflicts, deduplicate equal values and p
     $registry=new Customs\Domain\Registry();$merge=new Customs\AI\CandidateMerger($registry);$s=['draft'=>(new Customs\Domain\Draft($registry))->empty(),'candidates'=>[],'evidence'=>[]];
     $s['draft']['goods'][0]['description']='Подтверждённый товар';
     $a=str_repeat('a',32);$b=str_repeat('b',32);$sourceA=typedWeightSource($a,'02015','Gross 27860 kg');$sourceB=typedWeightSource($b,'04131','Gross 26792 kg');
-    $s=$merge->merge($s,typedWeightPayload($b,'26792'),[$sourceB]);same('26792',$s['draft']['goods'][0]['grossMass']);same(2,array_values($s['candidates'])[0]['rank']);
+    $s=$merge->merge($s,typedWeightPayload($b,'26792'),[$sourceB]);same('26792',$s['draft']['goods'][0]['grossMass']);same(8,array_values($s['candidates'])[0]['rank']);
     $s=$merge->merge($s,typedWeightPayload($a,'27860'),[$sourceA]);same(null,$s['draft']['goods'][0]['grossMass']);same(2,count($s['candidates']));truth($s['draft']['fieldStates']['goods/goods-1/grossMass']['conflict']);
     $s=(new Customs\Domain\Draft($registry))->edit($s,'goods.grossMass','goods-1','28000');$s=$merge->merge($s,typedWeightPayload($a,'27860'),[$sourceA]);same('28000',$s['draft']['goods'][0]['grossMass']);
     $equal=['draft'=>(new Customs\Domain\Draft($registry))->empty(),'candidates'=>[],'evidence'=>[]];$equal['draft']['goods'][0]['description']='Подтверждённый товар';$equal=$merge->merge($equal,typedWeightPayload($a,'27860'),[$sourceA]);$equal=$merge->merge($equal,typedWeightPayload($b,'27860'),[typedWeightSource($b,'04131','Gross 27860 kg')]);same(1,count($equal['candidates']));same(2,count(array_values($equal['candidates'])[0]['evidenceIds']));same('27860',$equal['draft']['goods'][0]['grossMass']);

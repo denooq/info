@@ -1505,50 +1505,10 @@
         "verifiedOn": "2026-11-12"
       }
     ],
-    "customsOffices": [
-      {
-        "code": "55411",
-        "label": "Орган оформления из первого примера",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "57503",
-        "label": "Орган въезда первого примера",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "55400",
-        "label": "Орган в отметках хранения первого примера",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "55301",
-        "label": "Орган второго примера",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "55300",
-        "label": "Орган места хранения второго примера",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      }
-    ],
+    "customsOffices": [],
     "units": [
       {
         "code": "166",
-        "label": "Килограмм",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12",
         "aliases": [
           "kg",
           "кг"
@@ -1982,45 +1942,7 @@
         "verifiedOn": "2026-11-12"
       }
     ],
-    "preferences": [
-      {
-        "code": "ОО",
-        "label": "Преференция не заявлена (кириллица)",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "Z",
-        "label": "Признак акциза из примеров",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      }
-    ],
-    "payments": [
-      {
-        "code": "1010",
-        "label": "Таможенный сбор",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "2010",
-        "label": "Ввозная таможенная пошлина",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "5060",
-        "label": "НДС",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      }
-    ],
+    "payments": [],
     "paymentFeatures": [
       {
         "code": "ИУ",
@@ -2119,158 +2041,23 @@
         "verifiedOn": "2026-11-12"
       }
     ],
-    "nomenclatureUnits": [
-      {
-        "code": "166",
-        "label": "Килограмм (кг)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "163",
-        "label": "Грамм (г)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "306",
-        "label": "Грамм делящихся изотопов (г Д/И)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "055",
-        "label": "Квадратный метр (м²)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "861",
-        "label": "Килограмм азота (кг N)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "859",
-        "label": "Килограмм гидроксида калия (кг KOH)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "863",
-        "label": "Килограмм гидроксида натрия (кг NaOH)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "852",
-        "label": "Килограмм оксида калия (кг K2O)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "841",
-        "label": "Килограмм пероксида водорода (кг H2O2)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "865",
-        "label": "Килограмм пятиокиси фосфора (кг P2O5)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "845",
-        "label": "Килограмм 90-процентного сухого вещества (кг 90% с/в)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "867",
-        "label": "Килограмм урана (кг U)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "113",
-        "label": "Кубический метр (м³)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "305",
-        "label": "Кюри (Ки)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "112",
-        "label": "Литр (л)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "831",
-        "label": "Литр чистого (100%) спирта (л 100% спирта)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "006",
-        "label": "Метр (м)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "162",
-        "label": "Метрический карат (кар)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "715",
-        "label": "Пара (пар)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "797",
-        "label": "Сто штук (100 шт)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "114",
-        "label": "Тысяча кубических метров (1000 м³)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "798",
-        "label": "Тысяча штук (1000 шт)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "796",
-        "label": "Штука (шт)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "246",
-        "label": "1000 киловатт-часов (1000 кВт·ч)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      },
-      {
-        "code": "130",
-        "label": "1000 литров (1000 л)",
-        "source": "reference/TNVED/tnved.json",
-        "status": "supplied-reference"
-      }
-    ]
+    "nomenclatureUnits": [],
+    "goodsLocations": [],
+    "containerFlags": [],
+    "preferencesFee": [],
+    "preferencesDuty": [],
+    "preferencesExcise": [],
+    "preferencesVat": []
+  },
+  "files": {
+    "customsOffices": "customs_offices_kz_29.json",
+    "goodsLocations": "goods_locations_kz_30.json",
+    "deliveryTerms": "delivery_terms_20.json",
+    "transportModes": "transport_eaeu_25_26.json",
+    "units": "units_41.json",
+    "nomenclatureUnits": "units_41.json",
+    "payments": "payments_B_kz.json",
+    "containerFlags": "graph_19_container.json"
   },
   "fieldCatalogs": {
     "declaration.dispatchCountry": "countries",
@@ -2291,14 +2078,14 @@
     "goods.quotaUnit": "units",
     "goods.previousProcedure": "procedures",
     "goods.movementFeature": "movementFeatures",
-    "goods.preferenceFee": "preferences",
-    "goods.preferenceDuty": "preferences",
-    "goods.preferenceExcise": "preferences",
-    "goods.preferenceVat": "preferences",
+    "goods.preferenceFee": "preferencesFee",
+    "goods.preferenceDuty": "preferencesDuty",
+    "goods.preferenceExcise": "preferencesExcise",
+    "goods.preferenceVat": "preferencesVat",
     "goods.prohibitionCodes": "restrictions",
     "goods.intellectualPropertyCode": "intellectualProperty",
     "transport.mode": "transportModes",
-    "transport.country": "countries",
+    "transport.country": "registrationCountries",
     "transport.transportType": "transportTypes",
     "document.kind": "documentKinds",
     "document.presentationCode": "presentationCodes",
@@ -2311,6 +2098,9 @@
     "keden.filledBy": "kedenFilledBy",
     "goods.secondaryAdditionalUnit": "nomenclatureUnits",
     "goods.dutyUnitCode": "nomenclatureUnits",
-    "goods.dutyCurrency": "currencies"
-  }
+    "goods.dutyCurrency": "currencies",
+    "declaration.locationCode": "goodsLocations",
+    "declaration.originCountry": "originCountries"
+  },
+  "preferenceFile": "preferences_36.json"
 }

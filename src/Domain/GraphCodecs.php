@@ -49,7 +49,7 @@ final class GraphCodecs
         $registry = new Registry(); $field = $registry->field($id);
         $value = $raw === '' ? (str_ends_with($field['type'],'-list')?[]:null) : (new Normalizer())->value($field,$raw,null,'');
         foreach ((new Normalizer())->issues($field,$value) as $message) {
-            if (str_contains($message,'справочник') && !in_array(Registry::resource('catalogs')['fieldCatalogs'][$id] ?? '',['countries','documentKinds'],true)) continue;
+            if (str_contains($message,'справочник') && !in_array(Registry::resource('catalogs')['fieldCatalogs'][$id] ?? '',Registry::COMPLETE_CATALOGS,true)) continue;
             throw new ApiError('GRAPH_FORMAT',$message,422);
         }
         $model = new Draft($registry); $row =& $model->entity($state['draft'],$field['scope'],$entityId);

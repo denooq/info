@@ -1152,6 +1152,7 @@
       "label": "Код местонахождения",
       "type": "code",
       "acquisition": [
+        "extract",
         "reference",
         "manual"
       ],
@@ -1161,7 +1162,17 @@
       "rule": "DT:15(28)",
       "requiredWhen": true,
       "validWhen": [],
-      "sourceHints": [],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "transport",
+            "warehouse-document"
+          ],
+          "requisite": "Вид места нахождения товаров (СВХ, таможенный склад)",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": false
+        }
+      ],
       "pdf": {
         "document": "dt",
         "graphs": [

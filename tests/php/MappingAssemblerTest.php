@@ -32,7 +32,7 @@ test('recorded SD20260995 answer assembles into mapping.json that matches the re
     // Known model/OCR gaps of the recorded answer, kept visible: CMR place count lost by OCR, declarant not cited from the invoice.
     same(['graph 14 party.name', 'graph 6 declaration.packageCount'], $keys);
     same('completed', $mapping['status']);
-    same('field-mapping-v1', $mapping['promptVersion']);
+    same('field-mapping-v2', $mapping['promptVersion']);
 });
 
 test('mapping.json shows priority, every candidate with its check, the selection reason and status', function (): void {
@@ -48,7 +48,8 @@ test('mapping.json shows priority, every candidate with its check, the selection
     same(['conflict', '3222329874', '04021'], [$article['status'], $article['selected']['value'], $article['selected']['documentCode']]);
     same('goods/goods-1/article', $article['address']);
     $truck = assemblerField($mapping, '18', 'transport.registration');
-    same(['553AID19', '02016', 'conflict'], [$truck['selected']['value'], $truck['selected']['documentCode'], $truck['status']]);
+    // Graph 18: the transit declaration (09013) comes before the road waybill.
+    same(['553AJD19/05ADS19', '09013', 'conflict'], [$truck['selected']['value'], $truck['selected']['documentCode'], $truck['status']]);
     same('not_applicable', assemblerField($mapping, '3', null)['status']);
     same('calculated', assemblerField($mapping, '12', null)['status']);
     same(['provider', 'model', 'usage'], array_keys(array_intersect_key($mapping, array_flip(['provider', 'model', 'usage']))));
@@ -143,4 +144,55 @@ test('docs/declaration-field-mapping.md example has exactly the structure Mappin
     same(array_keys($actual['goods'][0]), array_keys($example['goods'][0]));
     same(array_keys($actual['documentRecords'][0]), array_keys($example['documentRecords'][0]));
     same(array_keys($actual['documentRecords'][0]['number']), array_keys($example['documentRecords'][0]['number']));
+});
+
+function twoWaybills(?string $firstLeg, ?string $secondLeg): array
+{
+    $ocr = ['documents' => [
+        ['documentId' => 'cmr-1', 'documentCode' => '02015', 'fileName' => 'cmr-1.pdf', 'status' => 'recognized', 'pages' => [['page' => 1, 'text' => "CMR Урумчи - Хоргос\nТягач 111AAA01\nСтрана отправления Китай"]]],
+        ['documentId' => 'cmr-2', 'documentCode' => '02015', 'fileName' => 'cmr-2.pdf', 'status' => 'recognized', 'pages' => [['page' => 1, 'text' => "CMR Хоргос - Алматы\nТягач 222BBB02\nСтрана отправления Казахстан"]]],
+    ]];
+    $candidate = static fn(string $graph, string $field, string $value, string $file, string $quote): array => ['graphId' => $graph, 'field' => $field, 'value' => $value, 'documentCode' => '02015', 'fileName' => $file, 'page' => 1, 'quote' => $quote];
+    $model = assemblerModel([
+        'documentRecords' => [['fileName' => 'cmr-1.pdf', 'transportLeg' => $firstLeg], ['fileName' => 'cmr-2.pdf', 'transportLeg' => $secondLeg]],
+        'candidates' => [
+            $candidate('18', 'transport.registration', '111AAA01', 'cmr-1.pdf', 'Тягач 111AAA01'),
+            $candidate('18', 'transport.registration', '222BBB02', 'cmr-2.pdf', 'Тягач 222BBB02'),
+            $candidate('15a', 'declaration.dispatchCountry', 'Китай', 'cmr-1.pdf', 'Страна отправления Китай'),
+            $candidate('15a', 'declaration.dispatchCountry', 'Казахстан', 'cmr-2.pdf', 'Страна отправления Казахстан'),
+        ],
+    ]);
+    return (new MappingAssembler())->assemble($ocr, $model, '2026-12-13');
+}
+
+test('two road waybills: graph 15 takes the first leg and graph 18 the last one', function (): void {
+    $mapping = twoWaybills('first', 'last');
+    $truck = assemblerField($mapping, '18', 'transport.registration');
+    $dispatch = assemblerField($mapping, '15a', 'declaration.dispatchCountry');
+    same(['222BBB02', 'found'], [$truck['selected']['value'], $truck['status']]);
+    same(['Китай', 'found'], [$dispatch['selected']['value'], $dispatch['status']]);
+    same(['other_transport_leg'], array_values(array_filter(array_column($truck['candidates'], 'rejectReason'))));
+    same(['first', 'last'], array_column($mapping['documentRecords'], 'transportLeg'));
+});
+
+test('an unknown transport leg is not guessed: differing values of two waybills become a conflict', function (): void {
+    $mapping = twoWaybills('unknown', null);
+    same('conflict', assemblerField($mapping, '18', 'transport.registration')['status']);
+    same('conflict', assemblerField($mapping, '15a', 'declaration.dispatchCountry')['status']);
+    $single = twoWaybills('first', 'unknown');
+    same(['Китай', 'conflict'], [assemblerField($single, '15a', 'declaration.dispatchCountry')['selected']['value'], assemblerField($single, '15a', 'declaration.dispatchCountry')['status']]);
+});
+
+test('graph 18 lists the tractor with its trailer, graph 21 keeps the tractor only and trailers are no conflict', function (): void {
+    $ocr = ['documents' => [['documentId' => 'cmr', 'documentCode' => '02015', 'fileName' => 'cmr.pdf', 'status' => 'recognized', 'pages' => [['page' => 1, 'text' => "Тягач 944AKU11 полуприцеп 994AQQ11"]]]]];
+    $candidates = [];
+    foreach (['18', '21'] as $graph) {
+        $candidates[] = ['graphId' => $graph, 'field' => 'transport.registration', 'value' => '944AKU11', 'documentCode' => '02015', 'fileName' => 'cmr.pdf', 'page' => 1, 'quote' => 'Тягач 944AKU11', 'trailer' => false];
+        $candidates[] = ['graphId' => $graph, 'field' => 'transport.registration', 'value' => '994AQQ11', 'documentCode' => '02015', 'fileName' => 'cmr.pdf', 'page' => 1, 'quote' => 'полуприцеп 994AQQ11', 'trailer' => true];
+    }
+    $mapping = (new MappingAssembler())->assemble($ocr, assemblerModel(['candidates' => $candidates]), '2026-12-13');
+    $arrival = assemblerField($mapping, '18', 'transport.registration');
+    $border = assemblerField($mapping, '21', 'transport.registration');
+    same(['944AKU11/994AQQ11', 'found'], [$arrival['selected']['value'], $arrival['status']]);
+    same(['944AKU11', 'found'], [$border['selected']['value'], $border['status']]);
 });

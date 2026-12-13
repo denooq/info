@@ -38,8 +38,9 @@ test('different values in priority documents give conflict with the top priority
 
 test('missing priority document falls through to the next priority', function (): void {
     $result = (new PrioritySelector())->select(selectorTarget('35', 'goods.grossMass'), [selectorCandidate('04131', '108', true, '108.00')], ['04021', '04131']);
-    same(['found', '04131', 2], [$result['status'], $result['selected']['documentCode'], $result['selected']['rank']]);
-    same([false, true, true], array_column($result['priority'], 'present'));
+    // Graph 35: transport documents 02015…02012 (ranks 1–7), packing list 8, transit declaration 9, invoice 10, specification 11.
+    same(['found', '04131', 8], [$result['status'], $result['selected']['documentCode'], $result['selected']['rank']]);
+    same([false, false, false, false, false, false, false, true, false, true, false], array_column($result['priority'], 'present'));
 });
 
 test('value outside the priority is chosen only without priority values; rejected candidates are never chosen', function () use ($allCodes): void {
@@ -47,7 +48,8 @@ test('value outside the priority is chosen only without priority values; rejecte
     $outside = $selector->select(selectorTarget('22', 'declaration.invoiceCurrency'), [selectorCandidate('09013', 'CNY')], $allCodes);
     same(['found', 'outside priority (09013)', null], [$outside['status'], $outside['selected']['reason'], $outside['selected']['rank']]);
     $total = $selector->select(selectorTarget('22', 'declaration.invoiceTotal'), [selectorCandidate('04023', '44120.00'), selectorCandidate('04021', '33 920,00', true, '33920.00')], $allCodes);
-    same(['found', '04021'], [$total['status'], $total['selected']['documentCode']]);
+    // Bank documents (04023) are a lower check source of graph 22: the invoice wins, the different amount stays a variant.
+    same(['conflict', '04021'], [$total['status'], $total['selected']['documentCode']]);
     $rejected = $selector->select(selectorTarget('42', 'goods.invoiceValue'), [selectorCandidate('04021', '99999', false)], $allCodes);
     same(['not_found', 'all_rejected', null], [$rejected['status'], $rejected['reason'], $rejected['selected']]);
     same('no_candidates', $selector->select(selectorTarget('42', 'goods.invoiceValue'), [], $allCodes)['reason']);

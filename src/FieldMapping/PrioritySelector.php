@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Customs\FieldMapping;
 
 /**
- * Deterministic choice among verified candidates by the graph's document priority (graphs.sources registry).
+ * Deterministic choice among verified candidates by the graph's document priority (graph-priorities.v3.json).
  * Candidates from documents outside the priority are chosen only when no priority document gave a value.
  */
 final class PrioritySelector
@@ -23,11 +23,14 @@ final class PrioritySelector
             $candidates[$index]['order'] = $index;
         }
         usort($candidates, static function (array $a, array $b): int {
-            return [(int) !$a['verified'], $a['rank'] ?? PHP_INT_MAX, -mb_strlen($a['quote'] ?? ''), $a['order']]
-                <=> [(int) !$b['verified'], $b['rank'] ?? PHP_INT_MAX, -mb_strlen($b['quote'] ?? ''), $b['order']];
+            return [(int) !$a['verified'], $a['rank'] ?? PHP_INT_MAX, (int) !empty($a['deferred']), -mb_strlen($a['quote'] ?? ''), $a['order']]
+                <=> [(int) !$b['verified'], $b['rank'] ?? PHP_INT_MAX, (int) !empty($b['deferred']), -mb_strlen($b['quote'] ?? ''), $b['order']];
         });
-        $candidates = array_map(static function (array $candidate): array { unset($candidate['order']); return $candidate; }, $candidates);
+        $candidates = array_map(static function (array $candidate): array { unset($candidate['order'], $candidate['deferred']); return $candidate; }, $candidates);
         $verified = array_values(array_filter($candidates, static fn(array $candidate): bool => $candidate['verified']));
+        // Trailers are listed next to the tractor, never chosen instead of it or counted as a different value.
+        $vehicles = array_values(array_filter($verified, static fn(array $candidate): bool => empty($candidate['trailer'])));
+        if ($vehicles !== []) $verified = $vehicles;
         if ($verified === []) {
             return ['priority' => $priority, 'candidates' => $candidates, 'selected' => null, 'status' => 'not_found', 'reason' => $candidates === [] ? 'no_candidates' : 'all_rejected'];
         }

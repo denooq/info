@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Field, FieldChange, Registry, Session, Value } from './types';
 import {AutoTextarea,SearchSelect,SourceButton,type SourceRow} from './Controls';
 import {pendingInput,rememberInput,forgetInput} from './inputCache';
-import {sourceFiles} from './sourceFiles';
+import {documentKindLabels,sourceFiles} from './sourceFiles';
 
 export function required(condition: Field['requiredWhen'], row: Record<string, unknown>): boolean {
   if (typeof condition === 'boolean') return condition;
@@ -69,9 +69,10 @@ export function FieldRow({ field, row, entityId, session, registry, busy, onChan
   function pick(candidateId:string,chosen:Value) {
     setSaving(true);void onChange({fieldId:field.id,entityId,...(candidateId===manualChoice?{value:chosen}:{candidateId})}).then(()=>{dirty.current=false;forgetInput(session.csrfToken,address);}).catch(e=>setError(e.message)).finally(()=>setSaving(false));
   }
+  const kindOf=documentKindLabels(session.documents,registry.catalogs.lists.documentKinds);
   // Sources: every document value found for the field; reference sources (TN VED, NBK) carry a link.
-  const sourceRows:SourceRow[] = choices.length>0 ? choices.map(c=>({key:c.id,document:c.id===manualChoice?'Введено вручную':sourceFiles(c.evidenceIds??[],session.evidence).join(', ')||'Источник недоступен',value:`${display(c.value)}${c.unit==='kg'?' кг':''}`,current:meta?.candidateId?meta.candidateId===c.id:JSON.stringify(c.value)===JSON.stringify(value),onPick:fixed?undefined:()=>pick(c.id,c.value)}))
-    : rejected.length>0 ? rejected.map(c=>({key:c.id,document:sourceFiles(c.evidenceIds??[],session.evidence).join(', ')||'Источник недоступен',value:(c.evidenceIds??[]).map(id=>session.evidence[id]?.quote).filter(Boolean).join(' · ')||'—',proposed:`${display(c.value)}${c.unit==='kg'?' кг':''}`,note:c.issues.length?`не подтверждено: ${c.issues.join(' ')}`:'не подтверждено цитатой',current:renderedValue!==''&&JSON.stringify(c.value)===JSON.stringify(value),pickLabel:'Подставить',onPick:fixed?undefined:()=>void save(c.value)}))
+  const sourceRows:SourceRow[] = choices.length>0 ? choices.map(c=>({key:c.id,document:c.id===manualChoice?'Введено вручную':sourceFiles(c.evidenceIds??[],session.evidence,kindOf).join(', ')||'Источник недоступен',value:`${display(c.value)}${c.unit==='kg'?' кг':''}`,current:meta?.candidateId?meta.candidateId===c.id:JSON.stringify(c.value)===JSON.stringify(value),onPick:fixed?undefined:()=>pick(c.id,c.value)}))
+    : rejected.length>0 ? rejected.map(c=>({key:c.id,document:sourceFiles(c.evidenceIds??[],session.evidence,kindOf).join(', ')||'Источник недоступен',value:(c.evidenceIds??[]).map(id=>session.evidence[id]?.quote).filter(Boolean).join(' · ')||'—',proposed:`${display(c.value)}${c.unit==='kg'?' кг':''}`,note:c.issues.length?`не подтверждено: ${c.issues.join(' ')}`:'не подтверждено цитатой',current:renderedValue!==''&&JSON.stringify(c.value)===JSON.stringify(value),pickLabel:'Подставить',onPick:fixed?undefined:()=>void save(c.value)}))
     : sources.map((source,index)=>({key:`source-${index}`,document:`${source.documentName}${source.page?`, стр. ${source.page}`:''}`,value:['tnved','nbk'].includes(source.kind||'')?source.quote:renderedValue||source.quote,current:renderedValue!=='',link:source.url?{href:source.url,label:source.kind==='nbk'?'Курсы НБК':'Первоисточник ЕЭК'}:undefined}));
   const warningOnly = !error && errors.length > 0 && errors.every(e => e.severity === 'warning');
   return <div className={`field-row ${errors.length || error ? 'has-error':''}${warningOnly ? ' has-warning' : ''}${conflict?' has-conflict':''}`} data-address={address}>

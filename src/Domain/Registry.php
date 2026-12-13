@@ -7,6 +7,9 @@ use Customs\Http\ApiError;
 
 final class Registry
 {
+    /** Official complete catalogs: a code outside them is an error even after a manual edit. Sample-based lists stay advisory. */
+    public const COMPLETE_CATALOGS = ['countries', 'registrationCountries', 'originCountries', 'documentKinds', 'currencies', 'customsOffices', 'goodsLocations', 'deliveryTerms', 'transportModes', 'units', 'nomenclatureUnits', 'payments'];
+
     private array $data;
     private array $fields;
     public function __construct()
@@ -34,9 +37,40 @@ final class Registry
             $dateRules=array_column($data['lists']['documentKinds'],null,'code');
             $data['lists']['documentKinds']=array_map(fn($r)=>['code'=>$r['code'],'label'=>$r['name'],'dateRequired'=>$dateRules[$r['code']]['dateRequired']??true,'restriction'=>$r['restriction']],$official->data()['documents']);
             $data['classifierVersion']=$official->version();
+            foreach ($data['files'] ?? [] as $list => $file) $data['lists'][$list] = self::catalogFile($file, $data['lists'][$list] ?? []);
+            // Graph 18/21 registration also allows 00 (unknown) and 99 (several countries); graph 16 allows РАЗНЫЕ, НЕИЗВЕСТНО, ЕВРОСОЮЗ.
+            $special = array_values(array_filter(self::catalogFile('graph_18_registration.json', []), static fn(array $row): bool => in_array($row['code'], ['00', '99'], true)));
+            $data['lists']['registrationCountries'] = [...$data['lists']['countries'], ...$special];
+            $origin = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/catalogs/graph_16_origin.json'), true, 512, JSON_THROW_ON_ERROR);
+            $data['lists']['originCountries'] = [...$data['lists']['countries'], ...array_map(static fn(string $value): array => ['code' => $value, 'label' => $value], $origin['specialValues'])];
+            // Graph 36: one list per payment (appendix 7 of decision 378, EAEU and Kazakhstan sections).
+            if (isset($data['preferenceFile'])) {
+                $preferences = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/catalogs/' . $data['preferenceFile']), true, 512, JSON_THROW_ON_ERROR);
+                foreach (['fee' => 'preferencesFee', 'duty' => 'preferencesDuty', 'excise' => 'preferencesExcise', 'vat' => 'preferencesVat'] as $group => $list)
+                    $data['lists'][$list] = array_map(static fn(array $row): array => ['code' => $row['code'], 'label' => $row['name'], 'section' => $row['section']], $preferences[$group]);
+            }
         }
         return $cache[$name]=$data;
     }
+    /**
+     * A catalog list from resources/registry/catalogs (the user's ДТ40 reference): code and name of each entry,
+     * other attributes kept; aliases of the inline entry with the same code are carried over.
+     * Customs offices are coded by the 5-digit national code used in graphs 29/30 and XML; the 8-digit code stays in the label.
+     */
+    private static function catalogFile(string $file, array $inline): array
+    {
+        $rows = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/catalogs/' . $file), true, 512, JSON_THROW_ON_ERROR);
+        $aliases = array_column($inline, 'aliases', 'code');
+        return array_map(static function (array $row) use ($aliases): array {
+            $name = trim(preg_replace('/\s+/u', ' ', (string) $row['name']) ?? (string) $row['name']);
+            $entry = ['code' => (string) $row['code'], 'label' => $name];
+            if (isset($row['nationalCode'])) $entry = ['code' => (string) $row['nationalCode'], 'label' => $name . ' (' . $row['code'] . ')', 'fullCode' => (string) $row['code']];
+            foreach ($row as $key => $value) if (!in_array($key, ['code', 'name', 'nationalCode'], true)) $entry[$key] = $value;
+            if (isset($aliases[$entry['code']])) $entry['aliases'] = $aliases[$entry['code']];
+            return $entry;
+        }, $rows);
+    }
+
     public function field(string $id): array
     {
         return $this->fields[$id] ?? throw new ApiError('FIELD_UNKNOWN', 'Неизвестное поле декларации.');

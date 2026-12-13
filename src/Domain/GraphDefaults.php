@@ -50,16 +50,19 @@ final class GraphDefaults
                 $goodsIndex=array_search($goods['id'],array_column($draft['goods'],'id'),true);
                 if($goodsIndex!==false) {
                     $draft['goods'][$goodsIndex]['hasPreference']=null;$draft['fieldStates']['goods/'.$goods['id'].'/hasPreference']=DeclarationDate::meta('unknown');
-                    foreach($preferenceKeys as $key)if(($draft['goods'][$goodsIndex][$key]??null)==='ОО'){$draft['goods'][$goodsIndex][$key]=null;$draft['fieldStates']['goods/'.$goods['id'].'/'.$key]=DeclarationDate::meta('unknown');}
+                    foreach($preferenceKeys as $key)if(in_array($draft['goods'][$goodsIndex][$key]??null,['ОО','Z'],true)){$draft['goods'][$goodsIndex][$key]=null;$draft['fieldStates']['goods/'.$goods['id'].'/'.$key]=DeclarationDate::meta('unknown');}
                     $draft['fieldStates']['goods/'.$goods['id'].'/preferenceBasis']=DeclarationDate::meta('unknown');
                 }
             }
+            // Graph 36 «ООООZОО»: the excise element is one letter; an earlier default wrote «ОО» there.
+            $exciseMeta=$draft['fieldStates']['goods/'.$goods['id'].'/preferenceExcise']??[];
+            if(($goods['preferenceExcise']??null)==='ОО'&&($exciseMeta['status']??null)==='profile'){$goodsIndex=array_search($goods['id'],array_column($draft['goods'],'id'),true);if($goodsIndex!==false)$draft['goods'][$goodsIndex]['preferenceExcise']='Z';}
             if($preferencesEmpty&&!$hasPreferenceEvidence&&!$medical) {
                 $goodsIndex=array_search($goods['id'],array_column($draft['goods'],'id'),true);
                 if($goodsIndex!==false) {
                     $draft['goods'][$goodsIndex]['hasPreference']=false;
                     $draft['fieldStates']['goods/'.$goods['id'].'/hasPreference']=DeclarationDate::meta('profile');
-                    foreach($preferenceKeys as $key) {$draft['goods'][$goodsIndex][$key]='ОО';$draft['fieldStates']['goods/'.$goods['id'].'/'.$key]=DeclarationDate::meta('profile');}
+                    foreach($preferenceKeys as $key) {$draft['goods'][$goodsIndex][$key]=self::PLAIN_PREFERENCE[$key];$draft['fieldStates']['goods/'.$goods['id'].'/'.$key]=DeclarationDate::meta('profile');}
                     $draft['fieldStates']['goods/'.$goods['id'].'/preferenceBasis']=DeclarationDate::meta('profile');
                 }
             }
@@ -77,6 +80,8 @@ final class GraphDefaults
         self::set($draft,'declaration',null,'packageCount',$complete?$count:null,'rule');
         return $draft;
     }
+    /** Graph 36 for standard import of non-excise goods without preferences: «ООООZОО» (Cyrillic О, Latin Z). */
+    public const PLAIN_PREFERENCE = ['preferenceFee'=>'ОО','preferenceDuty'=>'ОО','preferenceExcise'=>'Z','preferenceVat'=>'ОО'];
     /** Road documents (CMR, other road waybill, TIR carnet) and the air waybill fix the transport mode of graphs 25/26. */
     public const ROAD_DOCUMENTS = ['02015','02016','02024'];
     public const AIR_DOCUMENTS = ['02017'];

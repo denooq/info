@@ -59,7 +59,7 @@ final class MappingComparison
             $ok = false;
             $notes[] = 'status ' . ($field['status'] ?? '?') . ' != ' . $expected['status'];
         }
-        if (($expected['documentCode'] ?? null) !== null && ($selected['documentCode'] ?? null) !== $expected['documentCode']) {
+        if (($expected['documentCode'] ?? null) !== null && !in_array($selected['documentCode'] ?? null, explode('|', $expected['documentCode']), true)) {
             $ok = false;
             $notes[] = 'document ' . ($selected['documentCode'] ?? '?') . ' != ' . $expected['documentCode'];
         }
