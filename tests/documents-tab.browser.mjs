@@ -52,3 +52,24 @@ test('an unrecognized file is reported at the bottom and leaving the documents n
     await expect.poll(()=>dialogs.length).toBe(3);await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
   } finally {await browser.close();await server.stop();}
 });
+
+test('"Сбросить сессию" in the menu asks first and then starts an empty declaration',async()=>{
+  const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
+    await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
+    await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true})});});
+    await page.reload();await page.locator('.documents-table').waitFor();
+    const sessionId=()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).csrfToken);const before=await sessionId();
+    const dialogs=[];let accept=false;page.on('dialog',dialog=>{dialogs.push(dialog.message());void(accept?dialog.accept():dialog.dismiss());});
+    await page.getByRole('button',{name:'Развернуть меню'}).click();
+    const reset=page.getByRole('button',{name:'Сбросить сессию',exact:true});
+    await reset.click();await expect.poll(()=>dialogs.length).toBe(1);assert.match(dialogs[0],/Загруженные документы и все введённые данные будут удалены/);
+    await expect(page.locator('.documents-table')).toBeVisible();assert.equal(await sessionId(),before);
+    accept=true;await reset.click();
+    await expect(page.locator('.documents-table')).toHaveCount(0);
+    await expect(page.getByText('Документов пока нет',{exact:false})).toBeVisible();
+    await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+    assert.notEqual(await sessionId(),before);
+  } finally {await browser.close();await server.stop();}
+});

@@ -327,6 +327,8 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .menu-sub { padding: 9px 20px 9px 50px; font-size: 13px; color: #555; border-left: 3px solid transparent; }
 .menu-sub.current { color: #245cf2; background: #eef3ff; border-left-color: #245cf2; padding-left: 47px; font-weight: 600; }
 .menu-item.current { color: #245cf2; }
+.menu-reset-icon, .rail-reset b { width: 18px; text-align: center; font-size: 16px; font-weight: 400; color: #888; flex-shrink: 0; }
+.menu-reset:disabled, .rail-reset:disabled { opacity: .5; cursor: default; }
 .menu-icon, .rail-item span { width: 18px; height: 18px; border: 1.5px solid #888; border-radius: 3px; flex-shrink: 0; }
 .menu-rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 16px; }
 .rail-item { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-left: 3px solid transparent; background: transparent; }

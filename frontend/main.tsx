@@ -103,7 +103,7 @@ function App() {
   }
   async function newSession() {
     startBlocking();
-    try {await tail.current;recognitionTarget.current=null;setAwaitingRecognition(false);update(await request<Session>('/api/session',{method:'POST'}));setConnection(null);setErrors([]);setUploadFailures([]);setPage('documents');}
+    try {await tail.current;recognitionTarget.current=null;continueAfterRecognition.current=false;recognitionOverlay.current=null;setAwaitingRecognition(false);update(await request<Session>('/api/session',{method:'POST'}));setConnection(null);setErrors([]);setUploadFailures([]);setPage('documents');}
     catch(error){setErrors([(error as Error).message]);}finally{stopBlocking();}
   }
   /** Files without a kind are split and classified automatically; the documents tab attaches one file with a chosen kind. */
@@ -216,7 +216,7 @@ function App() {
     </div></>;
   const connectionBanner=connection?<div className="notice error session-connection" role="alert"><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</div>:null;
   return <><div className={`app-layout${menuCollapsed?' menu-collapsed':''}`} inert={!!shownOverlay}>
-    <SideMenu collapsed={menuCollapsed} view={view??'dt40'} onToggle={()=>setMenuCollapsed(value=>!value)} onDeclarations={()=>setView('declarations')} onDt40={openDt40}/>
+    <SideMenu collapsed={menuCollapsed} view={view??'dt40'} onToggle={()=>setMenuCollapsed(value=>!value)} onDeclarations={()=>setView('declarations')} onDt40={openDt40} onReset={session?()=>{setView('dt40');void newSession();}:undefined} resetDisabled={busy}/>
     <main>
       {connection&&!shownOverlay&&connectionBanner}
       {content}
