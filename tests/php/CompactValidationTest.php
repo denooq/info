@@ -25,12 +25,12 @@ test('calculation readiness uses compact texts and retains real tariff requireme
 });
 
 test('review errors lead to declared compact controls for code conflicts places and documentary records', function(): void {
-    $s=completeDraftState();$s['draft']['goods'][0]['previousProcedure']=null;$s['draft']['goods'][0]['packageIds']=[];$s['draft']['documents']=[];
+    $s=completeDraftState();$s['draft']['goods'][0]['previousProcedure']=null;$s['draft']['declaration']['packageCount']=null;$s['draft']['documents']=[];
     $r=(new Customs\Domain\ReviewValidator())->validate($s);$codes=array_column($r['errors'],'code');
     truth(in_array('REQUIRED',$codes,true));truth(in_array('DOCUMENT_REQUIRED',$codes,true));
     foreach($r['errors'] as $error)truth(isset($error['graphId']));
     truth((bool)array_filter($r['errors'],fn($e)=>$e['address']==='graph/37/goods-1'));
-    truth((bool)array_filter($r['errors'],fn($e)=>$e['address']==='goods/goods-1/packageIds'&&$e['graphId']==='6'));
+    truth((bool)array_filter($r['errors'],fn($e)=>$e['address']==='declaration/_/packageCount'&&$e['graphId']==='6'));
 });
 
 test('graph 44 record errors are reported on the record row with the document code', function(): void {
@@ -64,7 +64,7 @@ test('every user input the calculation reads is guarded by a blocking review err
         'goods.commodityCode'=>fn(&$s)=>$s['draft']['goods'][0]['commodityCode']=null,
         'goods.originCountry'=>fn(&$s)=>$s['draft']['goods'][0]['originCountry']=null,
         'declaration.invoiceCurrency'=>fn(&$s)=>$s['draft']['declaration']['invoiceCurrency']=null,
-        'declaration.shipmentPackageIds'=>fn(&$s)=>$s['draft']['declaration']['shipmentPackageIds']=[],
+        'declaration.packageCount'=>fn(&$s)=>$s['draft']['declaration']['packageCount']=null,
         'declaration.paymentFactsAvailable'=>fn(&$s)=>$s['draft']['declaration']['paymentFactsAvailable']=null,
         'rates'=>fn(&$s)=>$s['draft']['rates']=[],
     ];

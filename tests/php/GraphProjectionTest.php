@@ -14,13 +14,16 @@ test('graph projection preserves unknown zero false and derived stages without f
     $draft['declaration']['dispatchCountry']='US';$state['draft']=$draft;$graphs=array_column((new Customs\Domain\GraphProjection())->project($state)['graphs'],null,'id');$usa=(new Customs\Domain\Classifiers())->country('US')['name'];
     same(['code'=>'US','name'=>$usa],$graphs['15']['displayValue']);same(['code'=>'US','name'=>$usa],$graphs['15a']['displayValue']);
     $draft['goods'][]=['id'=>'goods-2',...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('goods'),'grossMass'=>'12'];$state['draft']=$draft;
-    $graphs=array_column((new Customs\Domain\GraphProjection())->project($state)['graphs'],null,'id');same(2,count($graphs['35']['entries']));same('12',$graphs['35']['entries'][1]['value']);
+    $graphs=array_column((new Customs\Domain\GraphProjection())->project($state)['graphs'],null,'id');$gross=array_values(array_filter($graphs['35']['entries'],fn($e)=>$e['fieldId']==='goods.grossMass'));same(2,count($gross));same('12',$gross[1]['value']);
 });
-test('a cited shipment place count creates one shared group and manual package edits survive refresh',function():void {
-    $registry=new Customs\Domain\Registry();$draft=(new Customs\Domain\Draft($registry))->empty();$draft['declaration']['sourcePackageCount']=34;
-    $draft=Customs\Domain\GraphDefaults::apply($draft);same(1,count($draft['packages']));same(34,$draft['declaration']['packageCount']);same(['package-recognized-count'],$draft['goods'][0]['packageIds']);same(34,$draft['goods'][0]['packageQuantity']);
-    $state=['draft'=>$draft,'candidates'=>[]];$state=(new Customs\Domain\Entities($registry))->change($state,['scope'=>'package','action'=>'update','id'=>'package-recognized-count','label'=>'Подтверждённые места','quantity'=>35]);
-    $state['draft']=Customs\Domain\GraphDefaults::apply($state['draft']);same(35,$state['draft']['packages'][0]['quantity']);same('Подтверждённые места',$state['draft']['packages'][0]['label']);
+test('graph 6 is one number: a single goods item follows it in graph 31 until the user edits the goods places',function():void {
+    $registry=new Customs\Domain\Registry();$draft=(new Customs\Domain\Draft($registry))->empty();
+    $draft['declaration']['packageCount']=34;
+    $draft=Customs\Domain\GraphDefaults::apply($draft);same(34,$draft['declaration']['packageCount']);same(34,$draft['goods'][0]['packageQuantity']);same('linked',$draft['fieldStates']['goods/goods-1/packageQuantity']['status']);
+    $draft['declaration']['packageCount']=35;$draft=Customs\Domain\GraphDefaults::apply($draft);same(35,$draft['goods'][0]['packageQuantity']);
+    $draft['goods'][0]['packageQuantity']=30;$draft['fieldStates']['goods/goods-1/packageQuantity']=Customs\Domain\DeclarationDate::meta('manual');$state=['draft'=>$draft];
+    $state['draft']['declaration']['packageCount']=36;$state['draft']=Customs\Domain\GraphDefaults::apply($state['draft']);same(30,$state['draft']['goods'][0]['packageQuantity']);
+    truth(!array_key_exists('packages',$state['draft']),'No package groups in a new draft');
 });
 test('graph 36 defaults only an untouched ordinary product to no preference and preserves confirmed preferences',function():void {
     $registry=new Customs\Domain\Registry();$draft=(new Customs\Domain\Draft($registry))->empty();$goodsId=$draft['goods'][0]['id'];$draft=Customs\Domain\GraphDefaults::apply($draft);

@@ -11,7 +11,7 @@ final class Draft
 
     public function empty(?int $timestamp = null): array
     {
-        $draft = ['declaration' => $this->row('declaration'), 'keden' => $this->row('keden'), 'parties' => [], 'goods' => [], 'transports' => [], 'documents' => [], 'costs' => [], 'rates' => [], 'payments' => [], 'sourceLines' => [], 'packages' => [], 'fieldStates' => [], 'entityAliases' => []];
+        $draft = ['declaration' => $this->row('declaration'), 'keden' => $this->row('keden'), 'parties' => [], 'goods' => [], 'transports' => [], 'documents' => [], 'costs' => [], 'rates' => [], 'payments' => [], 'sourceLines' => [], 'fieldStates' => [], 'entityAliases' => []];
         foreach (['seller','buyer','consignor','consignee','declarant','financial'] as $role) $draft['parties'][] = ['id' => 'party-' . $role, ...$this->row('party'), 'role' => $role];
         foreach (['arrival','border'] as $stage) $draft['transports'][] = ['id' => 'transport-' . $stage, ...$this->row('transport'), 'stage' => $stage];
         $draft['goods'][] = ['id' => 'goods-1', ...$this->row('goods')];

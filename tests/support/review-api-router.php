@@ -26,6 +26,7 @@ try {
             file_put_contents($directory.'/ocr/source.json','{"fixture":"OCR retained"}');
             $state['documents'][$id]=['id'=>$id,'name'=>'invoice-fixture.pdf','mime'=>'application/pdf','size'=>22,'pages'=>1,'status'=>'recognized','extension'=>'pdf','storageName'=>$id.'.pdf','hash'=>hash('sha256','fixture document bytes')];
             if(($body['emptyDocuments']??false)===true){$state['draft']['documents']=[];}
+            if(($body['grossDistribution']??false)===true){$state['draft']['declaration']['grossMassTotal']='1000';foreach($state['draft']['goods'] as $i=>$g){$state['draft']['goods'][$i]['grossMass']=null;$state['draft']['goods'][$i]['netMass']=$i===0?'300':'600';unset($state['draft']['fieldStates']['goods/'.$g['id'].'/grossMass']);}}
             if(($body['failedFile']??false)===true){$failed=str_repeat('b',32);$state['documents'][$failed]=['id'=>$failed,'name'=>'scan-unreadable.pdf','mime'=>'application/pdf','size'=>22,'pages'=>1,'status'=>'error','error'=>['code'=>'MISTRAL_REQUEST','message'=>'Проверочная ошибка распознавания.'],'extension'=>'pdf','storageName'=>$failed.'.pdf','hash'=>hash('sha256','failed')];}
             if(isset($body['recordType'])){$state['documents'][$id]['documentKind']=$body['recordType'];$state=Customs\Documents\Intake::withUserBlock($state,$id,$body['recordType']);}
             if(($body['documentsStep']??false)===true){

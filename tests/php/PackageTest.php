@@ -2,43 +2,63 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/support/fixtures.php';
 
-test('package creation resolves empty mandatory selectors atomically and shared places count once',function():void {
-    $s=completeDraftState(2); $s['draft']['packages']=[]; $s['draft']['declaration']['shipmentPackageIds']=[];
-    foreach($s['draft']['goods'] as &$goods)$goods['packageIds']=[]; unset($goods);
-    $validator=new Customs\Domain\Validator(new Customs\Domain\Registry());
-    truth(!$validator->validate($s)['valid']);
-    $model=new Customs\Domain\Entities(new Customs\Domain\Registry());
-    $s=$model->change($s,['scope'=>'package','action'=>'add','label'=>'Паллеты CMR','quantity'=>34,'goodsIds'=>['goods-1','goods-2']]);
-    same(1,count($s['draft']['packages'])); $id=$s['draft']['packages'][0]['id'];
-    same([$id],$s['draft']['declaration']['shipmentPackageIds']);
-    foreach($s['draft']['goods'] as $goods) {
-        same([$id],$goods['packageIds']);
-        same('manual',$s['draft']['fieldStates']['goods/'.$goods['id'].'/packageIds']['status']);
-        same(34,$goods['packageQuantity']);
-    }
-    truth($validator->validate($s)['valid'],json_encode($validator->validate($s)['errors'],JSON_UNESCAPED_UNICODE));
-    same(34,(new Customs\Domain\Calculator())->calculate($s)['packageCount']);
-    $s=$model->change($s,['scope'=>'package','action'=>'remove','id'=>$id]);
-    same([],$s['draft']['declaration']['shipmentPackageIds']);
-    foreach($s['draft']['goods'] as $goods)same([],$goods['packageIds']);
-    truth(!$validator->validate($s)['valid']);
+use Customs\Storage\SessionMigration;
+
+test('graph 6 accepts 0 for bulk cargo and requires a value',function():void {
+    $review=new Customs\Domain\ReviewValidator();
+    $s=completeDraftState();$s['draft']['declaration']['packageCount']=0;
+    same([],array_values(array_filter($review->validate($s)['errors'],fn($e)=>$e['graphId']==='6'&&$e['severity']==='blocking')));
+    $s=(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($s,'declaration.packageCount',null,'0');
+    same(0,$s['draft']['declaration']['packageCount']);
+    $s['draft']['declaration']['packageCount']=null;
+    truth(in_array('PACKAGE_REQUIRED',array_column($review->validate($s)['errors'],'code'),true));
+    errorCode('ENTITY_SCOPE',fn()=>(new Customs\Domain\Entities(new Customs\Domain\Registry()))->change($s,['scope'=>'package','action'=>'add','label'=>'Паллеты','quantity'=>2]));
 });
 
-test('package creation rejects invalid data and foreign goods without leaving an orphan',function():void {
-    $s=completeDraftState(); $model=new Customs\Domain\Entities(new Customs\Domain\Registry()); $before=$s;
-    $request=['scope'=>'package','action'=>'add','label'=>'Новая группа','quantity'=>2,'goodsIds'=>['goods-1']];
-    foreach([0,-1,1.5,'2',1000001,null] as $quantity)errorCode('PACKAGE_VALUE',fn()=>$model->change($s,[...$request,'quantity'=>$quantity]));
-    errorCode('PACKAGE_VALUE',fn()=>$model->change($s,[...$request,'label'=>'   ']));
-    foreach([['goods-from-other-session'],[null],'goods-1'] as $ids)errorCode('PACKAGE_GOODS',fn()=>$model->change($s,[...$request,'goodsIds'=>$ids]));
-    same($before,$s);
-    $s=$model->change($s,$request); same(2,count($s['draft']['packages'])); same(36,(new Customs\Domain\Calculator())->calculate($s)['packageCount']);
+function packageGroupsDraft(array $goodsLinks, array $groups): array
+{
+    $draft=completeDraftState(count($goodsLinks))['draft'];
+    $draft['packages']=$groups;$draft['declaration']['shipmentPackageIds']=array_column($groups,'id');$draft['declaration']['packageCount']=null;
+    $draft['fieldStates']['declaration/_/packageCount']=Customs\Domain\DeclarationDate::meta('rule');
+    foreach($goodsLinks as $i=>$links){$draft['goods'][$i]['packageIds']=$links;$draft['goods'][$i]['packageQuantity']=null;unset($draft['fieldStates']['goods/'.$draft['goods'][$i]['id'].'/packageQuantity']);}
+    return $draft;
+}
+
+test('migration: the "Места поставки" group of the only goods item becomes graph 6 and its graph 31 places',function():void {
+    $draft=SessionMigration::withoutPackageGroups(packageGroupsDraft([['package-recognized-count']],[['id'=>'package-recognized-count','label'=>'Места поставки','quantity'=>34,'kind'=>null,'_fromCount'=>true]]));
+    same(34,$draft['declaration']['packageCount']);same(34,$draft['goods'][0]['packageQuantity']);
+    truth(!array_key_exists('packages',$draft)&&!array_key_exists('shipmentPackageIds',$draft['declaration'])&&!array_key_exists('packageIds',$draft['goods'][0]),'Groups are gone');
+    same($draft,SessionMigration::withoutPackageGroups($draft));
 });
 
-test('package creation links only selected goods and item groups must belong to the shipment',function():void {
-    $s=completeDraftState(2); $model=new Customs\Domain\Entities(new Customs\Domain\Registry());
-    $s=$model->change($s,['scope'=>'package','action'=>'add','label'=>'Дополнительные места','quantity'=>2,'goodsIds'=>['goods-1']]);
-    same(2,count($s['draft']['goods'][0]['packageIds'])); same(['package-1'],$s['draft']['goods'][1]['packageIds']);
-    $s['draft']['declaration']['shipmentPackageIds']=['package-1'];
-    $errors=(new Customs\Domain\Validator(new Customs\Domain\Registry()))->validate($s)['errors'];
-    truth(in_array('PACKAGE_SHIPMENT',array_column($errors,'code'),true));
+test('migration: a group shared by two goods is counted once, at the first goods item',function():void {
+    $draft=SessionMigration::withoutPackageGroups(packageGroupsDraft([['p1','p2'],['p1']],[['id'=>'p1','label'=>'Паллеты','quantity'=>10,'kind'=>'PX'],['id'=>'p2','label'=>'Коробки','quantity'=>3,'kind'=>'CT']]));
+    same(13,$draft['declaration']['packageCount']);same([13,0],array_column($draft['goods'],'packageQuantity'));
+    same('manual',$draft['fieldStates']['declaration/_/packageCount']['status']);
+});
+
+test('graph 6 takes the pallets of the CMR before the boxes of the packing list',function():void {
+    $ocr=['documents'=>[
+        ['documentId'=>'cmr','documentCode'=>'02015','fileName'=>'cmr.pdf','status'=>'recognized','pages'=>[['page'=>1,'text'=>'Количество мест: 10 паллет']]],
+        ['documentId'=>'pl','documentCode'=>'04131','fileName'=>'pl.pdf','status'=>'recognized','pages'=>[['page'=>1,'text'=>'Total: 500 cartons']]],
+    ]];
+    $json=['candidates'=>[
+        ['graphId'=>'6','field'=>'declaration.packageCount','value'=>'500','documentCode'=>'04131','fileName'=>'pl.pdf','page'=>1,'quote'=>'Total: 500 cartons'],
+        ['graphId'=>'6','field'=>'declaration.packageCount','value'=>'10','documentCode'=>'02015','fileName'=>'cmr.pdf','page'=>1,'quote'=>'Количество мест: 10 паллет'],
+    ]];
+    $mapping=(new Customs\FieldMapping\MappingAssembler())->assemble($ocr,(new Customs\FieldMapping\ResponseParser())->parse($json),'2026-12-13');
+    $graph6=array_values(array_filter($mapping['fields'],fn($f)=>$f['graphId']==='6'))[0];
+    same(['10','02015'],[$graph6['selected']['value'],$graph6['selected']['documentCode']]);
+});
+
+test('PACKAGE_MISMATCH warns when graph 6 differs from the goods places or another document, without blocking',function():void {
+    $s=completeDraftState(2);$s['draft']['declaration']['packageCount']=10;$s['draft']['goods'][0]['packageQuantity']=6;$s['draft']['goods'][1]['packageQuantity']=5;
+    $s['evidence']['e1']=['documentName'=>'04131-упаковочный.pdf','quote'=>'Total 500 cartons'];
+    $s['candidates']['c1']=['id'=>'c1','address'=>'declaration/_/packageCount','value'=>500,'valid'=>true,'evidenceIds'=>['e1']];
+    $r=(new Customs\Domain\ReviewValidator())->validate($s);
+    $mismatch=array_values(array_filter($r['errors'],fn($e)=>$e['code']==='PACKAGE_MISMATCH'));
+    same(2,count($mismatch));same(['warning','warning'],array_column($mismatch,'severity'));
+    truth(str_contains($mismatch[0]['message'],'6 + 5 = 11'),$mismatch[0]['message']);truth(str_contains($mismatch[1]['message'],'04131-упаковочный.pdf'),$mismatch[1]['message']);
+    $s['draft']['goods'][1]['packageQuantity']=4;unset($s['candidates']['c1']);
+    same([],array_values(array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['code']==='PACKAGE_MISMATCH')));
 });

@@ -35,13 +35,10 @@ final class Normalizer
         if (!preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D', $number)) throw new ApiError('VALUE_INVALID', 'Неверная запись десятичного числа.');
         $value = BigDecimal::of($number);
         if (($field['unit'] ?? null) === 'kg') {
-            $sourceUnit = mb_strtolower(trim($unit ?? ''));
-            if (in_array($sourceUnit, ['t','ton','tons','tonne','tonnes','т','тонна','тонны','тонн','吨'], true)) {
-                if (!preg_match('/\b(?:t|tons?|tonnes?|т|тонн[аы]?)\b|吨/ui', $context)) throw new ApiError('UNIT_UNCONFIRMED', 'Единица массы не подтверждена источником.');
-                $value = $value->multipliedBy('1000');
-            } elseif (in_array($sourceUnit, ['kg','kgs','кг','килограмм','килограммы','千克'], true)) {
-                if (!preg_match('/(?<!\p{L})(?:kgs?|кг|килограмм\p{L}*)(?!\p{L})|千克/ui', $context)) throw new ApiError('UNIT_UNCONFIRMED', 'Килограммы не подтверждены источником.');
-            } else throw new ApiError('UNIT_UNCONFIRMED', 'Нужно подтвердить исходную единицу массы.');
+            $code = MassNormalizer::unit($unit);
+            if ($code === null) throw new ApiError('UNIT_UNCONFIRMED', 'Нужно подтвердить исходную единицу массы.');
+            if (!MassNormalizer::confirmed($code, $context)) throw new ApiError('UNIT_UNCONFIRMED', 'Единица массы не подтверждена источником.');
+            $value = MassNormalizer::toKg($value, $code);
         }
         return (string) $value->strippedOfTrailingZeros();
     }

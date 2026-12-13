@@ -139,11 +139,10 @@ final class Uploads
         }
         unset($field);
         foreach($state['draft']['documents'] as &$record)$record['documentIds']=array_values(array_diff($record['documentIds']??[],$ids));unset($record);
-        foreach($state['draft']['packages'] as &$package)if(isset($package['evidenceIds']))$package['evidenceIds']=array_values(array_diff($package['evidenceIds'],$removed));unset($package);
         foreach($state['draft']['sourceLines'] as $key=>$line)if(in_array($line['evidenceId']??null,$removed,true))unset($state['draft']['sourceLines'][$key]);
         foreach($state['draft']['goods'] as &$goods) {
             $goods['sourceLineIds']=array_values(array_intersect($goods['sourceLineIds']??[],array_keys($state['draft']['sourceLines'])));
-            if(($state['draft']['declaration']['sourcePackageCount']??null)===null&&($state['draft']['fieldStates']['goods/'.$goods['id'].'/packageQuantity']['status']??'')==='linked')$goods['packageQuantity']=null;
+            if(($state['draft']['declaration']['packageCount']??null)===null&&($state['draft']['fieldStates']['goods/'.$goods['id'].'/packageQuantity']['status']??'')==='linked')$goods['packageQuantity']=null;
         }
         unset($goods);
         foreach($state['draft']['entityAliases'] as $key=>$alias)foreach($ids as $id)if(str_contains($key,':'.$id.':')){unset($state['draft']['entityAliases'][$key]);break;}

@@ -29,7 +29,6 @@ final class ReviewValidator
                 if($graph['id']==='15')$rows=$graphs->rows($draft,$graphs->graph('15a'),$f);
                 foreach($rows as $row)if(($f['scope']==='declaration'?null:$row['id'])===$input['entityId']) {
                     if($f['scope']==='goods'&&$item['entityId']!==null&&$row['id']!==$item['entityId'])continue;
-                    if($f['id']==='declaration.sourcePackageCount'&&($draft['packages']??[])!==[]&&($row['sourcePackageCount']??null)===null)continue;
                     $this->field($state,$f,$row,$input['address'],$graph['id'],$input['address'],$f['id']==='declaration.originCountry');
                 }
             }
@@ -43,18 +42,15 @@ final class ReviewValidator
             }
         }
         if($draft['goods']===[])$this->error('goods','31','GOODS_REQUIRED','Добавьте хотя бы один товар.');
-        if(($draft['declaration']['packageCount']??null)===null)$this->error('declaration/_/sourcePackageCount','6','PACKAGE_REQUIRED','Укажите количество мест или добавьте и свяжите группы мест.');
-        $packageIds=array_column($draft['packages'],'id'); $selected=$draft['declaration']['shipmentPackageIds']??[];$used=[];
-        if(array_diff($selected,$packageIds))$this->error('declaration/_/shipmentPackageIds','6','LINK_INVALID','Выберите существующие места поставки.');
-        foreach($draft['packages'] as $p)if(!is_int($p['quantity']??null)||$p['quantity']<1||trim($p['label']??'')==='')$this->error('package/'.$p['id'].'/quantity','6','PACKAGE','Укажите название группы и положительное целое количество мест.');
+        if(($draft['declaration']['packageCount']??null)===null)$this->error('declaration/_/packageCount','6','PACKAGE_REQUIRED','Укажите общее количество грузовых мест (0 — для груза навалом, насыпью или наливом).');
+        $used=[];
         foreach($draft['goods'] as $g) {
             $a=CompactGraphs::address('31',$g['id']);
             foreach($g['sourceLineIds']??[] as $line) {
                 if(!isset($draft['sourceLines'][$line])||isset($used[$line]))$this->error($a,'31','SOURCE_LINE','Проверьте состав товара: исходная строка отсутствует или повторяется; объедините повторы или разделите товар.');
                 $used[$line]=true;
             }
-            if(array_diff($g['packageIds']??[],$selected))$this->error('goods/'.$g['id'].'/packageIds','6','PACKAGE_SHIPMENT','Свяжите товар с местами поставки в графе 6.');
-            try{if($g['grossMass']!==null&&$g['netMass']!==null&&BigDecimal::of($g['netMass'])->isGreaterThan($g['grossMass']))$this->error('goods/'.$g['id'].'/netMass','38','MASS_ORDER','Нетто превышает брутто.');}catch(\Throwable){}
+            try{if($g['grossMass']!==null&&$g['netMass']!==null&&BigDecimal::of($g['netMass'])->isGreaterThan($g['grossMass']))$this->error('goods/'.$g['id'].'/grossMass','35','GROSS_LESS_THAN_NET','Вес брутто ('.$g['grossMass'].' кг) меньше веса нетто ('.$g['netMass'].' кг) в графе 38.');}catch(\Throwable){}
             $this->documents($state,$g['id']);
         }
         if(($draft['declaration']['dtsRelatedParties']??null)===true)foreach(['dtsRelationInfluence'=>'7б','dtsCloseToTestValue'=>'7в'] as $key=>$question)
@@ -68,6 +64,7 @@ final class ReviewValidator
                 if(($rate['confirmed']??null)!==true)$this->error('rate/'.$rate['id'].'/confirmed','23','RATE_CONFIRM','Подтвердите курс и источник.');
             }
         }
+        $this->reconcile($state);
         $blocking=count(array_filter($this->errors,fn($e)=>$e['severity']==='blocking'));
         return ['valid'=>$blocking===0,'errors'=>$this->errors,'count'=>count($this->errors),'blocking'=>$blocking,'warnings'=>count($this->errors)-$blocking,'registryVersion'=>GraphEditors::VERSION,'stage'=>'review'];
     }
@@ -113,5 +110,86 @@ final class ReviewValidator
     public function requireValid(array $state):void {$r=$this->validate($state);if(!$r['valid'])throw new ApiError('DECLARATION_INVALID','Заполните графы, участвующие в расчёте.',422,$r);}
     /** Export keeps the full check: warnings block it too. */
     public function requireComplete(array $state):void {$r=$this->validate($state);if($r['count']>0)throw new ApiError('DECLARATION_INVALID','Заполните все применимые обязательные исходные графы.',422,$r);}
+    /** Cross-checks between graphs and documents: warnings that name both values and never block the calculation. */
+    /** Origin certificates: СТ-1, form A, СТ-2, EAV, СТ-3, EAS, EAE, EAM. */
+    private const ORIGIN_CERTIFICATES=['06011','06013','06017','06018','06019','06020','06021','06022'];
+
+    private function reconcile(array $state):void
+    {
+        $draft=$state['draft'];
+        // Graph 16 is never taken from graph 15: without origin countries of the goods it waits for the user.
+        if($draft['goods']!==[]&&CompactGraphs::originCountries($draft['goods'])===[])
+            $this->error('graph/16/_','16','ORIGIN_REQUIRED','Страна происхождения не определена: укажите страну происхождения товаров в графе 34.');
+        $destination=$draft['declaration']['destinationCountry']??null;
+        foreach(self::otherSources($state,'declaration/_/destinationCountry',fn($v)=>strtoupper(trim((string)$v))===strtoupper((string)$destination)) as $source)
+            $this->warning('declaration/_/destinationCountry','17','DESTINATION_NOT_KZ','В документе '.$source['document'].' страна назначения «'.$source['value'].'», в графе 17 — '.($destination??'не указана').'. Проверьте страну назначения.');
+        $count=$draft['declaration']['packageCount']??null;
+        if(is_int($count)) {
+            $places=array_map(fn($g)=>$g['packageQuantity']??null,$draft['goods']);
+            if($places!==[]&&array_filter($places,fn($p)=>!is_int($p))===[]&&array_sum($places)!==$count)
+                $this->warning('declaration/_/packageCount','6','PACKAGE_MISMATCH','Графа 6 ('.$count.') не совпадает с суммой мест товаров в графе 31 ('.implode(' + ',$places).' = '.array_sum($places).').');
+            foreach(self::otherSources($state,'declaration/_/packageCount',fn($v)=>(string)$v===(string)$count) as $source)
+                $this->warning('declaration/_/packageCount','6','PACKAGE_MISMATCH','В документе '.$source['document'].' указано мест: '.$source['value'].', в графе 6 — '.$count.'.');
+        }
+        $this->massTotals($state);
+        $this->invoice($state);
+        // Graph 36: an origin certificate may allow a tariff preference instead of the default «ООООZОО».
+        $kinds=array_map(fn($row)=>(string)($row['kind']??''),$state['draft']['documents']??[]);
+        $certificates=array_values(array_intersect(self::ORIGIN_CERTIFICATES,$kinds));
+        if($certificates!==[])$this->warning('graph/36/_','36','PREFERENCE_CHECK','Загружен сертификат происхождения ('.implode(', ',array_unique($certificates)).'): проверьте возможность тарифной преференции в графе 36.');
+    }
+
+    /** Sum of graph 35 against the waybill gross, sum of graph 38 against the packing list net. */
+    private function massTotals(array $state):void
+    {
+        $draft=$state['draft'];
+        $proposal=GrossDistribution::proposal($draft);
+        if($proposal!==null)$this->warning('declaration/_/grossMassTotal','35','GROSS_DISTRIBUTION','Вес брутто по товарам не указан. Общий вес брутто '.$proposal['total'].' кг можно распределить пропорционально весу нетто: '.implode(' / ',$proposal['values']).' кг.');
+        foreach(['grossMass'=>['grossMassTotal','35','GROSS_TOTAL_MISMATCH','брутто','транспортной накладной'],'netMass'=>['netMassTotal','38','NET_TOTAL_MISMATCH','нетто','упаковочного листа']] as $key=>[$totalKey,$graphId,$code,$name,$source]) {
+            $total=$draft['declaration'][$totalKey]??null;
+            $sum=self::sum(array_map(fn($g)=>$g[$key]??null,$draft['goods']));
+            if($total===null||$sum===null)continue;
+            try{$differs=!BigDecimal::of((string)$total)->isEqualTo($sum);}catch(\Throwable){continue;}
+            if($differs)$this->warning('declaration/_/'.$totalKey,$graphId,$code,'Сумма веса '.$name.' товаров в графе '.$graphId.' ('.MassNormalizer::format($sum).' кг) не совпадает с весом '.$name.' '.$source.' ('.MassNormalizer::format($total).' кг).');
+        }
+    }
+
+    /** Graph 22: the contract price currency, and the sum of graph 42 against the invoice total (goods only, no separately invoiced transport). */
+    private function invoice(array $state):void
+    {
+        $declaration=$state['draft']['declaration'];
+        $currency=$declaration['invoiceCurrency']??null;
+        if($currency!==null)foreach(self::otherSources($state,'declaration/_/invoiceCurrency',fn($v)=>strtoupper(trim((string)$v))===strtoupper((string)$currency)) as $source)
+            $this->warning('declaration/_/invoiceCurrency','22','CURRENCY_MISMATCH','В документе '.$source['document'].' валюта '.$source['value'].', в графе 22 — '.$currency.' (валюта цены договора). Проверьте валюту контракта и инвойса.');
+        $total=$declaration['invoiceTotal']??null;
+        if($total===null)return;
+        foreach($state['sourceValues']['declaration/_/invoiceTotal']??[] as $source) {
+            try{$differs=!BigDecimal::of((string)$source['value'])->isEqualTo((string)$total);}catch(\Throwable){continue;}
+            if($differs)$this->warning('declaration/_/invoiceTotal','22','INVOICE_TOTAL_MISMATCH','Сумма граф 42 ('.$total.') не совпадает с итогом в документе '.$source['document'].' ('.$source['value'].').');
+        }
+    }
+
+    /** Sum of decimal values; null when one of them is missing or not a number. */
+    public static function sum(array $values):?BigDecimal
+    {
+        if($values===[])return null;
+        $sum=BigDecimal::zero();
+        foreach($values as $value){if($value===null||$value==='')return null;try{$sum=$sum->plus((string)$value);}catch(\Throwable){return null;}}
+        return $sum;
+    }
+
+    /** @return list<array{document:string,value:string}> verified values of other documents for the address that differ from the current one */
+    public static function otherSources(array $state,string $address,callable $same):array
+    {
+        $result=[];
+        foreach($state['candidates']??[] as $candidate) {
+            if(($candidate['address']??null)!==$address||($candidate['valid']??false)!==true||$same($candidate['value']))continue;
+            $names=[];foreach($candidate['evidenceIds']??[] as $id){$name=$state['evidence'][$id]['documentName']??null;if(is_string($name)&&!in_array($name,$names,true))$names[]=$name;}
+            $result[]=['document'=>$names===[]?'без имени':implode(', ',$names),'value'=>is_scalar($candidate['value'])?(string)$candidate['value']:json_encode($candidate['value'],JSON_UNESCAPED_UNICODE)];
+        }
+        return $result;
+    }
+
+    private function warning(string $address,string $graphId,string $code,string $message):void { $severity='warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
     private function error(string $address,string $graphId,string $code,string $message):void { $severity=in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
 }

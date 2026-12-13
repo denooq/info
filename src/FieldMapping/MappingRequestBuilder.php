@@ -37,7 +37,8 @@ final class MappingRequestBuilder
                 'field' => $target['field'],
                 'label' => $target['label'],
                 'type' => $target['type'],
-                'scope' => $target['scope'],
+                // A shipment total bound to a goods graph (graph 35 gross by waybill) has no goods line.
+                'scope' => $target['scope'] === 'goods' && $target['fieldScope'] !== 'goods' ? 'declaration' : $target['scope'],
             ];
             $catalog = $catalogs['fieldCatalogs'][$target['field']] ?? null;
             if ($catalog !== null) { $field['catalog'] = $catalog; $used[$catalog] = true; }

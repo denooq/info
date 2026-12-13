@@ -27,15 +27,16 @@ function completeDraftState(int $goodsCount=1): array
         }
     }
     $draft['declaration']=array_replace($draft['declaration'],[
-        'dispatchCountry'=>'CN','destinationCountry'=>'KZ','originCountry'=>'CN','sourcePackageCount'=>null,'tradeCountry'=>'CN','deliveryCode'=>'CPT','deliveryPlace'=>'ALMATY','invoiceCurrency'=>'USD','transactionCode'=>'010','transactionFeature'=>'00','borderOfficeCode'=>'55411','borderOfficeCountry'=>'KZ','locationCode'=>'11','locationRegistration'=>'001','locationCountry'=>'KZ','locationOfficeCode'=>'55411','shipmentPackageIds'=>['package-1'],'feeBase'=>'25950','feeAdditional'=>'0',
+        'dispatchCountry'=>'CN','destinationCountry'=>'KZ','originCountry'=>'CN','packageCount'=>34,'tradeCountry'=>'CN','deliveryCode'=>'CPT','deliveryPlace'=>'ALMATY','invoiceCurrency'=>'USD','transactionCode'=>'010','transactionFeature'=>'00','borderOfficeCode'=>'55411','borderOfficeCountry'=>'KZ','locationCode'=>'11','locationRegistration'=>'001','locationCountry'=>'KZ','locationOfficeCode'=>'55411','shipmentPackageIds'=>['package-1'],'feeBase'=>'25950','feeAdditional'=>'0',
     ]);
+    // Shipment mass totals come from documents only; the fixture has none, so no reconciliation is due.
+    $draft['declaration']['grossMassTotal']=$draft['declaration']['netMassTotal']=null;
     foreach($draft['parties'] as &$p){$p['country']='KZ';$p['identifierKind']='1';}unset($p);
     foreach($draft['transports'] as &$p){$p['mode']='31';$p['country']='KZ';$p['transportType']='31';}unset($p);
     foreach($draft['goods'] as $i=>&$g){
         $line='manual-line-'.($i+1);$draft['sourceLines'][$line]=['id'=>$line,'origin'=>'manual','quote'=>'Проверочная строка '.($i+1)];
-        $g=array_replace($g,['description'=>'Проверочный товар '.($i+1),'commodityCode'=>'2915310000','originCountry'=>'CN','grossMass'=>'27860','netMass'=>'24480','invoiceValue'=>'37454.40','sourceLineIds'=>[$line],'packageIds'=>['package-1'],'packageKind'=>'PX','packageQuantity'=>34,'preferenceFee'=>'ОО','preferenceDuty'=>'ОО','preferenceExcise'=>'ОО','preferenceVat'=>'ОО','previousProcedure'=>'00','movementFeature'=>'000','prohibitionCodes'=>['000'],'intellectualPropertyCode'=>'0','dutyRate'=>'5','vatRate'=>'16','groupConfirmed'=>true]);
+        $g=array_replace($g,['description'=>'Проверочный товар '.($i+1),'commodityCode'=>'2915310000','originCountry'=>'CN','grossMass'=>'27860','netMass'=>'24480','invoiceValue'=>'37454.40','sourceLineIds'=>[$line],'packageKind'=>'PX','packageQuantity'=>$i===0?34:0,'preferenceFee'=>'ОО','preferenceDuty'=>'ОО','preferenceExcise'=>'ОО','preferenceVat'=>'ОО','previousProcedure'=>'00','movementFeature'=>'000','prohibitionCodes'=>['000'],'intellectualPropertyCode'=>'0','dutyRate'=>'5','vatRate'=>'16','groupConfirmed'=>true]);
     }unset($g);
-    $draft['packages']=[['id'=>'package-1','label'=>'Общая группа паллет','quantity'=>34,'kind'=>'PX']];
     foreach($draft['documents'] as $i=>&$doc)$doc=array_replace($doc,['kind'=>$i===0?'04021':'03011','presentationCode'=>'0','dateRequired'=>true,'goodsIds'=>array_column($draft['goods'],'id')]);unset($doc);
     $draft['rates'][0]=array_replace($draft['rates'][0],['currency'=>'USD','value'=>'455.63','nominal'=>'1','date'=>'2026-10-28','source'=>'Проверочный курс, только для теста','confirmed'=>true]);
     $draft['keden']=array_replace($draft['keden'],['officeCode'=>'55411','rateType'=>'1','fillerType'=>'0','filledBy'=>'1','personId'=>'test-person']);

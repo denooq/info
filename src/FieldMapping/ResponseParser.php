@@ -60,6 +60,7 @@ final class ResponseParser
             'page' => self::isPositiveInt($entry['page'] ?? null) ? (int) $entry['page'] : null,
             'quote' => $quote,
             'trailer' => ($entry['trailer'] ?? false) === true || ($entry['trailer'] ?? null) === 'true',
+            'unitCount' => is_numeric($entry['unitCount'] ?? null) && (float) $entry['unitCount'] > 0 ? (string) $entry['unitCount'] : null,
         ];
     }
 

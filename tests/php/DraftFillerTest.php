@@ -39,7 +39,7 @@ test('draft receives selected values with source evidence for parties, declarati
     $meta = $draft['fieldStates']['party/party-consignee/street'];
     same(['auto', true, true], [$meta['status'], $meta['conflict'], $meta['needsReview']]);
     same(['EXW', 'CNY'], [$draft['declaration']['deliveryCode'], $draft['declaration']['invoiceCurrency']]);
-    same(1, $draft['declaration']['sourcePackageCount']);
+    same(1, $draft['declaration']['packageCount']);
     // Graph 18 is taken from the transit declaration (09013) before the road waybill.
     same('553AJD19/05ADS19', array_values(array_filter($draft['transports'], static fn(array $t): bool => $t['id'] === 'transport-arrival'))[0]['registration']);
     same(1, count($draft['goods']));

@@ -12,9 +12,9 @@ final class Entities
     public function change(array $state, array $request): array
     {
         $scope = $request['scope'] ?? '';
-        if (!in_array($scope, ['goods','document','cost','rate','payment','package'], true)) throw new ApiError('ENTITY_SCOPE','Этот раздел нельзя изменять как список.');
+        if (!in_array($scope, ['goods','document','cost','rate','payment'], true)) throw new ApiError('ENTITY_SCOPE','Этот раздел нельзя изменять как список.');
         $model = new Draft($this->registry); $d =& $state['draft'];
-        $collection = $scope === 'package' ? 'packages' : $model->collection($scope);
+        $collection = $model->collection($scope);
         $action = $request['action'] ?? 'add';
         if ($scope === 'document' && in_array($action,['required','record'],true)) {
             $kind=$request['kind']??null;
@@ -55,7 +55,7 @@ final class Entities
         } elseif ($action === 'add') {
             if (count($d[$collection]) >= 200) throw new ApiError('ENTITY_LIMIT','Достигнут лимит строк раздела.');
             $id = $scope.'-'.bin2hex(random_bytes(8));
-            $row = $scope === 'package' ? ['id'=>$id,'label'=>'','quantity'=>null,'kind'=>null] : ['id'=>$id,...$model->row($scope)];
+            $row = ['id'=>$id,...$model->row($scope)];
             if($scope==='document'&&isset($request['kind'])) {
                 $catalog=new Classifiers();$official=$catalog->requireDocument($request['kind'],$request['version']??$catalog->version());
                 $row['kind']=$official['code'];$row['name']=$official['name'];$row['dateRequired']=true;$row['classifierVersion']=$catalog->version();
@@ -63,48 +63,23 @@ final class Entities
                 $row['goodsIds']=count($d['goods'])===1?[$d['goods'][0]['id']]:[];
             }
             if($scope==='rate'){$row['date']=$d['declaration']['signatureDate']??$d['declaration']['calculationDate'];$d['fieldStates']['rate/'.$id.'/date']=DeclarationDate::meta('linked');}
-            $createPackage = $scope === 'package' && (array_key_exists('label',$request) || array_key_exists('quantity',$request) || array_key_exists('goodsIds',$request));
-            $packageGoods = [];
-            if ($createPackage) {
-                $row = array_replace($row,$this->packageValues($request));
-                $packageGoods = $request['goodsIds'] ?? [];
-                if (!is_array($packageGoods) || count($packageGoods)>200 || array_filter($packageGoods,fn($value)=>!is_string($value)) || array_diff($packageGoods,array_column($d['goods'],'id'))) throw new ApiError('PACKAGE_GOODS','Выберите существующие товары для грузовых мест.',422);
-            }
             if ($scope === 'goods') {
                 $line = 'manual-'.bin2hex(random_bytes(8));
                 $d['sourceLines'][$line] = ['id'=>$line,'origin'=>'manual','quote'=>'Строка, добавленная вручную'];
                 $row['sourceLineIds'] = [$line];
             }
             $d[$collection][] = $row;
-            if ($createPackage) {
-                $d['declaration']['shipmentPackageIds']=array_values(array_unique([...$d['declaration']['shipmentPackageIds'],$id]));
-                $addresses=['declaration/_/shipmentPackageIds'];
-                foreach ($d['goods'] as &$goods) if (in_array($goods['id'],$packageGoods,true)) {
-                    $goods['packageIds']=array_values(array_unique([...$goods['packageIds'],$id]));
-                    $addresses[]='goods/'.$goods['id'].'/packageIds';
-                }
-                unset($goods);
-                foreach ($addresses as $address) $d['fieldStates'][$address]=['status'=>'manual','candidateId'=>null,'evidenceIds'=>[],'conflict'=>false,'needsReview'=>false,'reviewedCandidateIds'=>array_keys(array_filter($state['candidates'],fn($candidate)=>$candidate['address']===$address))];
-            }
         } elseif ($action === 'remove') {
             $id = $request['id'] ?? '';
             if (!in_array($id,array_column($d[$collection],'id'),true)) throw new ApiError('ENTITY_UNKNOWN','Строка не найдена.');
             $d[$collection] = array_values(array_filter($d[$collection],fn($r)=>$r['id']!==$id));
-            foreach (['goods'=>'goodsIds','package'=>'packageIds'] as $type=>$key) if ($type===$scope) {
+            foreach (['goods'=>'goodsIds'] as $type=>$key) if ($type===$scope) {
                 foreach (['goods','documents','costs'] as $list) foreach ($d[$list] as &$r) if (isset($r[$key])) $r[$key]=array_values(array_diff($r[$key],[$id]));
                 unset($r);
             }
-            if ($scope === 'package') $d['declaration']['shipmentPackageIds']=array_values(array_diff($d['declaration']['shipmentPackageIds'],[$id]));
             foreach ($state['candidates'] as $key=>$c) if ($c['entityId']===$id) unset($state['candidates'][$key]);
             foreach ($d['fieldStates'] as $key=>$v) if (str_starts_with($key,$scope.'/'.$id.'/')) unset($d['fieldStates'][$key]);
             foreach ($d['entityAliases'] as $key=>$v) if ($v===$id) unset($d['entityAliases'][$key]);
-        } elseif ($scope === 'package' && $action === 'update') {
-            foreach ($d['packages'] as &$p) if ($p['id']===($request['id']??'')) {
-                $p=array_replace($p,$this->packageValues($request));
-                unset($p['_fromCount']);
-                return $state;
-            }
-            throw new ApiError('ENTITY_UNKNOWN','Группа грузовых мест не найдена.');
         } elseif ($scope === 'cost' && $action === 'allocations') {
             $row =& $model->entity($d,'cost',$request['id']??null);
             if (!is_array($request['allocations']??null)||count($request['allocations'])>200) throw new ApiError('ALLOCATION','Нужны доли расходов.');
@@ -137,7 +112,7 @@ final class Entities
             }
             foreach ($this->registry->fields() as $f) if ($f['scope']==='goods') {
                 $key=$f['key']; $values=array_column($selected,$key);
-                if (in_array($key,['sourceLineIds','packageIds'],true)) $merged[$key]=array_values(array_unique(array_merge(...$values)));
+                if (in_array($key,['sourceLineIds'],true)) $merged[$key]=array_values(array_unique(array_merge(...$values)));
                 elseif (in_array($key,['grossMass','netMass','invoiceValue','additionalQuantity','secondaryAdditionalQuantity','dutyQuantity'],true)) {
                     if ($request['mode']==='sum') $merged[$key]=in_array(null,$values,true)?null:(string)array_reduce($values,fn($s,$v)=>$s->plus($v),BigDecimal::zero());
                     elseif (count(array_unique(array_filter($values,fn($v)=>$v!==null)))>1) $merged[$key]=null;
@@ -161,11 +136,5 @@ final class Entities
         } else throw new ApiError('ENTITY_ACTION','Неизвестное действие со строкой.');
         $state['draft']=DeclarationDate::defaults($state['draft'],time());
         return $state;
-    }
-    private function packageValues(array $request): array
-    {
-        $label=$request['label']??''; $quantity=$request['quantity']??null;
-        if (!is_string($label) || trim($label)==='' || mb_strlen($label)>200 || !is_int($quantity) || $quantity<1 || $quantity>1000000) throw new ApiError('PACKAGE_VALUE','Укажите название и целое количество мест от 1 до 1 000 000.',422);
-        return ['label'=>trim($label),'quantity'=>$quantity,'kind'=>$request['kind']??null];
     }
 }

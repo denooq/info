@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace Customs\FieldMapping;
 
+use Brick\Math\BigDecimal;
 use Customs\Domain\Conditions;
 use Customs\Domain\Draft;
+use Customs\Domain\MassNormalizer;
 use Customs\Domain\Normalizer;
 use Customs\Domain\Registry;
 use Customs\Http\ApiError;
@@ -19,7 +21,7 @@ final class DraftFiller
     public const PREFIX = 'fm-';
     private const USER_STATUSES = ['manual', 'selected'];
     /** Calculated declaration fields are derived by GraphDefaults from these inputs. */
-    private const CALCULATED_INPUTS = ['declaration.packageCount' => ['declaration', 'sourcePackageCount', 'integer']];
+    private const CALCULATED_INPUTS = [];
 
     private Registry $registry;
     private Draft $draft;
@@ -40,19 +42,49 @@ final class DraftFiller
         foreach ($mapping['documentRecords'] ?? [] as $record) $documentIds[QuoteVerifier::normalize($record['fileName'])] = $record['fileId'] ?? $record['documentId'];
 
         $state = $this->removePrevious($state);
+        $state['sourceValues'] = [];
         $state = $this->ensureGoods($state, $mapping['goods'] ?? []);
         foreach ($mapping['fields'] ?? [] as $field) {
             if ($field['field'] === null || $field['address'] === null) continue;
             $state = $this->fillField($state, $field, $documentIds);
         }
+        $state = $this->borderOffice($state);
         return $this->fillDocumentRecords($state, $mapping['documentRecords'] ?? []);
+    }
+
+    /**
+     * Graph 29 without an office code: the crossing point named in the documents is matched to the customs
+     * offices (BorderOffices). One office is filled in; several become variants the user chooses from.
+     */
+    private function borderOffice(array $state): array
+    {
+        $declaration = $state['draft']['declaration'];
+        $name = $declaration['borderOfficeName'] ?? null;
+        $address = 'declaration/_/borderOfficeCode';
+        if (!Conditions::missing($declaration['borderOfficeCode'] ?? null) || !is_string($name) || trim($name) === '') return $state;
+        if ($this->userOwned($state, $address, null)) return $state;
+        $codes = \Customs\Domain\BorderOffices::resolve($name);
+        if ($codes === []) return $state;
+        $evidence = $state['draft']['fieldStates']['declaration/_/borderOfficeName']['evidenceIds'] ?? [];
+        $ids = [];
+        foreach ($codes as $code) {
+            $id = self::PREFIX . substr(hash('sha256', $address . '|office|' . $code), 0, 20);
+            $state['candidates'][$id] = ['id' => $id, 'address' => $address, 'fieldId' => 'declaration.borderOfficeCode', 'entityId' => null, 'value' => $code, 'unit' => null, 'valid' => true, 'issues' => [], 'evidenceIds' => $evidence, 'rank' => null];
+            $ids[] = $id;
+        }
+        $single = count($codes) === 1;
+        if ($single) $state['draft']['declaration']['borderOfficeCode'] = $codes[0];
+        if ($single && Conditions::missing($declaration['borderOfficeCountry'] ?? null)) $state['draft']['declaration']['borderOfficeCountry'] = 'KZ';
+        $state['draft']['fieldStates'][$address] = ['status' => $single ? 'auto' : 'unknown', 'candidateId' => $single ? $ids[0] : null, 'evidenceIds' => $evidence, 'conflict' => !$single, 'needsReview' => !$single];
+        return $state;
     }
 
     private function fillField(array $state, array $field, array $documentIds): array
     {
         $definition = $this->registry->field($field['field']);
         [$scope, $key, $type] = self::CALCULATED_INPUTS[$field['field']] ?? [$definition['scope'], $definition['key'], $definition['type']];
-        if (in_array('calculated', $definition['acquisition'], true) && !isset(self::CALCULATED_INPUTS[$field['field']])) return $state;
+        // A calculated graph (22 = sum of graph 42) keeps the document values only for reconciliation.
+        if (in_array('calculated', $definition['acquisition'], true) && !isset(self::CALCULATED_INPUTS[$field['field']])) return $this->sourceValues($state, $field, $type, $definition);
         $address = Draft::address($scope, $field['entityId'], $key);
         $selectedIndex = $field['selected']['candidate'] ?? null;
         $groups = [];
@@ -196,6 +228,7 @@ final class DraftFiller
                 if (in_array(strtoupper(trim($raw)), $codes, true)) return strtoupper(trim($raw));
             }
         }
+        if (($definition['unit'] ?? null) === 'kg') return $this->mass($candidate);
         foreach ($attempts as $raw) {
             try {
                 return match ($type) {
@@ -211,6 +244,44 @@ final class DraftFiller
             } catch (ApiError) {}
         }
         return null;
+    }
+
+    /** Verified document values of a calculated field: {document, value} per source, for review warnings. */
+    private function sourceValues(array $state, array $field, string $type, array $definition): array
+    {
+        $address = Draft::address($definition['scope'], $field['entityId'], $definition['key']);
+        foreach ($field['candidates'] as $candidate) {
+            if (!$candidate['verified']) continue;
+            $value = $this->draftValue($type, $definition, $candidate);
+            if ($value === null) continue;
+            $entry = ['document' => (string) ($candidate['fileName'] ?? $candidate['documentCode']), 'documentCode' => $candidate['documentCode'] ?? null, 'value' => $value];
+            if (!in_array($entry, $state['sourceValues'][$address] ?? [], true)) $state['sourceValues'][$address][] = $entry;
+        }
+        return $state;
+    }
+
+    /**
+     * Mass in kilograms: the printed number in the unit printed next to it (т, g, lb), times unitCount when the
+     * document gives only the weight of one unit. The model's own conversion is not trusted.
+     */
+    private function mass(array $candidate): ?string
+    {
+        $printed = (string) $candidate['value'];
+        $number = null;
+        foreach (array_filter([$printed, $candidate['normalized'] ?? null]) as $text) {
+            if (!preg_match('/\d[\d\s\x{00A0}\x{202F}]*(?:[.,]\d+)*/u', (string) $text, $token)) continue;
+            $digits = trim($token[0]);
+            try { $number = BigDecimal::of($this->normalizer->decimal(['type' => 'decimal'], $digits, null, '')); break; }
+            catch (\Throwable) {}
+        }
+        if ($number === null) return null;
+        $code = preg_match('/(\p{L}+)\.?\s*$/u', $printed, $match) ? MassNormalizer::unit($match[1]) : null;
+        if ($code === null && preg_match('/' . preg_quote($digits, '/') . '\s*(\p{L}+)/u', (string) ($candidate['quote'] ?? ''), $match)) $code = MassNormalizer::unit($match[1]);
+        if (($candidate['unitCount'] ?? null) !== null) {
+            try { $number = $number->multipliedBy(BigDecimal::of((string) $candidate['unitCount'])); }
+            catch (\Throwable) { return null; }
+        }
+        return (string) MassNormalizer::toKg($number, $code ?? 'kg')->strippedOfTrailingZeros();
     }
 
     private static function issue(?string $reason): string

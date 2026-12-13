@@ -97,3 +97,11 @@ test('graph 16 falls back to the single origin of the goods, or «РАЗНЫЕ»
     $print=new DeclarationPrint();same('КИТАЙ',$print->model($s)['originCountry']);
     $s['draft']['goods'][1]['originCountry']='DE';same('РАЗНЫЕ',$print->model($s)['originCountry']);
 });
+
+test('graph 6 prints the single place count of the declaration, without package groups', function(): void {
+    $s=example4PrintState();
+    same(34,$s['draft']['declaration']['packageCount']);truth(!array_key_exists('packages',$s['draft']),'No groups');
+    $print=new DeclarationPrint();$model=$print->model($s);
+    same('34',$model['packageCount']);
+    truth(str_contains(printText($print->pages($model)[0]),'6 Всего мест 34'),'Graph 6 box shows 34');
+});

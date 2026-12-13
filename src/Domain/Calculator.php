@@ -100,8 +100,7 @@ final class Calculator
             $totals['invoiceTotal']=$totals['invoiceTotal']->plus($g['invoiceValue']);
             foreach(['customsValue'=>$cv,'duty'=>$duty,'fee'=>$fee,'vat'=>$vat,'accruedTotal'=>$total] as $key=>$v)$totals[$key]=$totals[$key]->plus($v);
         }
-        $packageCount=0;
-        foreach($d['packages'] as $p)if(in_array($p['id'],$d['declaration']['shipmentPackageIds'],true))$packageCount+=$p['quantity'];
+        $packageCount=(int)($d['declaration']['packageCount']??0);
         $paid=[]; if($d['declaration']['paymentFactsAvailable']===true)foreach($d['payments'] as $p) {
             if(!in_array($p['code'],['1010','2010','5060'],true))throw new ApiError('PAYMENT_PROFILE','Код платежа не поддерживается профилем.',422);
             $paid[$p['code']]=self::money(D::of($paid[$p['code']]??'0')->plus($p['amount']));

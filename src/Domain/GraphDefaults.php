@@ -11,25 +11,24 @@ final class GraphDefaults
 
     public static function apply(array $draft): array
     {
-        self::set($draft,'declaration',null,'destinationCountry','KZ','profile');
+        // Graphs 17/17a: Kazakhstan unless the user chose otherwise; another country of the documents is only a warning.
+        if(!in_array($draft['fieldStates']['declaration/_/destinationCountry']['status']??null,['manual','selected'],true))self::set($draft,'declaration',null,'destinationCountry','KZ','profile');
         self::set($draft,'declaration',null,'goodsCount',count($draft['goods']),'rule');
         $origins=CompactGraphs::originCountries($draft['goods']);
         self::set($draft,'declaration',null,'originCountry',count($origins)===1?$origins[0]:null,'rule');
         self::fill($draft,'declaration',null,'transactionCode','010');
         self::fill($draft,'declaration',null,'transactionFeature','00');
+        // Graph 54 place of signing and the graph B switch «Есть подтверждённые сведения об уплате» are defaults the user may change.
+        self::fill($draft,'declaration',null,'signatoryPlace',self::SIGNATORY_PLACE);
+        self::fill($draft,'declaration',null,'paymentFactsAvailable',false);
         self::transport($draft);
+        // Graph 30: a confirmed placement in temporary storage (09026) is goods location kind 11; the office and the
+        // certificate come from that document, never from the entry office of graph 29.
+        $kinds=array_map(fn(array $row):string=>(string)($row['kind']??''),$draft['documents']);
+        self::fill($draft,'declaration',null,'locationCode',in_array(self::STORAGE_DOCUMENT,$kinds,true)?'11':null,'rule',self::STORAGE_RULE);
         foreach (self::DTS_DEFAULT_NO as $key) self::fill($draft,'declaration',null,$key,false);
         if (($draft['declaration']['dtsRelatedParties'] ?? null) !== true) foreach (['dtsRelationInfluence','dtsCloseToTestValue'] as $key) $draft['declaration'][$key] = null;
         self::dtsParties($draft);
-        $sourceCount=$draft['declaration']['sourcePackageCount']??null;$sourceMeta=$draft['fieldStates']['declaration/_/sourcePackageCount']??[];
-        $sourceId='package-recognized-count';$autoIndex=null;
-        foreach($draft['packages'] as $i=>$package)if($package['id']===$sourceId&&($package['_fromCount']??false))$autoIndex=$i;
-        if(is_int($sourceCount)&&$sourceCount>0&&!($sourceMeta['conflict']??false)&&!($sourceMeta['needsReview']??false)&&($draft['packages']===[]||$autoIndex!==null)) {
-            $package=['id'=>$sourceId,'label'=>'Места поставки','quantity'=>$sourceCount,'kind'=>null,'_fromCount'=>true,'evidenceIds'=>$sourceMeta['evidenceIds']??[]];
-            if($autoIndex===null)$draft['packages'][]=$package;else $draft['packages'][$autoIndex]=$package;
-            $draft['declaration']['shipmentPackageIds']=array_values(array_unique([...($draft['declaration']['shipmentPackageIds']??[]),$sourceId]));
-            if(count($draft['goods'])===1&&($draft['goods'][0]['packageIds']??[])===[])$draft['goods'][0]['packageIds']=[$sourceId];
-        } elseif($autoIndex!==null) $draft['packages'][$autoIndex]['quantity']=null;
         $total=BigDecimal::zero();$complete=$draft['goods']!==[];
         foreach($draft['goods'] as $i=>$goods) {
             self::set($draft,'goods',$goods['id'],'ordinal',$i+1,'rule');
@@ -66,18 +65,15 @@ final class GraphDefaults
                     $draft['fieldStates']['goods/'.$goods['id'].'/preferenceBasis']=DeclarationDate::meta('profile');
                 }
             }
-            $linkedQuantity=($draft['fieldStates']['goods/'.$goods['id'].'/packageQuantity']['status']??'')==='linked';
-            if(count($draft['goods'])===1&&is_int($sourceCount)&&$sourceCount>0&&(($draft['goods'][0]['packageQuantity']??null)===null||$linkedQuantity)&&($draft['goods'][0]['packageIds']??[])===[$sourceId])self::set($draft,'goods',$goods['id'],'packageQuantity',$sourceCount,'linked');
             if(($goods['invoiceValue']??null)===null)$complete=false;
             else try{$total=$total->plus($goods['invoiceValue']);}catch(\Throwable){$complete=false;}
         }
         self::set($draft,'declaration',null,'invoiceTotal',$complete?(string)$total:null,'rule');
-        $byId=array_column($draft['packages'],null,'id');$count=0;$complete=($draft['declaration']['shipmentPackageIds']??[])!==[];
-        foreach(array_unique($draft['declaration']['shipmentPackageIds']??[]) as $id) {
-            if(!isset($byId[$id])||!is_int($byId[$id]['quantity'])||$byId[$id]['quantity']<1){$complete=false;continue;}
-            $count+=$byId[$id]['quantity'];
-        }
-        self::set($draft,'declaration',null,'packageCount',$complete?$count:null,'rule');
+        // Graph 6 is one number; a single goods item carries all places of the shipment in graph 31.
+        $packageCount=$draft['declaration']['packageCount']??null;
+        if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'packageQuantity',is_int($packageCount)?$packageCount:null,'linked',self::PACKAGE_RULE);
+        // Graph 35 of a single goods item is the waybill gross total.
+        if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'grossMass',$draft['declaration']['grossMassTotal']??null,'linked',self::GROSS_RULE);
         return $draft;
     }
     /** Graph 36 for standard import of non-excise goods without preferences: «ООООZОО» (Cyrillic О, Latin Z). */
@@ -86,6 +82,13 @@ final class GraphDefaults
     public const ROAD_DOCUMENTS = ['02015','02016','02024'];
     public const AIR_DOCUMENTS = ['02017'];
     private const TRANSPORT_RULE = 'transport_document';
+    public const SIGNATORY_PLACE = 'Казахстан, г. Алматы';
+    private const PACKAGE_RULE = 'package_count';
+    private const GROSS_RULE = 'gross_total';
+    private const BORDER_MODE_RULE = 'border_mode';
+    private const STORAGE_RULE = 'temporary_storage';
+    /** Confirmation of placement in temporary storage. */
+    public const STORAGE_DOCUMENT = '09026';
 
     /** Graphs 25/26 from the transport documents; graph 19 "no container" for road transport. */
     private static function transport(array &$draft): void
@@ -109,7 +112,31 @@ final class GraphDefaults
         }
         $borderMode = null;
         foreach ($draft['transports'] as $row) if ($row['id'] === $border) $borderMode = $row['mode'] ?? null;
+        // Graph 26 repeats graph 25 while the user has not edited it and no transport document gave another kind of transport.
+        $sameKind = $kinds === [] || ($mode !== null && self::modeKind($mode) === self::modeKind((string) $borderMode));
+        // A link made earlier gives way to the transport documents once they name another kind of transport.
+        if (!$sameKind || Conditions::missing($borderMode)) foreach ($draft['transports'] as &$row) {
+            $address = Draft::address('transport', $row['id'], 'mode');
+            if (($row['stage'] ?? null) !== 'arrival' || ($draft['fieldStates'][$address]['rule'] ?? null) !== self::BORDER_MODE_RULE) continue;
+            $row['mode'] = $mode;
+            $draft['fieldStates'][$address] = [...DeclarationDate::meta($mode === null ? 'unknown' : $status), ...($mode === null ? [] : ['rule' => self::TRANSPORT_RULE])];
+        }
+        unset($row);
+        if (!Conditions::missing($borderMode) && $sameKind) foreach ($draft['transports'] as &$row) {
+            if (($row['stage'] ?? null) !== 'arrival') continue;
+            $address = Draft::address('transport', $row['id'], 'mode');
+            if (in_array($draft['fieldStates'][$address]['status'] ?? null, ['manual','selected','auto'], true)) continue;
+            $row['mode'] = $borderMode;
+            $draft['fieldStates'][$address] = [...DeclarationDate::meta('linked'), 'rule' => self::BORDER_MODE_RULE];
+        }
+        unset($row);
         self::fill($draft, 'declaration', null, 'container', $borderMode === '31' ? false : null, 'rule', self::TRANSPORT_RULE);
+    }
+
+    /** Road modes 30, 31 and 32 are one kind of transport; the other codes are each their own kind. */
+    private static function modeKind(string $mode): string
+    {
+        return in_array($mode, ['30','31','32'], true) ? 'road' : $mode;
     }
 
     /**
@@ -123,7 +150,7 @@ final class GraphDefaults
         $current = $scope === 'declaration' ? ($draft['declaration'][$key] ?? null) : null;
         $collection = ['goods' => 'goods', 'transport' => 'transports'][$scope] ?? null;
         if ($collection !== null) foreach ($draft[$collection] as $row) if ($row['id'] === $id) $current = $row[$key] ?? null;
-        $owned = $rule !== null && ($meta['rule'] ?? null) === $rule && in_array($meta['status'] ?? null, ['profile','rule'], true);
+        $owned = $rule !== null && ($meta['rule'] ?? null) === $rule && in_array($meta['status'] ?? null, ['profile','rule','linked'], true);
         if (!$owned && (!Conditions::missing($current) || in_array($meta['status'] ?? null, ['manual','selected'], true))) return;
         if ($value === null) {
             if (!$owned) return;

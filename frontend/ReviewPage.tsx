@@ -4,8 +4,7 @@ import {GraphCard} from './GraphCard';
 import {GraphTextEditor} from './GraphTextEditor';
 import {TnvedSearch} from './TnvedSearch';
 import {SourcePopover} from './SourcePopover';
-import {PackageCreator} from './PackageCreator';
-import {PackageEditor,SplitEditor} from './DraftEditors';
+import {SplitEditor} from './DraftEditors';
 import {focusReviewIssue} from './ReviewValidation';
 import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
@@ -48,6 +47,7 @@ export function ReviewPage(props:Props) {
     ].filter(Boolean);
     return parts.join('; ');
   }
+  const grossProposal=session.validation.errors.find(e=>e.code==='GROSS_DISTRIBUTION');
   async function entity(body:Record<string,unknown>){setError('');try{await props.onEntity(body);}catch(e){setError((e as Error).message);}}
   const graphsById=new Map((registry.graphs?.graphs??[]).map(g=>[g.id,g]));
   function rowFor(input:CompactGraphValue['inputs'][number]):Record<string,unknown>|undefined {
@@ -62,10 +62,6 @@ export function ReviewPage(props:Props) {
       // Goods inputs belong to their goods block; graph 6 on "Перевозка" keeps only the shipment inputs.
       if(field.scope==='goods'&&(!goods||input.entityId!==goods.id))return false;
       if(typeof field.requiredWhen!=='boolean'&&!required(field.requiredWhen,row))return false;
-      if(item.graphId==='6') {
-        if(field.key==='sourcePackageCount'&&session.draft.packages.length>0&&input.value===null)return false;
-        if(field.key==='shipmentPackageIds'&&session.draft.packages.length===1&&Array.isArray(input.value)&&input.value.length===1)return false;
-      }
       if(item.graphId==='23'&&['source','confirmed'].includes(field.key)&&row.confirmed===true&&session.draft.fieldStates[input.address]?.status==='nbk')return false;
       return true;
     });
@@ -87,10 +83,6 @@ export function ReviewPage(props:Props) {
         {['15','16','17'].includes(g.id)?<p className="graph-country-name">{country?.name??item.value??'не удалось заполнить автоматически'}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
         {text&&!((g.id==='9'||g.id==='14')&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
         {item.kind==='readonly'&&!['15','16','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
-        {g.id==='6'&&<>
-          {session.draft.packages.filter(p=>session.draft.packages.length>1||p._fromCount!==true).map(p=><PackageEditor key={p.id} row={p} busy={busy} onSave={entity} errors={mappingError?[]:validation.errors.filter(e=>e.address.startsWith(`package/${p.id}/`)).map(e=>e.message)}/>)}
-          <PackageCreator goods={session.draft.goods} initialGoodsIds={[]} busy={busy} onCreate={props.onEntity}/>
-        </>}
         {g.id==='33'&&goods&&<><TnvedSearch row={goods} busy={busy} onSelect={props.onChange}/>{goods._tariff&&<SourcePopover label="Ставка и единицы ТН ВЭД"><TariffInfo row={goods}/></SourcePopover>}</>}
         {g.id==='31'&&goods&&<details className="compact-grouping"><summary>Состав товара</summary>{Array.isArray(goods.sourceLineIds)&&goods.sourceLineIds.length>1&&<SplitEditor row={goods} session={session} busy={busy} onSave={entity}/>}<GoodsGrouping session={session} busy={busy} onMerge={entity}/></details>}
         {g.id==='41'&&goods?.additionalUnitRequired===false&&goods?.secondaryAdditionalUnitRequired===false&&<p className="graph-state">Дополнительная единица не требуется.</p>}
@@ -128,6 +120,7 @@ export function ReviewPage(props:Props) {
     {tab==='transport'&&TAB_BLOCKS.transport.map(b=>block(b.title,b.graphs.flatMap(id=>graph(id)??[])))}
     {tab==='goods'&&<div className="goods-blocks">
       <div className="goods-toolbar"><span className="muted">Товаров: {session.draft.goods.length}</span><button type="button" className="primary" disabled={busy} onClick={()=>void entity({scope:'goods',action:'add'})}>+ Добавить товар</button></div>
+      {grossProposal&&<div className="notice warning gross-distribution" role="status"><span>{grossProposal.message}</span><button type="button" disabled={busy} onClick={()=>void entity({scope:'goods',action:'distribute-gross'})}>Распределить</button></div>}
       {session.draft.goods.map((goods,index)=><article className="goods-block" key={goods.id} id={`goods-block-${goods.id}`} aria-label={`Товар ${index+1}`}>
         <header className="goods-head"><b>Товар {index+1}</b><span className="goods-head-description">{String(goods.description??'Без описания')}</span><span className="goods-head-code">{goods.commodityCode?`ТН ВЭД ${String(goods.commodityCode)}`:'код не указан'}</span>
           <button type="button" className="icon-button" disabled={busy||session.draft.goods.length<2} aria-label={`Удалить товар ${index+1}`} onClick={()=>{if(window.confirm(`Удалить товар ${index+1}? Его графы будут удалены.`))void entity({scope:'goods',action:'remove',id:goods.id});}}>×</button></header>

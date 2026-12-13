@@ -167,7 +167,8 @@ function App() {
   }
   async function entity(body:Record<string,unknown>) {
     setErrors([]);
-    await mutate(active=>request<Session>('/api/entities',{method:'POST',body:JSON.stringify({...body,revision:active.dataRevision})},active.csrfToken));
+    const path=body.action==='distribute-gross'?'/api/goods/distribute-gross':'/api/entities';
+    await mutate(active=>request<Session>(path,{method:'POST',body:JSON.stringify({...body,revision:active.dataRevision})},active.csrfToken));
   }
   async function calculate() {
     setErrors([]);

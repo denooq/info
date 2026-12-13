@@ -9,8 +9,16 @@
   ],
   "ruleSource": "reference/rules/DT_2026.docx",
   "requiredDocuments": [
-    { "kind": "04021", "label": "Инвойс", "name": "инвойса" },
-    { "kind": "03011", "label": "Контракт", "name": "контракта" }
+    {
+      "kind": "04021",
+      "label": "Инвойс",
+      "name": "инвойса"
+    },
+    {
+      "kind": "03011",
+      "label": "Контракт",
+      "name": "контракта"
+    }
   ],
   "xmlAliases": {
     "D": "gdgdc:GoodsDeclaration",
@@ -113,7 +121,6 @@
         "6"
       ],
       "fieldIds": [
-        "declaration.shipmentPackageIds",
         "declaration.packageCount"
       ]
     },
@@ -303,7 +310,6 @@
         "declaration.containerNumbers",
         "goods.description",
         "goods.sourceLineIds",
-        "goods.packageIds",
         "goods.packageKind",
         "goods.packageQuantity",
         "goods.manufacturer",
@@ -1501,50 +1507,6 @@
       "section": "shipment"
     },
     {
-      "id": "declaration.shipmentPackageIds",
-      "key": "shipmentPackageIds",
-      "scope": "declaration",
-      "label": "Грузовые места поставки",
-      "type": "string-list",
-      "acquisition": [
-        "manual"
-      ],
-      "dtGraphs": [
-        "6"
-      ],
-      "rule": "DT:15(6)",
-      "requiredWhen": true,
-      "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "contract",
-            "transport",
-            "warehouse-document"
-          ],
-          "requisite": "Грузовые места поставки",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": false
-        }
-      ],
-      "pdf": {
-        "document": "dt",
-        "graphs": [
-          "6"
-        ]
-      },
-      "xml": {
-        "dt": {
-          "status": "pending-xsd",
-          "path": null,
-          "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
-        }
-      },
-      "section": "shipment",
-      "bindingStatus": "model-only"
-    },
-    {
       "id": "declaration.specificationsApplicable",
       "key": "specificationsApplicable",
       "scope": "declaration",
@@ -1936,15 +1898,32 @@
       "label": "Всего грузовых мест",
       "type": "integer",
       "acquisition": [
-        "calculated"
+        "extract",
+        "manual"
       ],
       "dtGraphs": [
         "6"
       ],
       "rule": "DT:15(3),(5),(6),(11),(22)",
-      "requiredWhen": false,
-      "validWhen": [],
-      "sourceHints": [],
+      "requiredWhen": true,
+      "validWhen": [
+        {
+          "op": "decimal",
+          "min": "0"
+        }
+      ],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "transport",
+            "packing-list",
+            "invoice"
+          ],
+          "requisite": "Общее количество грузовых мест (паллет, коробок); 0 для груза навалом",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": false
+        }
+      ],
       "pdf": {
         "document": "dt",
         "graphs": [
@@ -1957,7 +1936,7 @@
           "path": "D/CargoQuantity"
         }
       },
-      "section": "totals",
+      "section": "shipment",
       "unit": "1"
     },
     {
@@ -3553,6 +3532,98 @@
       "unit": "kg"
     },
     {
+      "id": "declaration.grossMassTotal",
+      "key": "grossMassTotal",
+      "scope": "declaration",
+      "label": "Общий вес брутто по накладной, кг",
+      "type": "decimal",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "35"
+      ],
+      "rule": "DT:15(33)",
+      "requiredWhen": false,
+      "validWhen": [
+        {
+          "op": "decimal",
+          "min": "0",
+          "exclusiveMin": true
+        }
+      ],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "transport",
+            "packing-list"
+          ],
+          "requisite": "Общий вес брутто по накладной, кг",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": false
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": []
+      },
+      "xml": {
+        "dt": {
+          "status": "model-only",
+          "path": null
+        }
+      },
+      "section": "shipment",
+      "unit": "kg"
+    },
+    {
+      "id": "declaration.netMassTotal",
+      "key": "netMassTotal",
+      "scope": "declaration",
+      "label": "Общий вес нетто по упаковочному листу, кг",
+      "type": "decimal",
+      "acquisition": [
+        "extract",
+        "manual"
+      ],
+      "dtGraphs": [
+        "38"
+      ],
+      "rule": "DT:15(36)",
+      "requiredWhen": false,
+      "validWhen": [
+        {
+          "op": "decimal",
+          "min": "0",
+          "exclusiveMin": true
+        }
+      ],
+      "sourceHints": [
+        {
+          "documentKinds": [
+            "packing-list",
+            "invoice"
+          ],
+          "requisite": "Общий вес нетто по упаковочному листу, кг",
+          "requiresRoleMatch": false,
+          "requiresGoodsMatch": false
+        }
+      ],
+      "pdf": {
+        "document": "dt",
+        "graphs": []
+      },
+      "xml": {
+        "dt": {
+          "status": "model-only",
+          "path": null
+        }
+      },
+      "section": "shipment",
+      "unit": "kg"
+    },
+    {
       "id": "goods.invoiceValue",
       "key": "invoiceValue",
       "scope": "goods",
@@ -3627,49 +3698,6 @@
             "spreadsheet"
           ],
           "requisite": "Исходные строки товара",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": true
-        }
-      ],
-      "pdf": {
-        "document": "dt",
-        "graphs": [
-          "31"
-        ]
-      },
-      "xml": {
-        "dt": {
-          "status": "pending-xsd",
-          "path": null,
-          "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
-        }
-      }
-    },
-    {
-      "id": "goods.packageIds",
-      "key": "packageIds",
-      "scope": "goods",
-      "label": "Грузовые места товара",
-      "type": "string-list",
-      "acquisition": [
-        "manual"
-      ],
-      "dtGraphs": [
-        "31"
-      ],
-      "rule": "DT:15(29)",
-      "requiredWhen": true,
-      "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "specification",
-            "packing-list",
-            "export-declaration",
-            "spreadsheet"
-          ],
-          "requisite": "Грузовые места товара",
           "requiresRoleMatch": false,
           "requiresGoodsMatch": true
         }
@@ -7764,7 +7792,15 @@
     },
     {
       "id": "DTS-7-9",
-      "fieldIds": ["declaration.dtsRelatedParties", "declaration.dtsRelationInfluence", "declaration.dtsCloseToTestValue", "declaration.dtsBuyerRestrictions", "declaration.dtsSaleConditions", "declaration.dtsRoyalties", "declaration.dtsResaleProceeds"]
+      "fieldIds": [
+        "declaration.dtsRelatedParties",
+        "declaration.dtsRelationInfluence",
+        "declaration.dtsCloseToTestValue",
+        "declaration.dtsBuyerRestrictions",
+        "declaration.dtsSaleConditions",
+        "declaration.dtsRoyalties",
+        "declaration.dtsResaleProceeds"
+      ]
     },
     {
       "id": "DTS-10",
