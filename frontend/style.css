@@ -338,7 +338,15 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .crumbs { color: #929292; font-size: 12px; margin-bottom: 8px; }
 .draft-title { font-size: 24px; font-weight: 600; margin: 0 0 20px; overflow-wrap: anywhere; }
 .declarations-screen h1 { font-size: 24px; margin: 0 0 20px; }
-.declaration-tile { border: 1px solid #e6e6e6; padding: 20px; width: 320px; background: #fff; }
+.declaration-tiles { display: grid; grid-template-columns: repeat(3, 320px); grid-auto-rows: 1fr; gap: 20px; }
+@media (max-width: 1200px) { .declaration-tiles { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
+.declaration-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; border: 1px solid #e6e6e6; padding: 20px; background: #fff; }
+.declaration-tile p { flex: 1; }
+.declaration-tile.planned b { color: #6b6b6b; padding-right: 64px; }
+.declaration-tile .primary:disabled { background: #c9c9c9; border-color: #c9c9c9; color: #fff; cursor: not-allowed; }
+.in-progress { position: absolute; top: 8px; right: 10px; font-size: 10px; line-height: 1; color: #b54708; background: #fff4e5; border-radius: 3px; padding: 3px 5px; font-weight: 500; }
+.menu-sub.planned { position: relative; color: #9a9a9a; cursor: not-allowed; }
+.menu-sub.planned .in-progress { top: 4px; right: 12px; }
 .declaration-tile b { font-size: 16px; }
 .declaration-tile p { color: #929292; margin: 8px 0 16px; font-size: 13px; }
 .declaration-tile .primary { min-height: 36px; padding: 8px 18px; font-size: 13px; }
