@@ -39,10 +39,13 @@ final class TariffDefaults
             $units = $entry['units']['additional_unit_codes'];
             foreach ([['additionalUnitRequired','additionalUnit','additionalQuantity',0], ['secondaryAdditionalUnitRequired','secondaryAdditionalUnit','secondaryAdditionalQuantity',1]] as [$flag,$unit,$quantity,$index]) {
                 $newUnit = $units[$index] ?? null;
-                // The invoice line quantity found by the AI is a piece count: it stays when the unit first becomes "шт" (796).
+                // The invoice line quantity found by the AI is a piece count: it stays when the unit first becomes "шт" (796),
+                // also when the AI wrote the document's own unit ("pcs") before the catalogue unit replaced it.
                 $quantityMeta = $state['draft']['fieldStates'][$prefix.$quantity] ?? [];
                 $fromDocument = ($quantityMeta['status'] ?? null) === 'auto' && ($quantityMeta['evidenceIds'] ?? []) !== [];
-                $pieces = $newUnit === self::PIECES && ($goods[$unit] ?? null) === null && $fromDocument;
+                $unitStatus = $state['draft']['fieldStates'][$prefix.$unit]['status'] ?? null;
+                $unitFromDocument = ($goods[$unit] ?? null) === null || $unitStatus === 'auto';
+                $pieces = $newUnit === self::PIECES && $unitFromDocument && $fromDocument;
                 $unused = $newUnit === null && $fromDocument;
                 if (($goods[$quantity] ?? null) !== null && ((($goods[$unit] ?? null) !== $newUnit && !$pieces) || $unused)) $this->set($state, $goods, $quantity, null, $evidence);
                 $this->set($state, $goods, $flag, $newUnit !== null, $evidence);
@@ -57,12 +60,28 @@ final class TariffDefaults
             elseif ($quantityStatus === 'linked') $this->set($state, $goods, 'dutyQuantity', null, $evidence);
             elseif ($changedCode && ($quantityStatus !== 'manual' || $previousQuantityContext!==[$goods['dutyQuantityBasis']??null,$goods['dutyUnitCode']??null,$entry['units']['qualifier']??null])) $this->set($state, $goods, 'dutyQuantity', null, $evidence);
             $hash = self::contextHash($state['draft'], $goods);
-            if ($imported && ($previous === null || ($previous['contextHash'] ?? '') !== $hash)) $this->set($state, $goods, 'tariffConfirmed', false, $evidence);
+            $this->confirmation($state, $goods, $evidence);
             $goods['_tariff']['contextHash'] = $hash;
             unset($goods['_tariff']['coverage']['source_texts']);
         }
         unset($goods);
         return $state;
+    }
+
+    /**
+     * Standard import is confirmed by default ("Да", status profile); a "Нет" the user chose stays.
+     * An excisable goods item is not standard import, so the confirmation turns to "Нет".
+     */
+    private function confirmation(array &$state, array &$goods, array $evidence): void
+    {
+        $meta = $state['draft']['fieldStates']['goods/'.$goods['id'].'/tariffConfirmed'] ?? [];
+        $userChoice = in_array($meta['status'] ?? null, ['manual','selected'], true) && is_bool($goods['tariffConfirmed'] ?? null);
+        if (($goods['exciseApplicable'] ?? null) === true) {
+            if (($goods['tariffConfirmed'] ?? null) !== false) $this->set($state, $goods, 'tariffConfirmed', false, $evidence);
+            return;
+        }
+        if ($userChoice || ($goods['tariffConfirmed'] ?? null) === true) return;
+        $this->set($state, $goods, 'tariffConfirmed', true, $evidence, 'profile');
     }
 
     public static function linkedQuantity(array $goods): ?string

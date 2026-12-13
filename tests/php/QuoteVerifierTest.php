@@ -52,3 +52,13 @@ test('quote marks and punctuation inside the printed value do not reject it, but
     truth(!Customs\FieldMapping\QuoteVerifier::valueInQuote('ST. BEREZHINSKY ALEXEY FEDOROVICH, 47', 'BEREZHINSKY ALEXEY FEDOROVICH, 47'), 'Added words are rejected');
     truth(!Customs\FieldMapping\QuoteVerifier::valueInQuote('哈萨克斯坦(KAZ)', '(KAZ)哈萨克斯坦'), 'Reordered value is rejected');
 });
+
+test('a table row quote with merged words or cell line breaks is verified; invented text is not', function (): void {
+    $ocr = ['documents' => [['fileName' => '04131-упаковочный лист.pdf', 'documentCode' => '04131', 'status' => 'recognized', 'pages' => [['page' => 1, 'text' => "| 1 | 11KB-11032 | COUPLING / Эластичная<br>соединительная муфта<br>гидронасоса сталь/пластик для<br>гусеничного экскаватора | A Cartoon Box | 1 | 19 | 17 | 32*32*14 |\n| Total | 1BOX | 1PCS | 19 | 17 | 0,010 |"]]]]];
+    $verifier = new QuoteVerifier($ocr);
+    $row = '| 1 | 11KB-11032 | COUPLING / Эластичная соединительная муфта гидронасоса сталь/пластик длягусеничного экскаватора | A Cartoon Box | 1 | 19 | 17 | 32*32*14 |';
+    truth($verifier->verify('04131-упаковочный лист.pdf', '04131', 1, $row, '17', 'decimal')['verified'], 'Merged words in a long quote');
+    truth($verifier->verify('04131-упаковочный лист.pdf', '04131', 1, 'сталь/пластик для гусеничного экскаватора', null)['verified'], 'Line break tag inside a cell');
+    same('quote_not_found', $verifier->verify('04131-упаковочный лист.pdf', '04131', 1, 'длягусеничного трактора', null)['reason']);
+    same('quote_not_found', $verifier->verify('04131-упаковочный лист.pdf', '04131', 1, '| 1 | 11KB-11032 | 25 | 17 |', '25', 'decimal')['reason']);
+});

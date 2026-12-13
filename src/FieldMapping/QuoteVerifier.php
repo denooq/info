@@ -6,7 +6,7 @@ namespace Customs\FieldMapping;
 /**
  * Accepts a model citation only when the quote is found in the OCR text of the named document
  * and the value occurs inside the quote. Comparison ignores case, whitespace, quote/dash variants
- * and markdown table/heading markup.
+ * markdown table/heading markup and HTML tags; a long quote may also differ in spaces only.
  */
 final class QuoteVerifier
 {
@@ -52,12 +52,31 @@ final class QuoteVerifier
         $code = $document['documentCode'];
         $needle = trim(self::normalize($quote), " .,;:");
         if ($needle === '') return self::result(false, 'quote_not_found', $code, $file, $page);
-        $foundPage = null;
-        if ($page !== null && str_contains($this->pages[$file][$page] ?? '', $needle)) $foundPage = $page;
-        else foreach ($this->pages[$file] ?? [] as $number => $text) if (str_contains($text, $needle)) { $foundPage = $number; break; }
+        $foundPage = $this->find($file, $page, $needle, static fn(string $text): string => $text);
+        // OCR and the model disagree on spaces inside table cells ("для гусеничного" vs "длягусеничного"):
+        // a long enough quote is also accepted when its letters and digits occur in the same order on the page.
+        if ($foundPage === null && mb_strlen(self::compact($needle)) >= self::COMPACT_MIN_LENGTH) $foundPage = $this->find($file, $page, self::compact($needle), self::compact(...));
         if ($foundPage === null) return self::result(false, 'quote_not_found', $code, $file, $page);
         if ($value !== null && !self::valueInQuote($value, $quote, $type)) return self::result(false, 'value_not_in_quote', $code, $file, $foundPage, $foundPage !== $page);
         return self::result(true, null, $code, $file, $foundPage, $page !== null && $foundPage !== $page);
+    }
+
+    /** Shortest quote (letters and digits only) that may be matched without spaces. */
+    public const COMPACT_MIN_LENGTH = 12;
+
+    /** Page holding the needle: the cited page first, then every page of the file. */
+    private function find(string $file, ?int $page, string $needle, callable $form): ?int
+    {
+        $pages = $this->pages[$file] ?? [];
+        if ($page !== null && isset($pages[$page]) && str_contains($form($pages[$page]), $needle)) return $page;
+        foreach ($pages as $number => $text) if (str_contains($form($text), $needle)) return $number;
+        return null;
+    }
+
+    /** Letters and digits only. */
+    public static function compact(string $text): string
+    {
+        return preg_replace('/[^\p{L}\p{N}]+/u', '', $text) ?? $text;
     }
 
     public static function valueInQuote(string $value, string $quote, string $type = 'string'): bool
@@ -96,6 +115,8 @@ final class QuoteVerifier
         $text = str_replace(['–', '—', '−', '‐', '‑'], '-', $text);
         $text = str_replace(['\\(', '\\)', '\\%', '\\'], ['', '', '%', ''], $text);
         $text = preg_replace('/!\[[^\]]*\]\([^)]*\)/u', ' ', $text) ?? $text;
+        // Line breaks inside OCR table cells come as <br>; tags are layout, not text.
+        $text = preg_replace('/<\/?[a-z][a-z0-9]*\b[^>]*>/u', ' ', $text) ?? $text;
         $text = preg_replace('/[|#*_]+/u', ' ', $text) ?? $text;
         return trim(preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', $text) ?? $text);
     }

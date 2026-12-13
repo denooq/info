@@ -75,6 +75,30 @@ test('the invoice piece count stays when the tariff sets the additional unit 796
     same(null, $other['draft']['goods'][0]['additionalQuantity']);
 });
 
+test('the invoice piece count also stays when the AI wrote the document unit "pcs" first', function (): void {
+    $state = falseWarningsState();
+    $state['draft']['goods'][0]['commodityCode'] = '8483608000';
+    $state['draft']['goods'][0]['additionalQuantity'] = '1';
+    $state['draft']['goods'][0]['additionalUnit'] = 'pcs';
+    $state['draft']['fieldStates']['goods/goods-1/additionalQuantity'] = ['status' => 'auto', 'evidenceIds' => ['invoice-1']];
+    $state['draft']['fieldStates']['goods/goods-1/additionalUnit'] = ['status' => 'auto', 'evidenceIds' => ['invoice-1']];
+    $state = (new Customs\Domain\TariffDefaults())->apply($state);
+    same('796', $state['draft']['goods'][0]['additionalUnit']);
+    same('1', $state['draft']['goods'][0]['additionalQuantity']);
+});
+
+test('calculation fields default to no statistical additions, no excise and confirmed standard import', function (): void {
+    $state = falseWarningsState();
+    $state['draft']['goods'][0]['commodityCode'] = '8483608000';
+    $state['draft'] = GraphDefaults::apply($state['draft']);
+    $state = (new Customs\Domain\TariffDefaults())->apply($state);
+    $goods = $state['draft']['goods'][0];
+    same(['0', '0', false, true], [$goods['statisticalAddition'], $goods['statisticalDeduction'], $goods['exciseApplicable'], $goods['tariffConfirmed']]);
+    foreach (['statisticalAddition', 'statisticalDeduction', 'exciseApplicable', 'tariffConfirmed'] as $key) same('profile', $state['draft']['fieldStates']['goods/goods-1/' . $key]['status']);
+    $edited = (new Draft(new Registry()))->edit($state, 'goods.statisticalAddition', 'goods-1', '150');
+    same('150', GraphDefaults::apply($edited['draft'])['goods'][0]['statisticalAddition']);
+});
+
 test('a filled graph with document variants is no conflict while an empty one still is', function (): void {
     $state = falseWarningsState();
     foreach (['invoice' => 'ALPHA', 'contract' => 'BETA'] as $document => $name) {

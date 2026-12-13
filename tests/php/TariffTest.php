@@ -32,16 +32,20 @@ test('all terminal tariff expressions round trip with exact rate and unit metada
     truth(memory_get_peak_usage(true)<192*1024*1024,'Runtime exceeds 192M');
 });
 
-test('tariff autofill requires context confirmation, owns rates and resets confirmation after changes',function():void {
+test('tariff autofill confirms standard import by default, owns rates and keeps the user answer',function():void {
     $service=new TariffDefaults(); $model=new Draft(new Registry()); $validator=new Validator(new Registry());
     $s=tariffState('2915310000'); $g=$s['draft']['goods'][0];
-    same('5',$g['dutyRate']); same('advalorem',$g['dutyFormula']); same(false,$g['additionalUnitRequired']); same(false,$g['tariffConfirmed']); same('16',$g['vatRate']);
-    truth(in_array('TARIFF_CONFIRM',array_column($validator->validate($s)['errors'],'code'),true));
-    $s=$service->apply($model->edit($s,'goods.tariffConfirmed','goods-1',true));
+    same('5',$g['dutyRate']); same('advalorem',$g['dutyFormula']); same(false,$g['additionalUnitRequired']); same(true,$g['tariffConfirmed']); same('16',$g['vatRate']);
+    same('profile',$s['draft']['fieldStates']['goods/goods-1/tariffConfirmed']['status']);
     truth($validator->validate($s)['valid'],json_encode($validator->validate($s)['errors'],JSON_UNESCAPED_UNICODE));
     same($s,$service->apply($s));
-    $changed=$service->apply($model->edit($s,'goods.originCountry','goods-1','DE')); same(false,$changed['draft']['goods'][0]['tariffConfirmed']);
-    $changed=$service->apply($model->edit($s,'declaration.calculationDate',null,'2026-11-13')); same(false,$changed['draft']['goods'][0]['tariffConfirmed']);
+    $changed=$service->apply($model->edit($s,'goods.originCountry','goods-1','DE')); same(true,$changed['draft']['goods'][0]['tariffConfirmed']);
+    $changed=$service->apply($model->edit($s,'declaration.calculationDate',null,'2026-11-13')); same(true,$changed['draft']['goods'][0]['tariffConfirmed']);
+    $no=$service->apply($model->edit($s,'goods.tariffConfirmed','goods-1',false)); same(false,$no['draft']['goods'][0]['tariffConfirmed']);
+    truth(in_array('TARIFF_CONFIRM',array_column($validator->validate($no)['errors'],'code'),true));
+    $no=$service->apply($model->edit($no,'goods.originCountry','goods-1','DE')); same(false,$no['draft']['goods'][0]['tariffConfirmed']);
+    $excise=$service->apply($model->edit($s,'goods.exciseApplicable','goods-1',true)); same(false,$excise['draft']['goods'][0]['tariffConfirmed']);
+    $excise=$service->apply($model->edit($excise,'goods.exciseApplicable','goods-1',false)); same(true,$excise['draft']['goods'][0]['tariffConfirmed']);
     errorCode('FIELD_READ_ONLY',fn()=>$model->edit($s,'goods.dutyRate','goods-1','7'));
     $manual=completeDraftState(); $manual['draft']['goods'][0]['dutyRate']='7'; $manual=$service->apply($manual);
     same('5',$manual['draft']['goods'][0]['dutyRate']); same(true,$manual['draft']['goods'][0]['tariffFromCatalogue']);

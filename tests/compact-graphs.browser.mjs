@@ -67,10 +67,10 @@ test('compact review uses one descriptive editor and controlled operands with a 
     await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toBeVisible();await expect(page.locator('#graph-41 [data-address$="/secondaryAdditionalQuantity"] textarea')).toBeVisible();
     await expect(page.locator('#graph-41 [data-address$="/secondaryAdditionalUnit"] input, #graph-41 [data-address$="/secondaryAdditionalUnit"] textarea')).toHaveValue(/^006/);
     await code.fill('2915310000');await code.blur();await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toHaveCount(0);
-    await openTab(page,'parties');const consignee=text(page,'#graph-8');await consignee.fill('');await consignee.blur();await expect(await calculateButton(page)).toBeDisabled();
+    await openTab(page,'goods');const confirmed=page.locator('[data-address="goods/goods-1/tariffConfirmed"] select');await expect(confirmed).toHaveValue('yes');
+    await confirmed.selectOption('no');await expect(await calculateButton(page)).toBeDisabled();
     const blocked=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return(await fetch('/api/calculate',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision})})).status;});assert.equal(blocked,422);
-    await openTab(page,'parties');await consignee.fill('Ручной получатель и адрес');await consignee.blur();
-    await openTab(page,'goods');await page.locator('[data-address="goods/goods-1/tariffConfirmed"] select').selectOption('yes');
+    await openTab(page,'goods');await confirmed.selectOption('yes');
     const calculate=await calculateButton(page);await expect(calculate).toBeEnabled();
     await calculate.click();await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
   }finally{await browser.close();await server.stop();}
