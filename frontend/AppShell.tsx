@@ -7,6 +7,15 @@ export type Overlay={label:string;details?:string;note?:string;startedAt:number}
 
 type MenuProps={collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=>void;onDt40:()=>void;onReset?:()=>void;resetDisabled?:boolean};
 
+/** Declaration kinds that are planned but not built yet: shown in the menu and on the declarations screen as "В работе". */
+export const PLANNED_KINDS=[
+  {code:'ЭК 10',title:'Экспорт',description:'Вывоз товаров за пределы ЕАЭС'},
+  {code:'ТТ 80',title:'Таможенный транзит',description:'Перевозка товаров под таможенным контролем'},
+  {code:'ИМ 70',title:'Таможенный склад',description:'Хранение товаров под таможенным контролем'},
+  {code:'ИМ 53',title:'Временный ввоз',description:'Временное использование товаров на таможенной территории'},
+  {code:'ИМ 78',title:'Свободная таможенная зона',description:'Размещение и использование товаров в СЭЗ'},
+];
+
 export const RESET_CONFIRM='Сбросить сессию? Загруженные документы и все введённые данные будут удалены, начнётся новая декларация.';
 
 /** Left menu: user block on top, "Декларация" with the nested "ДТ40", "Сбросить сессию"; collapses into a narrow rail. */
@@ -21,16 +30,20 @@ export function SideMenu({collapsed,view,onToggle,onDeclarations,onDt40,onReset,
       :<nav className="menu-items" aria-label="Разделы"><p className="menu-label">Документы</p>
         <button type="button" className={`menu-item${view==='declarations'?' current':''}`} aria-current={view==='declarations'?'page':undefined} onClick={onDeclarations}><span className="menu-icon" aria-hidden="true"/>Декларация</button>
         <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}>ДТ40</button>
+        {PLANNED_KINDS.map(kind=><button key={kind.code} type="button" className="menu-sub planned" disabled aria-label={`${kind.code} — в работе`}>{kind.code}<span className="in-progress">В работе</span></button>)}
         {onReset&&<><p className="menu-label">Сессия</p>
         <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><span className="menu-reset-icon" aria-hidden="true">↺</span>Сбросить сессию</button></>}</nav>}
     {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}>›</button>}
   </aside>;
 }
 
-/** Screen of declaration kinds; only the import declaration DT40 exists. */
+/** Screen of declaration kinds: DT40 opens, the other kinds are in progress; three tiles of one size per row. */
 export function DeclarationsScreen({onOpen}:{onOpen:()=>void}) {
   return <section className="declarations-screen" aria-labelledby="declarations-heading"><h1 id="declarations-heading">Декларация</h1>
-    <div className="declaration-tile"><b>ДТ40 · Импорт</b><p>Выпуск для внутреннего потребления</p><button type="button" className="primary" onClick={onOpen}>Открыть</button></div>
+    <div className="declaration-tiles">
+      <div className="declaration-tile"><b>ДТ40 · Импорт</b><p>Выпуск для внутреннего потребления</p><button type="button" className="primary" onClick={onOpen}>Открыть</button></div>
+      {PLANNED_KINDS.map(kind=><div key={kind.code} className="declaration-tile planned"><span className="in-progress">В работе</span><b>{kind.code} · {kind.title}</b><p>{kind.description}</p><button type="button" className="primary" disabled aria-label={`Открыть ${kind.code} — в работе`}>Открыть</button></div>)}
+    </div>
   </section>;
 }
 

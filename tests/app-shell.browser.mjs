@@ -11,6 +11,14 @@ test('menu collapses, only documents open before recognition and the preloader b
     const page=await browser.newPage({viewport:{width:1440,height:900}});await page.goto(base);
     await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();
     await expect(page.getByText('Пользователь',{exact:true})).toBeVisible();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
+    // Five more declaration kinds are in progress: disabled in the menu and on the screen, three tiles of one size per row.
+    for(const code of ['ЭК 10','ТТ 80','ИМ 70','ИМ 53','ИМ 78']){
+      await expect(page.getByRole('button',{name:`${code} — в работе`,exact:true})).toBeDisabled();
+      await expect(page.getByRole('button',{name:`Открыть ${code} — в работе`})).toBeDisabled();
+    }
+    const tiles=await page.locator('.declaration-tile').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()).map(r=>({top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height)})));
+    assert.equal(tiles.length,6);assert.equal(new Set(tiles.map(t=>`${t.width}x${t.height}`)).size,1);assert.equal(new Set(tiles.map(t=>t.top)).size,2);
+    await expect(page.locator('.declaration-tile.planned .in-progress')).toHaveCount(5);await expect(page.locator('.menu-sub.planned .in-progress')).toHaveCount(5);
     await page.getByRole('button',{name:'Свернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toHaveCount(0);
     await page.getByRole('button',{name:'Развернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Открыть',exact:true}).click();
