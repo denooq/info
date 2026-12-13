@@ -107,6 +107,11 @@ final class Application
             },true,true);
             return $this->view($updated);
         }
+        if ($method === 'POST' && $path === '/api/goods/distribute-gross') {
+            $body=$this->body();
+            if (!is_int($body['revision']??null)) throw new ApiError('REVISION_REQUIRED','Нужна версия данных.');
+            return $this->view($this->store->mutate($state['id'],$body['revision'],fn(array $s):array=>\Customs\Domain\GrossDistribution::apply($s),true,true));
+        }
         if ($method === 'POST' && $path === '/api/entities') {
             $body=$this->body();
             if (!is_int($body['revision']??null)) throw new ApiError('REVISION_REQUIRED','Нужна версия данных.');

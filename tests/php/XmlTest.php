@@ -23,3 +23,13 @@ test('XML local validation rejects changed totals, order, types and entities; un
     $broken=$files;$broken['declaration.xml']=preg_replace('/(<\?xml[^?]*\?>)/','$1<!DOCTYPE test [<!ENTITY external SYSTEM "https://example.invalid/secret">]>',$broken['declaration.xml']);errorCode('XML_PROFILE_INVALID',fn()=>$v->validate($broken,$snapshot));
     $unsupported=$snapshot;$unsupported['data']['calculation']['items'][0]['deductionValue']='1';errorCode('XML_BRANCH_UNSUPPORTED',fn()=>$p->serialize($unsupported));
 });
+
+test('XML takes the cargo quantity from graph 6 and the places of each goods item from graph 31',function():void{
+    $snapshot=xmlSnapshot(2);$xml=(new Customs\Export\XmlProfiles())->serialize($snapshot)['declaration.xml'];
+    $doc=new DOMDocument();$doc->loadXML($xml);$path=new DOMXPath($doc);
+    $path->registerNamespace('gdgdc',$doc->documentElement->namespaceURI);
+    $path->registerNamespace('casdo','urn:EEC:M:CA:SimpleDataObjects:v1.10.3');$path->registerNamespace('cacdo','urn:EEC:M:CA:ComplexDataObjects:v1.10.3');
+    same('34',$path->evaluate("string(//*[local-name()='GoodsDeclaration']/casdo:CargoQuantity)"));
+    $places=[];foreach($path->query('//cacdo:CargoPackagePalletDetails/casdo:CargoQuantity') as $node)$places[]=$node->textContent;
+    same(['34','0'],$places);
+});

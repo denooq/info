@@ -22,7 +22,6 @@ final class Registry
         unset($field);
         foreach ($this->data['fields'] as &$field) if ($field['id']==='goods.tariffConfirmed') $field['label']='Подтверждаю стандартный импорт без льгот, акциза, исключений ВТО и защитных пошлин; базовая ставка и сноски проверены';
         unset($field);
-        $this->data['fields'][]=['id'=>'declaration.sourcePackageCount','key'=>'sourcePackageCount','scope'=>'declaration','label'=>'Количество мест по документам','type'=>'integer','acquisition'=>['extract','manual'],'dtGraphs'=>['6'],'rule'=>'DT:15(6)','requiredWhen'=>false,'validWhen'=>[['op'=>'decimal','min'=>'1']],'sourceHints'=>['number of packages','pallets','количество мест']];
         $this->fields = array_column($this->data['fields'], null, 'id');
     }
     public static function resource(string $name): array
@@ -67,6 +66,8 @@ final class Registry
             if (isset($row['nationalCode'])) $entry = ['code' => (string) $row['nationalCode'], 'label' => $name . ' (' . $row['code'] . ')', 'fullCode' => (string) $row['code']];
             foreach ($row as $key => $value) if (!in_array($key, ['code', 'name', 'nationalCode'], true)) $entry[$key] = $value;
             if (isset($aliases[$entry['code']])) $entry['aliases'] = $aliases[$entry['code']];
+            // An 8-digit customs office code of a document resolves to the national code of the catalog.
+            if (isset($entry['fullCode'])) $entry['aliases'] = [...($entry['aliases'] ?? []), $entry['fullCode']];
             return $entry;
         }, $rows);
     }

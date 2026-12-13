@@ -186,8 +186,6 @@
             "parentGraph": null,
             "scope": "declaration",
             "fieldBindings": [
-                "declaration.sourcePackageCount",
-                "declaration.shipmentPackageIds",
                 "declaration.packageCount"
             ],
             "fillMode": "extract",
@@ -1039,7 +1037,6 @@
             "scope": "goods",
             "fieldBindings": [
                 "goods.description",
-                "goods.packageIds",
                 "goods.packageKind",
                 "goods.packageQuantity",
                 "goods.manufacturer",
@@ -1170,7 +1167,8 @@
             "parentGraph": null,
             "scope": "goods",
             "fieldBindings": [
-                "goods.grossMass"
+                "goods.grossMass",
+                "declaration.grossMassTotal"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1267,7 +1265,8 @@
             "parentGraph": null,
             "scope": "goods",
             "fieldBindings": [
-                "goods.netMass"
+                "goods.netMass",
+                "declaration.netMassTotal"
             ],
             "fillMode": "extract",
             "requiredWhen": true,

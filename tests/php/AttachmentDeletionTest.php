@@ -17,7 +17,7 @@ test('deleting files reconciles surviving evidence and preserves manual and sele
             $s['draft']['fieldStates'][$address]=['status'=>$key==='selected'?'selected':'auto','candidateId'=>$key,'evidenceIds'=>$evidence,'conflict'=>false,'needsReview'=>false];
         }
         $s['draft']['parties'][0]['name']='Manual name';$s['draft']['fieldStates']['party/party-seller/name']=['status'=>'manual','candidateId'=>null,'evidenceIds'=>['ea']];
-        $s['draft']['declaration']['sourcePackageCount']=47;$s['draft']['fieldStates']['declaration/_/sourcePackageCount']=['status'=>'auto','evidenceIds'=>['ea']];
+        $s['draft']['declaration']['packageCount']=47;$s['draft']['fieldStates']['declaration/_/packageCount']=['status'=>'auto','evidenceIds'=>['ea']];
         $s['draft']['goods'][0]['commodityCode']='2915310000';$s['draft']['fieldStates']['goods/goods-1/commodityCode']=['status'=>'auto','evidenceIds'=>['ea']];
         $s['draft']['goods'][0]['_tariff']=['code'=>'2915310000'];$s['draft']['goods'][0]['dutyRate']='3';$s['draft']['fieldStates']['goods/goods-1/dutyRate']=['status'=>'reference','evidenceIds'=>[]];
         $s['draft']['documents'][]=['id'=>'record-a','kind'=>'04021','number'=>'Manual invoice','documentIds'=>[$a,$b,$c]];
@@ -32,7 +32,7 @@ test('deleting files reconciles surviving evidence and preserves manual and sele
     same(null,$s['draft']['goods'][0]['description']);same('25',$s['draft']['goods'][0]['netMass']);same('manual',$s['draft']['fieldStates']['goods/goods-1/netMass']['status']);same([],$s['draft']['fieldStates']['goods/goods-1/netMass']['evidenceIds']);
     same('Manual name',$s['draft']['parties'][0]['name']);same('Manual invoice',$s['draft']['documents'][0]['number']);same([$c],$s['draft']['documents'][0]['documentIds']);
     same([],$s['draft']['sourceLines']);same([],$s['draft']['goods'][0]['sourceLineIds']);same([],$s['draft']['entityAliases']);same(['ocr-c'],array_keys($s['jobs']));truth(!isset($s['mappingProgress']));same(null,$s['calculation']);
-    same(null,$s['draft']['packages'][0]['quantity']);same([],$s['draft']['packages'][0]['evidenceIds']);same(null,$s['draft']['goods'][0]['packageQuantity']);same(null,$s['draft']['goods'][0]['commodityCode']);same(null,$s['draft']['goods'][0]['dutyRate']);truth(!isset($s['draft']['goods'][0]['_tariff']));
+    same(null,$s['draft']['declaration']['packageCount']);same(null,$s['draft']['goods'][0]['packageQuantity']);same(null,$s['draft']['goods'][0]['commodityCode']);same(null,$s['draft']['goods'][0]['dutyRate']);truth(!isset($s['draft']['goods'][0]['_tariff']));
     foreach([$a,$b] as $id){truth(!is_file($directory.'/documents/'.$id.'.pdf'));truth(!is_file($directory.'/ocr/'.$id.'-1111111111111111.json'));}
     truth(!is_file($directory.'/ocr/'.$a.'-1111111111111111.json.2222222222222222.tmp'));
     truth(!is_file($directory.'/ocr/mapping-1111111111111111-0.json'));truth(is_file($directory.'/documents/'.$c.'.pdf'));truth(is_file($directory.'/ocr/'.$c.'-1111111111111111.json'));truth(!isset($s['pendingFileCleanup']));

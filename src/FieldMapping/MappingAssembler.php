@@ -13,6 +13,7 @@ final class MappingAssembler
 {
     public const FILE = 'mapping.json';
     public const VERSION = 'field-mapping-v1';
+    private const PACKING_LIST = '04131';
     public const INVOICE = '04021';
     public const NOT_AVAILABLE = 'н/д';
     public const TRANSPORT_LEGS = ['first', 'last', 'single', 'unknown'];
@@ -44,7 +45,7 @@ final class MappingAssembler
             $target = $targets[$key] ?? null;
             if ($target === null) { $unmatched[] = [...$candidate, 'rejectReason' => 'unknown_field']; continue; }
             $check = $verifier->verify($candidate['fileName'], $candidate['documentCode'], $candidate['page'], $candidate['quote'], $candidate['value'], $target['type']);
-            $line = $target['scope'] === 'goods' ? $candidate['line'] : null;
+            $line = self::byLine($target) ? $candidate['line'] : null;
             $entry = [
                 'value' => self::compact($candidate['value']),
                 'normalized' => $candidate['normalized'],
@@ -56,9 +57,10 @@ final class MappingAssembler
                 'rejectReason' => $check['reason'],
                 'pageCorrected' => $check['pageCorrected'],
                 'trailer' => $candidate['trailer'] ?? false,
+                'unitCount' => $candidate['unitCount'] ?? null,
                 'transportLeg' => self::isTransport($check['documentCode']) && $check['fileName'] !== null ? ($legs[QuoteVerifier::normalize($check['fileName'])] ?? 'unknown') : null,
             ];
-            if ($target['scope'] === 'goods' && $entry['verified'] && !in_array($line, $lines, true)) {
+            if (self::byLine($target) && $entry['verified'] && !in_array($line, $lines, true)) {
                 $entry['verified'] = false;
                 $entry['rejectReason'] = 'unknown_line';
             }
@@ -75,11 +77,11 @@ final class MappingAssembler
                 continue;
             }
             foreach ($graphTargets as $target) {
-                $targetLines = $target['scope'] === 'goods' ? ($lines === [] ? [null] : $lines) : [null];
+                $targetLines = self::byLine($target) ? ($lines === [] ? [null] : $lines) : [null];
                 foreach ($targetLines as $line) {
                     $location = FieldCatalog::address($target, $line);
                     $bucket = self::byTransportLeg($target['graphId'], $buckets[$target['graphId'] . '|' . $target['field'] . '|' . ($line ?? '')] ?? []);
-                    $choice = $selector->select($target, $bucket, $presentCodes);
+                    $choice = $selector->select(self::byGoodsCount($target, count($lines)), $bucket, $presentCodes);
                     if ($target['graphId'] === '18' && $target['field'] === 'transport.registration') $choice = self::withTrailers($choice);
                     $field = [
                         'graphId' => $target['graphId'],
@@ -91,7 +93,7 @@ final class MappingAssembler
                         'address' => $location['address'],
                         ...$choice,
                     ];
-                    if ($target['scope'] === 'goods' && $line === null) {
+                    if (self::byLine($target) && $line === null) {
                         $field['status'] = 'not_found';
                         $field['reason'] = $hasInvoice ? 'no_goods_lines' : 'no_invoice';
                         $field['selected'] = null;
@@ -187,6 +189,22 @@ final class MappingAssembler
             $result[] = ['documentId' => $document['documentId'], 'fileId' => $document['fileId'] ?? $document['documentId'], 'fileName' => $document['fileName'], 'code' => $code, 'name' => $kind['name'] ?? $document['documentName'] ?? null, 'number' => $number, 'date' => $date, 'transportLeg' => self::isTransport(is_string($code) ? $code : null) ? ($record['transportLeg'] ?? 'unknown') : null];
         }
         return $result;
+    }
+
+    /** Goods fields are filled per invoice line; a shipment field of a goods graph (containers, mass totals) once. */
+    private static function byLine(array $target): bool
+    {
+        return $target['scope'] === 'goods' && $target['fieldScope'] === 'goods';
+    }
+
+    /** Gross mass of several goods comes from the packing list (per item); the waybill total goes to one item only. */
+    public static function byGoodsCount(array $target, int $goods): array
+    {
+        if ($target['field'] !== 'goods.grossMass' || $goods < 2) return $target;
+        $packing = array_values(array_filter($target['priority'], static fn(array $level): bool => in_array(self::PACKING_LIST, $level['codes'], true)));
+        $others = array_values(array_filter($target['priority'], static fn(array $level): bool => !in_array(self::PACKING_LIST, $level['codes'], true)));
+        $target['priority'] = array_map(static fn(array $level, int $index): array => [...$level, 'rank' => $index + 1], [...$packing, ...$others], array_keys([...$packing, ...$others]));
+        return $target;
     }
 
     public static function isTransport(?string $code): bool

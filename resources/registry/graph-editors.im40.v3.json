@@ -92,14 +92,12 @@
       "graphId": "6",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "packages",
+      "editorKind": "fields",
       "visibleInputs": [
-        "declaration.sourcePackageCount",
-        "declaration.shipmentPackageIds",
-        "goods.packageIds"
+        "declaration.packageCount"
       ],
       "typedBindings": [
-        "declaration.sourcePackageCount"
+        "declaration.packageCount"
       ],
       "textBinding": null,
       "requiredWhen": true,

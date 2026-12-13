@@ -28,7 +28,7 @@ final class GraphEditors
 
     public function hidden(string $fieldId, ?string $role): bool
     {
-        if (in_array($fieldId,$this->fields(),true) || in_array($fieldId,['goods.packageIds','declaration.shipmentPackageIds'],true)) return false;
+        if (in_array($fieldId,$this->fields(),true)) return false;
         foreach ((new GraphRegistry())->graphs() as $graph) {
             if ($graph['parentGraph'] !== null || !in_array($fieldId,$graph['fieldBindings'],true)) continue;
             if (str_starts_with($fieldId,'party.') || str_starts_with($fieldId,'transport.')) {

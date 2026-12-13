@@ -71,16 +71,65 @@ final class CompactGraphs
             $index = $byGraph[$graphId]; $item = $items[$index];
             if (isset($draft['graphTexts'][$item['address']])) continue;
             $source = $items[$byGraph[$sourceId]];
+            if ((string)$graphId === '21') {
+                // Graph 21 repeats graph 18 without trailers; empty for rail and post, only the vehicle count under transit.
+                $border = self::borderFromArrival($draft, isset($draft['graphTexts'][self::address('18', null)]) ? (string)$source['value'] : null);
+                if ($border === null) { $items[$index] = [...$item, 'value'=>null, 'status'=>'not_applicable', 'origin'=>null, 'mirrorOf'=>$sourceId, 'evidenceIds'=>[], 'error'=>null]; continue; }
+                $source['value'] = $border;
+            }
             $missing = Conditions::missing($source['value']) || trim((string)$source['value']) === '';
             $items[$index] = [...$item, 'value'=>$missing ? null : $source['value'], 'status'=>$missing ? 'missing' : 'mirrored', 'origin'=>null, 'mirrorOf'=>$sourceId, 'evidenceIds'=>$missing ? [] : $source['evidenceIds'], 'error'=>null];
         }
         return $items;
     }
 
+    /** Transport modes without an active vehicle at the border (graph 21 stays empty): rail and post. */
+    public const NO_BORDER_VEHICLE_MODES = ['20','50'];
+    /** Transit declaration: the goods moved under customs transit, graph 21 holds only the vehicle count. */
+    public const TRANSIT_DOCUMENT = '09013';
+
+    /**
+     * Vehicles of a registration value: ";" separates vehicles, "/" a tractor from its trailers
+     * ("944AKU11/994AQQ11;777ABC02" is a truck with a trailer and a second truck).
+     * @return list<list<string>>
+     */
+    public static function vehicles(?string $registration): array
+    {
+        $result = [];
+        foreach (preg_split('/\s*;\s*/u', trim((string)$registration)) ?: [] as $vehicle) {
+            $parts = array_values(array_filter(array_map('trim', explode('/', $vehicle)), fn(string $part): bool => $part !== ''));
+            if ($parts !== []) $result[] = $parts;
+        }
+        return $result;
+    }
+
+    /** Graph 21 derived from the arrival transport (graph 18); null when graph 21 is not filled at all. */
+    public static function borderFromArrival(array $draft, ?string $arrivalText = null): ?string
+    {
+        $rows = []; foreach ($draft['transports'] ?? [] as $row) $rows[$row['stage'] ?? ''] = $row;
+        $arrival = $rows['arrival'] ?? []; $border = $rows['border'] ?? [];
+        if (in_array((string)($border['mode'] ?? ''), self::NO_BORDER_VEHICLE_MODES, true)) return null;
+        $vehicles = self::vehicles(is_string($arrival['registration'] ?? null) ? $arrival['registration'] : null);
+        if (in_array(self::TRANSIT_DOCUMENT, array_map(fn(array $d): string => (string)($d['kind'] ?? ''), $draft['documents'] ?? []), true))
+            return $vehicles === [] ? null : (string)count(array_merge(...$vehicles));
+        // A graph 18 text typed by the user is repeated with the trailers ("/994AQQ11") taken out.
+        if ($arrivalText !== null) return trim(preg_replace('#/[^\s;,]+#u', '', $arrivalText) ?? $arrivalText);
+        $tractors = implode(';', array_map(fn(array $parts): string => $parts[0], $vehicles));
+        $values = array_values(array_filter([$tractors, $arrival['country'] ?? null, $arrival['transportType'] ?? null], fn($v): bool => $v !== null && $v !== '' && $v !== GraphProjection::UNAVAILABLE));
+        return $values === [] ? null : implode('; ', array_map('strval', $values));
+    }
+
     /** Graph 16 as in the print form: the one origin country of graph 34, "РАЗНЫЕ" for several, empty without goods countries. */
     public static function originCountries(array $goods): array
     {
         return array_values(array_unique(array_filter(array_map(fn(array $row): string => (string)($row['originCountry'] ?? ''), $goods), fn(string $code): bool => $code !== '')));
+    }
+
+    public static function countryText(?string $code): ?string
+    {
+        if ($code === null || $code === '') return null;
+        $country = (new Classifiers())->country($code);
+        return $code . ($country === null ? '' : ' — ' . $country['name']);
     }
 
     public static function originText(array $goods): ?string
@@ -163,7 +212,7 @@ final class CompactGraphs
             '1' => $this->parts($d, ['kind','procedure','format']),
             '5' => (string)count($draft['goods']),
             '6' => isset($d['packageCount']) ? (string)$d['packageCount'] : null,
-            '11' => $d['tradeCountry'], '15' => $d['dispatchCountry'], '16' => self::originText($draft['goods']), '17' => 'KZ — КАЗАХСТАН',
+            '11' => $d['tradeCountry'], '15' => $d['dispatchCountry'], '16' => self::originText($draft['goods']), '17' => self::countryText($d['destinationCountry'] ?? null),
             '19' => $d['container']===null?null:($d['container']?$this->compound($d,['container','containerNumbers']):'Нет'),
             '20' => $this->compound($d, ['deliveryCode','deliveryPlace']),
             '22' => $this->parts($d, ['invoiceCurrency','invoiceTotal']),
@@ -218,7 +267,7 @@ final class CompactGraphs
         $registry = new Registry(); $graphs = new GraphRegistry(); $addresses = []; $order = [];
         foreach ($graph['fieldBindings'] as $fieldId) {
             $field = $registry->field($fieldId);
-            if (in_array($field['key'], ['sameAsRole','signatureDate','groupConfirmed','packageIds'], true)) continue;
+            if (in_array($field['key'], ['sameAsRole','signatureDate','groupConfirmed'], true)) continue;
             $order[] = $field['key'];
             foreach ($graphs->rows($state['draft'], $graph, $field) as $row) {
                 if ($field['scope'] === 'goods' && $row['id'] !== $goodsId) continue;
@@ -287,7 +336,7 @@ final class CompactGraphs
     {
         $manual=false;$conflict=false;$registry=new Registry();$graphs=new GraphRegistry();
         foreach($graph['fieldBindings'] as $fieldId) {
-            $f=$registry->field($fieldId);if(in_array($f['key'],['sameAsRole','groupConfirmed','packageIds'],true))continue;
+            $f=$registry->field($fieldId);if(in_array($f['key'],['sameAsRole','groupConfirmed'],true))continue;
             foreach($graphs->rows($draft,$graph,$f) as $row) {
                 if($f['scope']==='goods'&&$row['id']!==$goodsId)continue;
                 $m=$draft['fieldStates'][Draft::address($f['scope'],$f['scope']==='declaration'?null:$row['id'],$f['key'])]??[];

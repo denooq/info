@@ -56,7 +56,7 @@ final class Validator
                 $seen[$current] = true; $current = $next;
             }
         }
-        $goodsIds = array_column($d['goods'], 'id'); $packageIds = array_column($d['packages'], 'id');
+        $goodsIds = array_column($d['goods'], 'id');
         $usedLines = [];
         foreach ($d['goods'] as $g) {
             $prefix = 'goods/'.$g['id'].'/';
@@ -67,11 +67,7 @@ final class Validator
                 if (!isset($d['sourceLines'][$line]) || isset($usedLines[$line])) $this->error($prefix.'groupConfirmed', 'SOURCE_LINE', 'Проверьте группировку в графе 31: исходная строка отсутствует или повторяется в другом товаре.');
                 $usedLines[$line] = true;
             }
-            $this->links($prefix.'packageIds', $g['packageIds'], $packageIds);
-            if (array_diff($g['packageIds'], $d['declaration']['shipmentPackageIds'])) $this->error($prefix.'packageIds', 'PACKAGE_SHIPMENT', 'Выбранные места товара должны также входить в грузовые места поставки.');
         }
-        $this->links('declaration/_/shipmentPackageIds', $d['declaration']['shipmentPackageIds'], $packageIds);
-        foreach ($d['packages'] as $p) if (!is_int($p['quantity'] ?? null) || $p['quantity'] < 1 || trim($p['label'] ?? '') === '') $this->error('package/'.$p['id'].'/quantity', 'PACKAGE', 'Укажите название группы мест и положительное количество.');
         foreach ($d['documents'] as $doc) {
             $this->links('document/'.$doc['id'].'/goodsIds', $doc['goodsIds'], $goodsIds);
             $this->links('document/'.$doc['id'].'/documentIds', $doc['documentIds'], array_keys($state['documents']));

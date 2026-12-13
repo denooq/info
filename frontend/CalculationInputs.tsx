@@ -17,12 +17,11 @@ function visible(list:Field[],row:Record<string,unknown>):Field[] {
   return list.filter(f=>tariffFieldVisible(f,row)&&(typeof f.requiredWhen==='boolean'||required(f.requiredWhen,row)));
 }
 
-/** End of a goods block: package link, tariff confirmation, excise and statistical corrections of this goods item. */
+/** End of a goods block: tariff confirmation, excise and statistical corrections of this goods item. */
 export function GoodsParameters({session,registry,busy,goods,showValidationErrors,onChange}:Base&{goods:Entity}) {
-  const packages=registry.fields.fields.find(f=>f.id==='goods.packageIds');
   const list=visible(calculationParameters(registry).filter(f=>f.scope==='goods'),goods);
   return <div className="goods-parameters" id={`calculation-goods-${goods.id}`}>
-    {[...(packages&&session.draft.packages.length>0?[packages]:[]),...list].map(f=><FieldRow key={f.id} field={f} row={goods} entityId={goods.id} session={session} registry={registry} busy={busy} onChange={onChange} showValidationErrors={showValidationErrors}/>)}
+    {list.map(f=><FieldRow key={f.id} field={f} row={goods} entityId={goods.id} session={session} registry={registry} busy={busy} onChange={onChange} showValidationErrors={showValidationErrors}/>)}
   </div>;
 }
 

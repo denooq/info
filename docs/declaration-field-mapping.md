@@ -219,6 +219,7 @@ OCR файлов --> разбор новых файлов на документ�
                     "rejectReason": null,
                     "pageCorrected": false,
                     "trailer": false,
+                    "unitCount": null,
                     "transportLeg": "single",
                     "rank": 1
                 },
@@ -233,6 +234,7 @@ OCR файлов --> разбор новых файлов на документ�
                     "rejectReason": null,
                     "pageCorrected": false,
                     "trailer": false,
+                    "unitCount": null,
                     "transportLeg": null,
                     "rank": 2
                 }

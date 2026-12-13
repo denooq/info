@@ -18,7 +18,7 @@ function referenceState(string $case):array
         $d['declaration']['dispatchCountry']=$d['declaration']['tradeCountry']='DE';
         $d['declaration']['invoiceCurrency']='EUR';$d['declaration']['deliveryCode']='FCA';$d['declaration']['deliveryPlace']='NIENBURG';
         $d['goods'][0]=array_replace($d['goods'][0],['description'=>'Клей H.B. Fuller','commodityCode'=>'3506910000','originCountry'=>'DE','grossMass'=>'1248','netMass'=>'1200','invoiceValue'=>'2844','packageQuantity'=>2,'article'=>'1000054922']);
-        $d['packages'][0]['quantity']=2;
+        $d['declaration']['packageCount']=2;
         $d['documents'][0]=array_replace($d['documents'][0],['name'=>'Инвойс','number'=>'2601011274','date'=>'2026-10-26']);
         $d['documents'][1]['number']='Заполнено вручную для теста';
         $d['rates'][]=['id'=>'rate-eur','currency'=>'EUR','value'=>'508.33','nominal'=>'1','date'=>'2026-10-28','source'=>'Проверочный курс из сценария; не для новой декларации','confirmed'=>true];

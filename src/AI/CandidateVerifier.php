@@ -32,7 +32,7 @@ final class CandidateVerifier
         $normalizer = new Normalizer();
         $value = $normalizer->value($field, $candidate['rawValue'], $candidate['unit'], $evidence['context']);
         $issues = $normalizer->issues($field, $value);
-        if($field['id']==='declaration.sourcePackageCount'&&(!is_int($value)||$value<1||!preg_match('/packages?|pallets?|places?|количеств\p{L}*\s+мест|мест\b|паллет/ui',$evidence['context'])))$issues[]='Количество мест не подтверждено явным заголовком документа.';
+        if($field['id']==='declaration.packageCount'&&(!is_int($value)||$value<0||!preg_match('/packages?|pallets?|places?|количеств\p{L}*\s+мест|мест\b|паллет/ui',$evidence['context'])))$issues[]='Количество мест не подтверждено явным заголовком документа.';
         if (in_array($field['unit'] ?? null, ['invoiceCurrency', 'currency'], true)) {
             $currency = strtoupper(trim((string)($candidate['unit'] ?? '')));
             $quote = $evidence['context'];

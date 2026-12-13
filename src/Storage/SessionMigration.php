@@ -22,6 +22,7 @@ final class SessionMigration
             foreach($state['jobs'] as &$job)if($job['kind']==='generate')$job['status']='cancelled';unset($job);
             foreach($state['documents'] as &$doc){$doc['groupId']??=null;$doc['documentKind']??=null;$doc['classifierVersion']??=null;}unset($doc);
         }
+        $state['draft']=self::withoutPackageGroups($state['draft']);
         $state['draft']=self::withoutRemovedFields($state['draft']);
         if(!isset($state['intake']))$state=self::withIntake($state);
         $state['confirmed']=$state['artifactSet']=null;
@@ -80,6 +81,56 @@ final class SessionMigration
             foreach($state['draft']['fieldStates']??[] as $address=>$meta)if(str_starts_with($address,'document/'.$old.'/')){unset($state['draft']['fieldStates'][$address]);$state['draft']['fieldStates']['document/'.$new.'/'.substr($address,strlen('document/'.$old.'/'))]=$meta;}
         }
         return $state;
+    }
+
+    /**
+     * Graph 6 became one number and the places of a goods item live in graph 31: the package groups of older
+     * sessions become declaration.packageCount (the sum of the shipment groups) and goods.packageQuantity.
+     * A group shared by several goods is counted once, at the first of them; the others get 0, as on the print form.
+     */
+    public static function withoutPackageGroups(array $draft): array
+    {
+        if (!array_key_exists('packages', $draft) && !array_key_exists('shipmentPackageIds', $draft['declaration'] ?? [])) return $draft;
+        $groups = array_column($draft['packages'] ?? [], null, 'id');
+        $shipment = array_values(array_unique($draft['declaration']['shipmentPackageIds'] ?? []));
+        $source = $draft['declaration']['sourcePackageCount'] ?? null;
+        $sourceMeta = $draft['fieldStates']['declaration/_/sourcePackageCount'] ?? null;
+        $count = null; $fromCount = false;
+        foreach ($shipment as $id) {
+            $quantity = $groups[$id]['quantity'] ?? null;
+            if (!is_int($quantity)) continue;
+            $count = ($count ?? 0) + $quantity;
+            $fromCount = $fromCount || ($groups[$id]['_fromCount'] ?? false);
+        }
+        if ($count === null && is_int($source)) { $count = $source; $fromCount = true; }
+        $meta = $draft['fieldStates']['declaration/_/packageCount'] ?? [];
+        if ($count !== null && (($draft['declaration']['packageCount'] ?? null) === null || !in_array($meta['status'] ?? null, ['manual','selected'], true))) {
+            $draft['declaration']['packageCount'] = $count;
+            $draft['fieldStates']['declaration/_/packageCount'] = $fromCount && is_array($sourceMeta) ? $sourceMeta : \Customs\Domain\DeclarationDate::meta('manual');
+        }
+        $assigned = [];
+        foreach ($shipment as $id) {
+            $quantity = $groups[$id]['quantity'] ?? null;
+            if (!is_int($quantity)) continue;
+            $first = true;
+            foreach ($draft['goods'] ?? [] as $goods) {
+                if (!in_array($id, $goods['packageIds'] ?? [], true)) continue;
+                $assigned[$goods['id']] = ($assigned[$goods['id']] ?? 0) + ($first ? $quantity : 0);
+                $first = false;
+            }
+        }
+        foreach ($draft['goods'] ?? [] as $index => $goods) {
+            $address = 'goods/' . $goods['id'] . '/packageQuantity';
+            $status = $draft['fieldStates'][$address]['status'] ?? null;
+            if (isset($assigned[$goods['id']]) && (($goods['packageQuantity'] ?? null) === null || $status === 'linked')) {
+                $draft['goods'][$index]['packageQuantity'] = $assigned[$goods['id']];
+                $draft['fieldStates'][$address] = count($draft['goods']) === 1 && $fromCount ? [...\Customs\Domain\DeclarationDate::meta('linked'), 'rule' => 'package_count'] : \Customs\Domain\DeclarationDate::meta('manual');
+            }
+            unset($draft['goods'][$index]['packageIds'], $draft['fieldStates']['goods/' . $goods['id'] . '/packageIds']);
+        }
+        unset($draft['packages'], $draft['declaration']['shipmentPackageIds'], $draft['declaration']['sourcePackageCount'], $draft['fieldStates']['declaration/_/shipmentPackageIds'], $draft['fieldStates']['declaration/_/sourcePackageCount']);
+        foreach (array_keys($draft['fieldStates'] ?? []) as $address) if (str_starts_with($address, 'package/')) unset($draft['fieldStates'][$address]);
+        return $draft;
     }
 
     public static function withoutRemovedFields(array $draft): array

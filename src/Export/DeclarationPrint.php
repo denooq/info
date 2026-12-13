@@ -6,6 +6,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Customs\Domain\Classifiers;
 use Customs\Domain\CompactGraphs;
+use Customs\Domain\MassNormalizer;
 use Customs\Http\ApiError;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
@@ -53,8 +54,8 @@ final class DeclarationPrint
                 'intellectualProperty' => (string)($row['intellectualPropertyCode'] ?? ''),
                 'prohibitionCodes' => implode(', ', (array)($row['prohibitionCodes'] ?? [])),
                 'origin' => (string)($row['originCountry'] ?? ''),
-                'grossMass' => self::decimal($row['grossMass'] ?? null, 3),
-                'netMass' => self::decimal($row['netMass'] ?? null, 3),
+                'grossMass' => str_replace('.', ',', MassNormalizer::format($row['grossMass'] ?? null)),
+                'netMass' => str_replace('.', ',', MassNormalizer::format($row['netMass'] ?? null)),
                 'preference' => implode('', array_map(fn($key) => (string)($row[$key] ?? ''), ['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'])),
                 'procedure' => (string)($d['procedure'] ?? '').(string)($row['previousProcedure'] ?? ''),
                 'movementFeature' => (string)($row['movementFeature'] ?? ''),
