@@ -1,7 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {DocumentKind} from './DocumentKindSelector';
 import {ACCEPT} from './uploads';
-import {SourcePopover} from './SourcePopover';
 import {domId} from './FieldRow';
 import type {Entity,FieldChange,IntakeBlock,Session} from './types';
 
@@ -55,9 +54,6 @@ function DocumentRecordRow({block,session,busy,onChange,onRemove}:{block:IntakeB
 
 function RecordInput({part,type,record,session,busy,onChange}:{part:'number'|'date';type:'text'|'date';record:Entity;session:Session;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {
   const value=record[part]==null?'':String(record[part]);
-  const meta=session.draft.fieldStates[`document/${record.id}/${part}`];
-  const isDefault=meta?.status==='default';
-  const sources=(meta?.evidenceIds??[]).map(id=>session.evidence[id]).filter(Boolean);
   const [local,setLocal]=useState(value);const [error,setError]=useState('');const [saving,setSaving]=useState(false);
   useEffect(()=>{if(!saving)setLocal(value);},[value,saving]);
   const label=part==='number'?'Номер документа':'Дата документа';
@@ -68,10 +64,9 @@ function RecordInput({part,type,record,session,busy,onChange}:{part:'number'|'da
     catch(e){setError((e as Error).message);}
     finally{setSaving(false);}
   }
-  return <span className={`document-record-${part}${isDefault?' is-default':''}`} role="cell" data-address={`document/${record.id}/${part}`}>
-    <input id={domId(`document/${record.id}/${part}`)} aria-label={`${label} ${String(record.kind??'')}`} type={type} value={local} disabled={busy||saving} title={isDefault?'не найдено в документе':undefined} onChange={e=>setLocal(e.target.value)} onBlur={()=>void save()}/>
-    {isDefault&&<span className="document-record-hint">не найдено в документе</span>}
-    {sources.length>0&&<SourcePopover label="Источник" className="text-button field-source">{[...new Set(sources.map(e=>e.documentName).filter(Boolean))].map(name=><span key={name}>{name}</span>)}</SourcePopover>}
+  // A number or date missing in the document is simply "н/д" or today's date: no source link and no "not found" mark.
+  return <span className={`document-record-${part}`} role="cell" data-address={`document/${record.id}/${part}`}>
+    <input id={domId(`document/${record.id}/${part}`)} aria-label={`${label} ${String(record.kind??'')}`} type={type} value={local} disabled={busy||saving} onChange={e=>setLocal(e.target.value)} onBlur={()=>void save()}/>
     {error&&<span className="field-error">{error}</span>}
   </span>;
 }

@@ -2,7 +2,7 @@ import {useRef,useState} from 'react';
 import {DocumentKindSelector,type DocumentKind} from './DocumentKindSelector';
 import {DocumentRecords,type PendingRow} from './DocumentRecords';
 import {ACCEPT,fileSize} from './uploads';
-import {recognitionProgress} from './recognition';
+import {failedFiles,recognitionProgress,UNRECOGNIZED_CONFIRM} from './recognition';
 import type {FieldChange,Session,UploadFailure} from './types';
 
 type Props={session:Session;busy:boolean;errors:string[];uploadFailures:UploadFailure[];
@@ -24,6 +24,7 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
   // Files uploaded after the first run are split only by "Распознать"; until then they are listed by name.
   const waiting=session.phase==='uploading'?[]:session.documents.filter(document=>!classified.has(document.id)&&!document.documentKind&&session.intake?.pending);
   const notRecognized=session.phase==='uploading'&&session.documents.length>0;
+  const failed=session.phase==='uploading'?[]:failedFiles(session);
   const hasRows=blocks.length>0||pending.length>0||waiting.length>0;
   function add(){if(!kind)return;setPending(rows=>[{key:`${kind.code}-${Date.now()}`,kind},...rows]);setKind(null);setSelectorKey(k=>k+1);}
   async function attach(row:PendingRow,file:File){
@@ -56,8 +57,9 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
     {uploadFailures.map((failure,i)=><p className="upload-file-error field-error" role="alert" key={`${failure.name}-${i}`}><strong>{failure.name}</strong>: {failure.message}</p>)}
     {session.intake?.error&&<div className="notice error" role="alert">Виды документов не определены: {session.intake.error.message}</div>}
     {session.error&&<div className="notice error" role="alert">{session.error.message}</div>}
+    {failed.length>0&&<div className="notice warning unrecognized-files" role="alert"><p><strong>Не все документы распознаны.</strong> Не удалось распознать: {failed.join(', ')}. Данные из этих файлов не попадут в графы: загрузите файл заново или заполните графы вручную.</p></div>}
     <div className="tab-footer"><span className="muted">{pending.length>0?'Прикрепите файлы к добавленным документам или удалите эти строки.':''}</span>
-      <button type="button" className="primary" disabled={busy||pending.length>0||notRecognized||session.documents.length===0} onClick={onRecognize}>Распознать</button></div>
+      <button type="button" className="primary" disabled={busy||pending.length>0||notRecognized||session.documents.length===0} onClick={()=>{if(failed.length>0&&!window.confirm(UNRECOGNIZED_CONFIRM))return;onRecognize();}}>Распознать</button></div>
   </section>;
 }
 

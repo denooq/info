@@ -37,3 +37,9 @@ export function retryNote(session:Session,nowMs:number):string|undefined {
   const wait=job.status==='queued'&&job.nextAttemptAt?Math.ceil(job.nextAttemptAt-nowMs/1000):0;
   return `ИИ не ответил, повторяем запрос (попытка ${attempt})${wait>0?` через ${wait} с`:''}`;
 }
+
+/** Uploaded files whose recognition failed: their numbers and graphs stay empty. */
+export function failedFiles(session:Session):string[]{
+  return session.documents.filter(d=>d.status==='error').map(d=>d.name);
+}
+export const UNRECOGNIZED_CONFIRM='Не все документы распознаны. Данные из нераспознанных файлов не попадут в графы. Вы уверены, что хотите продолжить?';

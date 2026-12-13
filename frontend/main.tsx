@@ -9,7 +9,7 @@ import { mergeValidation, type DataTab } from './ReviewPage';
 import { tabStates, type Tab } from './tabs';
 import type { Session, Registry, FieldChange, UploadFailure } from './types';
 import {rateRequestKey,ratesComplete} from './ExchangeRates';
-import {recognitionKey,recognitionProgress,recognitionDetails,retryNote} from './recognition';
+import {failedFiles,recognitionKey,recognitionProgress,recognitionDetails,retryNote,UNRECOGNIZED_CONFIRM} from './recognition';
 import './style.css';
 
 function App() {
@@ -196,6 +196,8 @@ function App() {
   function openTab(tab:Tab) {
     if(!session||!states||states[tab]==='locked')return;
     if(tab==='documents'){setPage('documents');return;}
+    // Leaving the documents with files that failed recognition needs an explicit confirmation.
+    if(shown==='documents'&&session.phase!=='uploading'&&failedFiles(session).length>0&&!window.confirm(UNRECOGNIZED_CONFIRM))return;
     if(tab==='result'){if(shown!=='calculation')void enterCalculation();return;}
     setReviewTab(tab);setPage('review');window.scrollTo({top:0});
   }

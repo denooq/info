@@ -29,3 +29,26 @@ test('a document added from the classifier waits for its file and "Распоз�
     for(const name of ['Участники','Перевозка','Товары','Стоимость и платежи'])await expect(page.getByRole('tab',{name})).toBeEnabled();
   } finally {await browser.close();await server.stop();}
 });
+
+test('an unrecognized file is reported at the bottom and leaving the documents needs a confirmation',async()=>{
+  const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
+    await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
+    await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true,failedFile:true})});});
+    await page.reload();await page.locator('.documents-table').waitFor();
+    const notice=page.locator('.unrecognized-files');
+    await expect(notice).toContainText('Не все документы распознаны');await expect(notice).toContainText('scan-unreadable.pdf');
+    await expect(page.locator('.documents-table')).not.toContainText('Источник');
+    await expect(page.locator('.documents-table')).not.toContainText('не найдено в документе');
+    const dialogs=[];let accept=false;page.on('dialog',dialog=>{dialogs.push(dialog.message());void(accept?dialog.accept():dialog.dismiss());});
+    await page.getByRole('button',{name:'Распознать',exact:true}).click();
+    await expect.poll(()=>dialogs.length).toBe(1);assert.match(dialogs[0],/Вы уверены, что хотите продолжить/);
+    await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+    accept=true;await page.getByRole('button',{name:'Распознать',exact:true}).click();
+    await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
+    await page.getByRole('tab',{name:'Документы'}).click();await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+    accept=false;await page.getByRole('tab',{name:'Участники'}).click();
+    await expect.poll(()=>dialogs.length).toBe(3);await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+  } finally {await browser.close();await server.stop();}
+});

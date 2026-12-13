@@ -51,7 +51,11 @@ for(const outcome of ['partial-error','all-error','mapping-error'])test(`termina
       await stage(page,'mapping-partial');await poll(page);await expect(preloader(page)).toContainText('Документы распознаны');await expect(preloader(page)).toContainText('ошибок распознавания: 1');
     }
     await stage(page,outcome);await poll(page);await expect(preloader(page)).toHaveCount(0);await expect(page.getByText('Проверочная конечная ошибка обработки.',{exact:true})).toBeVisible();
+    // Files that failed recognition are listed at the bottom and going on asks for a confirmation.
+    const dialogs=[];page.on('dialog',dialog=>{dialogs.push(dialog.message());void dialog.accept();});
+    if(outcome!=='mapping-error')await expect(page.locator('.unrecognized-files')).toContainText('Не все документы распознаны');
     await page.getByRole('button',{name:'Распознать',exact:true}).click();await reviewHeading(page).waitFor();
+    assert.equal(dialogs.length,outcome==='mapping-error'?0:1);
     await expect(page.getByText('Проверочная конечная ошибка обработки.',{exact:true})).toBeVisible();
     const field=page.locator('[data-address="graph/8/_"] textarea');await field.fill('Ручной получатель после ошибки');await field.blur();await expect(field).toHaveValue('Ручной получатель после ошибки');await expect(await calculateButton(page)).toBeDisabled();
     await expect(page.locator('.notice.progress')).toHaveCount(0);

@@ -47,21 +47,17 @@ test('second page shows the v3-filled draft and graph 44 as compact code (name) 
     await expect(cmr.locator('.document-record-kind')).toContainText('02016 (');
     await expect(cmr.locator('[data-address$="/number"] input')).toHaveValue('SD20260995');
     await expect(cmr.locator('[data-address$="/date"] input')).toHaveValue('2026-10-28');
-    await cmr.locator('[data-address$="/number"]').getByText('Источник', { exact: true }).focus();
-    await expect(page.locator('.floating-source')).toContainText('02016-СМР.pdf, стр. 1');
+    assert.equal(await cmr.getByText('Источник', { exact: true }).count(), 0);
 
     const packing = page.locator('#graph-44 .document-record-row[data-document-kind="04131"]');
     const number = packing.locator('[data-address$="/number"]');
     await expect(number.locator('input')).toHaveValue('н/д');
-    await expect(number).toHaveClass(/is-default/);
-    await expect(number).toContainText('не найдено в документе');
-    await expect(packing.locator('[data-address$="/date"]')).not.toHaveClass(/is-default/);
+    assert.equal(await packing.getByText('не найдено в документе').count(), 0);
     assert.equal(await page.locator('#graph-44').getByText('Удалить запись').count(), 0);
     assert.equal(await page.locator('#graph-44 [data-address$="/presentationCode"]').count(), 0);
 
     await number.locator('input').fill('PL-77');
     await number.locator('input').press('Tab');
-    await expect(number).not.toHaveClass(/is-default/);
     assert.equal(edits.length, 1);
     assert.equal(edits[0].fieldId, 'document.number');
     assert.equal(edits[0].value, 'PL-77');
