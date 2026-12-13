@@ -15,13 +15,15 @@ test('empty and unmatched goods and legacy source metadata do not crash review',
     const blocks=page.locator('article.goods-block');await expect(blocks).toHaveCount(2);await expect(blocks.last()).toHaveAttribute('aria-label','Товар 2');
     const id=(await blocks.last().getAttribute('id')).replace('goods-block-','');
     const code=page.locator(`[data-address="goods/${id}/commodityCode"] textarea`);await expect(code).toHaveValue('');await expect(page.locator('#graph-33-goods-2')).toContainText('Укажите описание товара');
-    const description=text(page,'#graph-31-goods-2');await description.fill('неттакоготовара xyz123');await description.blur();
+    // An empty description block of graph 31 is open at once; a filled one shows its text in the locked field.
+    const description=page.locator(`[data-address="goods/${id}/description"] textarea`);await description.fill('неттакоготовара xyz123');await description.blur();
     await expect(page.locator('#graph-33-goods-2')).toContainText('Код по этому наименованию не найден');
-    await page.reload();await openTab(page,'goods');await expect(code).toHaveValue('');await expect(description).toHaveValue('неттакоготовара xyz123');
+    const locked=page.locator('#graph-31-goods-2 input[aria-label="Описание (графа 31): значение"]');
+    await page.reload();await openTab(page,'goods');await expect(code).toHaveValue('');await expect(locked).toHaveValue(/^НЕТТАКОГОТОВАРА XYZ123/);
     // Older sessions can carry TN VED lookup information without a list of citations.
     for(const evidenceIds of [undefined,null]) {
       await page.route('**/api/session',async route=>{const response=await route.fetch();const s=await response.json();s.capabilities.nbkRates=false;for(const meta of Object.values(s.draft.fieldStates))meta.evidenceIds=evidenceIds;await route.fulfill({response,json:s});},{times:1});
-      await page.reload();await openTab(page,'goods');await expect(code).toHaveValue('');await expect(description).toHaveValue('неттакоготовара xyz123');
+      await page.reload();await openTab(page,'goods');await expect(code).toHaveValue('');await expect(locked).toHaveValue(/^НЕТТАКОГОТОВАРА XYZ123/);
     }
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}
@@ -64,8 +66,10 @@ test('compact review uses one descriptive editor and controlled operands with a 
     const net2=page.locator('[data-address="goods/goods-2/netMass"] textarea');await net2.fill('24000');await net2.blur();await expect(net2).toHaveValue('24000');
     await expect(page.locator('[data-address="goods/goods-1/netMass"] textarea')).toHaveValue('24480');
     const code=page.locator('[data-address="goods/goods-1/commodityCode"] textarea');await code.fill('3702319100');await code.blur();
+    // Graph 41 is a locked field «количество/единица/код»; the pencil opens the quantity.
+    await expect(page.locator('#graph-41 input[aria-label="Графа 41: значение"]')).toHaveValue(/\/796$/);
+    await page.locator('#graph-41').getByRole('button',{name:'Изменить графу 41'}).click();
     await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toBeVisible();await expect(page.locator('#graph-41 [data-address$="/secondaryAdditionalQuantity"]')).toHaveCount(0);
-    await expect(page.locator('#graph-41 .unit-label')).toContainText('796');
     await code.fill('2915310000');await code.blur();await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toHaveCount(0);
     await openTab(page,'goods');const confirmed=page.locator('[data-address="goods/goods-1/tariffConfirmed"] select');await expect(confirmed).toHaveValue('yes');
     await confirmed.selectOption('no');await expect(await calculateButton(page)).toBeDisabled();
@@ -113,8 +117,10 @@ test('failed and delayed saves preserve neighbouring text and unsaved goods inpu
   try{
     const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
     await openTab(page,'goods');await page.route('**/api/draft',route=>route.fulfill({status:401,json:{error:{code:'SESSION_REQUIRED',message:'Проверка текущей сессии'}}}),{times:1});
-    const description=text(page,'#graph-31');await description.fill('Несохранённое описание товара');await description.blur();await expect(page.locator('.session-connection')).toBeVisible();
-    await openTab(page,'parties');await openTab(page,'goods');await expect(description).toHaveValue('Несохранённое описание товара');
+    const openDescription=async()=>{const button=page.locator('#graph-31').getByRole('button',{name:'Изменить блок «Описание»'});if(await button.count())await button.click();};
+    const description=page.locator('#graph-31 [data-address$="/description"] textarea');await openDescription();
+    await description.fill('Несохранённое описание товара');await description.blur();await expect(page.locator('.session-connection')).toBeVisible();
+    await openTab(page,'parties');await openTab(page,'goods');await openDescription();await expect(description).toHaveValue('Несохранённое описание товара');
     await openTab(page,'parties');await page.route('**/api/draft',async route=>{await new Promise(resolve=>setTimeout(resolve,250));await route.continue();},{times:1});
     const sender=text(page,'#graph-2'),consignee=text(page,'#graph-8');await sender.fill('Отправитель после очереди');await consignee.focus();await consignee.fill('Соседний несохранённый получатель');
     await expect.poll(()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.graphTexts?.['graph/2/_']?.value)).toBe('Отправитель после очереди');

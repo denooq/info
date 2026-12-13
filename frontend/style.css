@@ -325,11 +325,15 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .menu-label { padding: 20px 20px 8px; margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #929292; }
 .menu-item, .menu-sub { display: flex; align-items: center; gap: 12px; border: 0; background: transparent; text-align: left; color: #333; }
 .menu-item { padding: 11px 20px; font-size: 14px; font-weight: 600; }
-.menu-sub { padding: 9px 20px 9px 50px; font-size: 13px; color: #555; border-left: 3px solid transparent; }
-.menu-sub.current { color: #245cf2; background: #eef3ff; border-left-color: #245cf2; padding-left: 47px; font-weight: 600; }
+.menu-sub { padding: 9px 20px 9px 46px; font-size: 13px; color: #555; border-left: 3px solid transparent; }
+.menu-sub.current { color: #245cf2; background: #eef3ff; border-left-color: #245cf2; padding-left: 43px; font-weight: 600; }
 .menu-item.current { color: #245cf2; }
 .menu-reset-icon, .rail-reset b { width: 18px; text-align: center; font-size: 16px; font-weight: 400; color: #888; flex-shrink: 0; }
 .menu-reset:disabled, .rail-reset:disabled { opacity: .5; cursor: default; }
+.menu-svg { width: 18px; height: 18px; flex-shrink: 0; color: #888; }
+.menu-sub .menu-svg { width: 16px; height: 16px; }
+.menu-item.current .menu-svg, .menu-sub.current .menu-svg, .rail-item.active .menu-svg { color: #245cf2; }
+.menu-sub.planned .menu-svg { color: #c4c4c4; }
 .menu-icon, .rail-item span { width: 18px; height: 18px; border: 1.5px solid #888; border-radius: 3px; flex-shrink: 0; }
 .menu-rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 16px; }
 .rail-item { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-left: 3px solid transparent; background: transparent; }
@@ -338,7 +342,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .crumbs { color: #929292; font-size: 12px; margin-bottom: 8px; }
 .draft-title { font-size: 24px; font-weight: 600; margin: 0 0 20px; overflow-wrap: anywhere; }
 .declarations-screen h1 { font-size: 24px; margin: 0 0 20px; }
-.declaration-tiles { display: grid; grid-template-columns: repeat(3, 320px); grid-auto-rows: 1fr; gap: 20px; }
+.declaration-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 320px)); grid-auto-rows: 1fr; gap: 20px; }
 @media (max-width: 1200px) { .declaration-tiles { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
 .declaration-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; border: 1px solid #e6e6e6; padding: 20px; background: #fff; }
 .declaration-tile p { flex: 1; }
@@ -550,3 +554,27 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .container-picker legend{font-size:12px;padding:0 4px}
 .container-picker label{display:inline-flex;gap:4px;align-items:center}
 .container-picker.needs-review{border-color:#f79009;background:#fffaeb}
+
+/* Locked graph field: the composed value with a pencil inside; the fields open under it. */
+.locked-field{display:flex;flex-direction:column;gap:8px}
+.locked-field-value{position:relative}
+.locked-field-value .graph-readonly{width:100%;padding-right:36px;text-overflow:ellipsis}
+.locked-field-value .pencil{position:absolute;top:50%;right:4px;transform:translateY(-50%);width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:4px;background:transparent;color:#667085;cursor:pointer}
+.locked-field-value .pencil:hover,.locked-field-value .pencil:focus-visible,.locked-field-value .pencil.active{background:#eef2f6;color:#1d2939}
+.locked-field-value .pencil:disabled{opacity:.4;cursor:default}
+.locked-field-panel{border:1px solid var(--border,#d0d5dd);border-radius:6px;padding:10px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:8px}
+/* Graph 31: three blocks one under another. */
+.goods-blocks-31{display:flex;flex-direction:column;gap:10px}
+.graph-block-31{display:flex;flex-direction:column;gap:4px}
+.graph-block-31 .block-title{font-size:12px;font-weight:600;color:#475467}
+.package-rows{display:flex;flex-direction:column;gap:8px}
+.package-kind-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.package-row{display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:start}
+.package-row .field-hint{grid-column:1 / -1}
+.container-choice{display:inline-flex;gap:6px;align-items:center}
+/* Graph 19: container table. */
+.container-table{width:100%;border-collapse:collapse;font-size:13px}
+.container-table th{text-align:left;font-weight:600;font-size:12px;color:#475467;padding:4px}
+.container-table td{padding:4px;vertical-align:top}
+.container-table input,.container-table select{width:100%;height:32px}
+.container-table .icon-button{height:32px;width:32px;flex-basis:32px;font-size:18px}

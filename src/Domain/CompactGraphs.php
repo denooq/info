@@ -16,7 +16,8 @@ final class CompactGraphs
             $rows = $editor['scope'] === 'goods' ? $draft['goods'] : [null];
             foreach ($rows as $goods) {
                 $id = $goods['id'] ?? null; $address = self::address($graph['id'], $id);
-                $saved = $draft['graphTexts'][$address] ?? null;
+                // Graphs edited in their windows or blocks are composed from the fields; an old saved text does not stand.
+                $saved = $editor['editorKind'] === 'blocks' ? null : ($draft['graphTexts'][$address] ?? null);
                 $value = $saved['value'] ?? $this->value($draft, $graph, $state, $goods);
                 $evidence = $saved['evidenceIds'] ?? $this->evidence($draft, $graph, $id);
                 $evidence = array_values(array_filter($evidence, fn($key) => isset($state['evidence'][$key])));
@@ -56,6 +57,13 @@ final class CompactGraphs
                 $origin = $saved === null && $status === 'auto' && $evidence === [] ? $this->origin($draft, $graph, $id) : null;
                 $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'origin'=>$origin,'mirrorOf'=>null,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
                 if ($editor['editorKind'] === 'popup-fields') $result[array_key_last($result)]['popupInputs'] = $popup;
+                if ($graph['id'] === '19') $result[array_key_last($result)]['hint'] = Graph31::containerFlagText($draft);
+                if ($editor['editorKind'] === 'blocks') {
+                    $blocks = $this->blocks($draft, $editor, $goods ?? []);
+                    // Graph 31 waits only for the description; packaging and containers have their own checks.
+                    $status = Conditions::missing($goods['description'] ?? null) ? 'missing' : 'auto';
+                    $result[array_key_last($result)] = [...$result[array_key_last($result)], 'status'=>$status, 'blocks'=>$blocks, 'origin'=>null];
+                }
             }
         }
         foreach ($result as &$item) if ($item['graphId'] === '41' && $item['entityId'] !== null) {
@@ -64,10 +72,67 @@ final class CompactGraphs
             $item['choices'] = self::unitChoices($goods);
         }
         unset($item);
+        // Graph 29 without variants from the documents: the customs offices of the consignee city are offered, none is chosen.
+        foreach ($result as &$item) if ($item['graphId'] === '29' && $item['choices'] === [] && Conditions::missing($item['value']) && !isset($draft['graphTexts'][$item['address']]))
+            $item['choices'] = self::officeSuggestions($draft);
+        unset($item);
         // Graphs 18/21: the format example follows the transport mode (graph 26 for 18, graph 25 for 21).
         foreach ($result as &$item) if ($item['entityId'] === null && in_array($item['graphId'], ['18','21'], true)) $item['hint'] = self::vehicleHint($this->transportRow($draft, $item['graphId'] === '18' ? 'arrival' : 'border')['mode'] ?? null);
         unset($item);
         return $this->mirror($draft, $result);
+    }
+
+    /** Customs offices whose name holds the consignee city (Latin spelling transliterated): graph 29 suggestions. */
+    public static function officeSuggestions(array $draft): array
+    {
+        $city = null;
+        foreach ($draft['parties'] ?? [] as $party) if (($party['role'] ?? null) === 'consignee' && is_string($party['city'] ?? null) && trim($party['city']) !== '') $city = $party['city'];
+        if ($city === null) return [];
+        $name = mb_strtoupper(trim(preg_replace('/^(Г\.|ГОРОД|CITY OF)\s*/iu', '', trim($city)) ?? $city));
+        if (!preg_match('/\p{Cyrillic}/u', $name)) $name = self::cyrillic($name);
+        $stem = mb_substr($name, 0, max(4, mb_strlen($name) - 1));
+        if (mb_strlen($stem) < 4) return [];
+        $choices = [];
+        foreach (Registry::resource('catalogs')['lists']['customsOffices'] as $office) {
+            if (!str_contains(mb_strtoupper((string) $office['label']), $stem)) continue;
+            $value = $office['code'] . '; KZ; ' . $office['label'];
+            $choices[] = ['id' => 'office-' . $office['code'], 'value' => $value, 'label' => 'Пост по городу получателя', 'evidenceIds' => [], 'kind' => 'suggestion', 'officeCode' => $office['code']];
+        }
+        return $choices;
+    }
+
+    /** Latin spelling of a Kazakh place name in Cyrillic: ALMATY → АЛМАТЫ, SHYMKENT → ШЫМКЕНТ, KOSTANAY → КОСТАНАЙ. */
+    public static function cyrillic(string $latin): string
+    {
+        $text = mb_strtoupper($latin);
+        $text = strtr($text, ['SHCH' => 'Щ', 'SH' => 'Ш', 'CH' => 'Ч', 'ZH' => 'Ж', 'KH' => 'Х', 'TS' => 'Ц', 'YA' => 'Я', 'YU' => 'Ю', 'YO' => 'Ё']);
+        $text = preg_replace('/(?<=[AEIOUАЕИОУЯЮЁ])Y/u', 'Й', $text) ?? $text;
+        return strtr($text, ['A' => 'А', 'B' => 'Б', 'C' => 'С', 'D' => 'Д', 'E' => 'Е', 'F' => 'Ф', 'G' => 'Г', 'H' => 'Х', 'I' => 'И', 'J' => 'Ж', 'K' => 'К', 'L' => 'Л', 'M' => 'М', 'N' => 'Н', 'O' => 'О', 'P' => 'П', 'Q' => 'К', 'R' => 'Р', 'S' => 'С', 'T' => 'Т', 'U' => 'У', 'V' => 'В', 'W' => 'У', 'X' => 'КС', 'Y' => 'Ы', 'Z' => 'З']);
+    }
+
+    /** Blocks of graph 31: description, packaging (with the package rows) and containers of the goods item. */
+    private function blocks(array $draft, array $editor, array $goods): array
+    {
+        $registry = new Registry(); $result = [];
+        foreach ($editor['blocks'] as $block) {
+            $inputs = [];
+            foreach ($block['fields'] as $fieldId) {
+                $field = $registry->field($fieldId);
+                $address = Draft::address('goods', $goods['id'] ?? null, $field['key']);
+                $inputs[] = ['fieldId'=>$fieldId,'entityId'=>$goods['id'] ?? null,'address'=>$address,'value'=>$draft['invalidInputs'][$address]['raw'] ?? $goods[$field['key']] ?? null,'required'=>Conditions::evaluate($field['requiredWhen'], $goods),'label'=>$field['label']];
+            }
+            $value = match ($block['id']) { 'description' => Graph31::descriptionText($goods), 'packaging' => Graph31::packagingText($draft, $goods), default => Graph31::containerText($draft, $goods) };
+            $item = ['id'=>$block['id'],'title'=>$block['title'],'value'=>$value === '' ? null : $value,'inputs'=>$inputs];
+            if ($block['id'] === 'packaging') $item['packages'] = Graph31::packages($draft, (string) ($goods['id'] ?? ''));
+            if ($block['id'] === 'container') {
+                $item['containerFlag'] = Graph31::containerFlag($draft);
+                $item['containers'] = array_values($draft['containers'] ?? []);
+                $item['selected'] = array_values((array) ($goods['containerNumbers'] ?? []));
+                $item['loads'] = Graph31::loadMap((array) ($goods['containerLoads'] ?? []));
+            }
+            $result[] = $item;
+        }
+        return $result;
     }
 
     /** Graph => source graph: the graph repeats its source until the user saves its own text. */
@@ -307,14 +372,14 @@ final class CompactGraphs
             '5' => (string)count($draft['goods']),
             '6' => isset($d['packageCount']) ? (string)$d['packageCount'] : null,
             '11' => $d['tradeCountry'], '15' => $d['dispatchCountry'], '16' => self::originText($draft['goods']), '17' => self::countryText($d['destinationCountry'] ?? null),
-            '19' => ($d['container'] ?? null) === null ? null : (($d['container'] ? '1' : '0')),
+            '19' => Graph31::containerFlag($draft),
             '20' => trim(($d['deliveryCode'] ?? '').' '.($d['deliveryPlace'] ?? '')) ?: null,
             '22' => $this->parts($d, ['invoiceCurrency','invoiceTotal']),
             '23' => $d['invoiceCurrency'] === 'KZT' ? '1 KZT = 1 KZT' : null,
             '24' => $this->compound($d, ['transactionCode','transactionFeature']),
             '29' => $this->parts($d, ['borderOfficeCode','borderOfficeCountry','borderOfficeName']) ?: null,
             '30' => str_replace('; ', ', ', $this->parts($d, ['locationCode','locationOfficeCode',Conditions::missing($d['locationRegistration'] ?? null) ? 'locationAddress' : 'locationRegistration'])) ?: null,
-            '31' => $this->parts($goods ?? [], ['description','packageKind','packageQuantity','manufacturer','tradeMark','brand','model','article']) ?: null,
+            '31' => $goods === null ? null : (Graph31::text($draft, $goods) ?: null),
             '32' => isset($goods['ordinal']) ? (string)$goods['ordinal'] : null,
             '36' => self::preferenceText($goods ?? []),
             '37' => $this->compound(['procedure'=>$d['procedure'], ...($goods ?? [])], ['procedure','previousProcedure','movementFeature']),

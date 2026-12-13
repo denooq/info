@@ -19,10 +19,11 @@ test('graph 6 is one number with 0 allowed; there are no package groups and the 
     await count.fill('0');await count.blur();
     await expect.poll(async()=>(await draft(page)).declaration.packageCount).toBe(0);
     await expect(page.locator('#graph-6')).not.toContainText('Укажите');
-    const current=await draft(page);assert.equal('packages' in current,false);
+    // No free-standing groups of places: package rows of graph 31 always belong to a goods item.
+    const current=await draft(page);assert.deepEqual((current.packages??[]).filter(row=>!row.goodsId),[]);
     await openTab(page,'goods');
-    // Places of a goods item are part of graph 31 («описание; упаковка; количество мест; …»).
-    await expect(page.getByRole('textbox',{name:'Грузовые места и описание товаров'}).first()).toHaveValue(/PX; 34/);
+    // Places and packages of a goods item are block 2 of graph 31 («34/1 PX-34»).
+    await expect(page.locator('input[aria-label="Упаковка (графа 31): значение"]').first()).toHaveValue(/^34\/1 PX-34/);
     await expect(page.getByRole('checkbox',{name:/Группа мест|Паллеты/})).toHaveCount(0);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}

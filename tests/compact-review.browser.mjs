@@ -106,7 +106,7 @@ test('compact review uses one desktop column, single values without choice butto
     await openTab(page, 'costs');
     // Graph 20 is composed from its window fields.
     await expect(page.locator('#graph-20 input[aria-label="Графа 20: значение"]')).toHaveValue('CPT Алматы');
-    await expect(page.locator('#graph-24 textarea')).toHaveValue('010; 00'); await expect(page.locator('#graph-24 .compact-meta')).toContainText('По умолчанию');
+    await expect(page.locator('#graph-24 input[aria-label="Графа 24: значение"]')).toHaveValue('010; 00');
     // Graph 44 lives on the documents tab.
     await page.locator('#tab-documents').click(); await page.locator('.documents-table').waitFor();
     const invoiceRow = page.locator('.documents-table [data-block="blk-invoice"]');

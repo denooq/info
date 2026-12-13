@@ -1,0 +1,1822 @@
+[
+  {
+    "code": "1A",
+    "name": "Барабан стальной",
+    "nameEn": "Drum, steel"
+  },
+  {
+    "code": "1B",
+    "name": "Барабан, алюминиевый",
+    "nameEn": "Drum, aluminium"
+  },
+  {
+    "code": "1D",
+    "name": "Барабан фанерный",
+    "nameEn": "Drum, plywood"
+  },
+  {
+    "code": "1F",
+    "name": "Контейнер, гибкий",
+    "nameEn": "Container, flexible"
+  },
+  {
+    "code": "1G",
+    "name": "Барабан фибровый",
+    "nameEn": "Drum, fibre"
+  },
+  {
+    "code": "1W",
+    "name": "Барабан, деревянный",
+    "nameEn": "Drum, wooden"
+  },
+  {
+    "code": "2C",
+    "name": "Бочка (емкостью около 164 л) деревянная",
+    "nameEn": "Barrel, wooden"
+  },
+  {
+    "code": "3A",
+    "name": "Канистра, стальная",
+    "nameEn": "Jerrycan, steel"
+  },
+  {
+    "code": "3H",
+    "name": "Канистра, пластмассовая",
+    "nameEn": "Jerrycan, plastic"
+  },
+  {
+    "code": "43",
+    "name": "Мешок большой для крупноразмерных навалочных грузов",
+    "nameEn": "Bag, super bulk"
+  },
+  {
+    "code": "44",
+    "name": "Мешок полиэтиленовый",
+    "nameEn": "Bag, polybag"
+  },
+  {
+    "code": "4A",
+    "name": "Коробка, стальная",
+    "nameEn": "Box, steel"
+  },
+  {
+    "code": "4B",
+    "name": "Коробка, алюминиевая",
+    "nameEn": "Box, aluminium"
+  },
+  {
+    "code": "4C",
+    "name": "Коробка из естественной древесины",
+    "nameEn": "Box, natural wood"
+  },
+  {
+    "code": "4D",
+    "name": "Коробка, фанерная",
+    "nameEn": "Box, plywood"
+  },
+  {
+    "code": "4F",
+    "name": "Коробка из древесного материала",
+    "nameEn": "Box, reconstituted wood"
+  },
+  {
+    "code": "4G",
+    "name": "Коробка из фибрового картона",
+    "nameEn": "Box, fibreboard"
+  },
+  {
+    "code": "4H",
+    "name": "Коробка, пластмассовая",
+    "nameEn": "Box, plastic"
+  },
+  {
+    "code": "5H",
+    "name": "Мешок из полимерной ткани",
+    "nameEn": "Bag, woven plastic"
+  },
+  {
+    "code": "5L",
+    "name": "Мешок текстильный",
+    "nameEn": "Bag, textile"
+  },
+  {
+    "code": "5M",
+    "name": "Мешок, бумажный",
+    "nameEn": "Bag, paper"
+  },
+  {
+    "code": "6H",
+    "name": "Комбинированная упаковка: пластмассовый сосуд",
+    "nameEn": "Composite packaging, plastic receptacle"
+  },
+  {
+    "code": "6P",
+    "name": "Комбинированная упаковка: стеклянный сосуд",
+    "nameEn": "Composite packaging, glass receptacle"
+  },
+  {
+    "code": "7A",
+    "name": "Ящик автомобильный",
+    "nameEn": "Case, car"
+  },
+  {
+    "code": "7B",
+    "name": "Ящик деревянный",
+    "nameEn": "Case, wooden"
+  },
+  {
+    "code": "8A",
+    "name": "Поддон деревянный",
+    "nameEn": "Pallet, wooden"
+  },
+  {
+    "code": "8B",
+    "name": "Ящик деревянный",
+    "nameEn": "Crate, wooden"
+  },
+  {
+    "code": "8C",
+    "name": "Пачка деревянная",
+    "nameEn": "Bundle, wooden"
+  },
+  {
+    "code": "AA",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из жесткой пластмассы",
+    "nameEn": "Intermediate bulk container, rigid plastic"
+  },
+  {
+    "code": "AB",
+    "name": "Сосуд, фибровый",
+    "nameEn": "Receptacle, fibre"
+  },
+  {
+    "code": "AC",
+    "name": "Сосуд, бумажный",
+    "nameEn": "Receptacle, paper"
+  },
+  {
+    "code": "AD",
+    "name": "Сосуд, деревянный",
+    "nameEn": "Receptacle, wooden"
+  },
+  {
+    "code": "AE",
+    "name": "Аэрозольная упаковка",
+    "nameEn": "Aerosol"
+  },
+  {
+    "code": "AF",
+    "name": "Поддон модульный с обечайкой 80 x 60 см",
+    "nameEn": "Pallet, modular, collars 80 cm x 60 cm"
+  },
+  {
+    "code": "AG",
+    "name": "Поддон в термоусадочной пленке",
+    "nameEn": "Pallet, shrink-wrapped"
+  },
+  {
+    "code": "AH",
+    "name": "Поддон 100 x 110 см",
+    "nameEn": "Pallet, 100 cm x 110 cm"
+  },
+  {
+    "code": "AI",
+    "name": "Грейферный ковш",
+    "nameEn": "Clamshell"
+  },
+  {
+    "code": "AJ",
+    "name": "Кулек",
+    "nameEn": "Cone"
+  },
+  {
+    "code": "AL",
+    "name": "Шар",
+    "nameEn": "Ball"
+  },
+  {
+    "code": "AM",
+    "name": "Ампула, незащищенная",
+    "nameEn": "Ampoule, non-protected"
+  },
+  {
+    "code": "AP",
+    "name": "Ампула, защищенная",
+    "nameEn": "Ampoule, protected"
+  },
+  {
+    "code": "AT",
+    "name": "Пульверизатор",
+    "nameEn": "Atomizer"
+  },
+  {
+    "code": "AV",
+    "name": "Капсула",
+    "nameEn": "Capsule"
+  },
+  {
+    "code": "B4",
+    "name": "Лента",
+    "nameEn": "Belt"
+  },
+  {
+    "code": "BA",
+    "name": "Бочка (емкостью около 164 л)",
+    "nameEn": "Barrel"
+  },
+  {
+    "code": "BB",
+    "name": "Бобина",
+    "nameEn": "Bobbin"
+  },
+  {
+    "code": "BC",
+    "name": "Ящик решетчатый для бутылок",
+    "nameEn": "Bottlecrate/bottlerack"
+  },
+  {
+    "code": "BD",
+    "name": "Доска",
+    "nameEn": "Board"
+  },
+  {
+    "code": "BE",
+    "name": "Пакет (пачка/связка)",
+    "nameEn": "Bundle"
+  },
+  {
+    "code": "BF",
+    "name": "Баллон, незащищенный",
+    "nameEn": "Balloon, non-protected"
+  },
+  {
+    "code": "BG",
+    "name": "Мешок",
+    "nameEn": "Bag"
+  },
+  {
+    "code": "BH",
+    "name": "Пачка (пакет/связка)",
+    "nameEn": "Bunch"
+  },
+  {
+    "code": "BI",
+    "name": "Бункер",
+    "nameEn": "Bin"
+  },
+  {
+    "code": "BJ",
+    "name": "Бадья",
+    "nameEn": "Bucket"
+  },
+  {
+    "code": "BK",
+    "name": "Корзина",
+    "nameEn": "Basket"
+  },
+  {
+    "code": "BL",
+    "name": "Кипа, спрессованная",
+    "nameEn": "Bale, compressed"
+  },
+  {
+    "code": "BM",
+    "name": "Чан",
+    "nameEn": "Basin"
+  },
+  {
+    "code": "BN",
+    "name": "Кипа, неспрессованная",
+    "nameEn": "Bale, non-compressed"
+  },
+  {
+    "code": "BO",
+    "name": "Бутылка цилиндрическая незащищенная",
+    "nameEn": "Bottle, non-protected, cylindrical"
+  },
+  {
+    "code": "BP",
+    "name": "Баллон, защищенный",
+    "nameEn": "Balloon, protected"
+  },
+  {
+    "code": "BQ",
+    "name": "Бутылка цилиндрическая защищенная",
+    "nameEn": "Bottle, protected cylindrical"
+  },
+  {
+    "code": "BR",
+    "name": "Брус (брусок)",
+    "nameEn": "Bar"
+  },
+  {
+    "code": "BS",
+    "name": "Бутылка с выпуклыми стенками незащищенная",
+    "nameEn": "Bottle, non-protected, bulbous"
+  },
+  {
+    "code": "BT",
+    "name": "Рулон (обивочного или настилочного материала)",
+    "nameEn": "Bolt"
+  },
+  {
+    "code": "BU",
+    "name": "Бочка для вина или пива",
+    "nameEn": "Butt"
+  },
+  {
+    "code": "BV",
+    "name": "Бутылка с выпуклыми стенками защищенная",
+    "nameEn": "Bottle, protected bulbous"
+  },
+  {
+    "code": "BW",
+    "name": "Коробка для жидкостей",
+    "nameEn": "Box, for liquids"
+  },
+  {
+    "code": "BX",
+    "name": "Коробка",
+    "nameEn": "Box"
+  },
+  {
+    "code": "BY",
+    "name": "Доска в пакете/пачке/связке",
+    "nameEn": "Board, in bundle/bunch/truss"
+  },
+  {
+    "code": "BZ",
+    "name": "Брус (брусок) в пакете/пачке/связке",
+    "nameEn": "Bars, in bundle/bunch/truss"
+  },
+  {
+    "code": "CA",
+    "name": "Банка (емкостью менее 5 л) жестяная прямоугольная",
+    "nameEn": "Can, rectangular"
+  },
+  {
+    "code": "CB",
+    "name": "Ящик решетчатый для пива",
+    "nameEn": "Crate, beer"
+  },
+  {
+    "code": "CC",
+    "name": "Бидон",
+    "nameEn": "Churn"
+  },
+  {
+    "code": "CD",
+    "name": "Банка (емкостью менее 5 л) жестяная с ручкой и выпускным отверстием",
+    "nameEn": "Can, with handle and spout"
+  },
+  {
+    "code": "CE",
+    "name": "Корзина, рыбацкая",
+    "nameEn": "Creel"
+  },
+  {
+    "code": "CF",
+    "name": "Кофр",
+    "nameEn": "Coffer"
+  },
+  {
+    "code": "CG",
+    "name": "Клеть",
+    "nameEn": "Cage"
+  },
+  {
+    "code": "CH",
+    "name": "Сундук",
+    "nameEn": "Chest"
+  },
+  {
+    "code": "CI",
+    "name": "Банка жестяная для сухих продуктов (массой до 2,2 кг)",
+    "nameEn": "Canister"
+  },
+  {
+    "code": "CJ",
+    "name": "Гроб",
+    "nameEn": "Coffin"
+  },
+  {
+    "code": "CK",
+    "name": "Бочка",
+    "nameEn": "Cask"
+  },
+  {
+    "code": "CL",
+    "name": "Бухта",
+    "nameEn": "Coil"
+  },
+  {
+    "code": "CM",
+    "name": "Кардная лента",
+    "nameEn": "Card"
+  },
+  {
+    "code": "CN",
+    "name": "Контейнер, прочее транспортировочное оборудование, кроме поименованного",
+    "nameEn": "Container, not otherwise specified as transport equipment"
+  },
+  {
+    "code": "CO",
+    "name": "Бутыль оплетенная незащищенная",
+    "nameEn": "Carboy, non-protected"
+  },
+  {
+    "code": "CP",
+    "name": "Бутыль оплетенная защищенная",
+    "nameEn": "Carboy, protected"
+  },
+  {
+    "code": "CQ",
+    "name": "Кассета",
+    "nameEn": "Cartridge"
+  },
+  {
+    "code": "CR",
+    "name": "Ящик, решетчатый (или обрешетка)",
+    "nameEn": "Crate"
+  },
+  {
+    "code": "CS",
+    "name": "Ящик",
+    "nameEn": "Case"
+  },
+  {
+    "code": "CT",
+    "name": "Коробка, картонная",
+    "nameEn": "Carton"
+  },
+  {
+    "code": "CU",
+    "name": "Чаша",
+    "nameEn": "Cup"
+  },
+  {
+    "code": "CV",
+    "name": "Чехол",
+    "nameEn": "Cover"
+  },
+  {
+    "code": "CW",
+    "name": "Клеть, роликовая",
+    "nameEn": "Cage, roll"
+  },
+  {
+    "code": "CX",
+    "name": "Банка (емкостью менее 5 л) жестяная цилиндрическая",
+    "nameEn": "Can, cylindrical"
+  },
+  {
+    "code": "CY",
+    "name": "Цилиндр",
+    "nameEn": "Cylinder"
+  },
+  {
+    "code": "CZ",
+    "name": "Брезент",
+    "nameEn": "Canvas"
+  },
+  {
+    "code": "DA",
+    "name": "Ящик решетчатый (или обрешетка) многослойный пластмассовый",
+    "nameEn": "Crate, multiple layer, plastic"
+  },
+  {
+    "code": "DB",
+    "name": "Ящик решетчатый (или обрешетка) многослойный деревянный",
+    "nameEn": "Crate, multiple layer, wooden"
+  },
+  {
+    "code": "DC",
+    "name": "Ящик решетчатый (или обрешетка) многослойный картонный",
+    "nameEn": "Crate, multiple layer, cardboard"
+  },
+  {
+    "code": "DG",
+    "name": "Клеть (многооборотная) Общего фонда транспортировочного оборудования ЕС",
+    "nameEn": "Cage, Commonwealth Handling Equipment Pool (CHEP)"
+  },
+  {
+    "code": "DH",
+    "name": "Коробка (многооборотная) из Общего фонда транспортировочного оборудования ЕС, Еврокоробка",
+    "nameEn": "Box, Commonwealth Handling Equipment Pool (CHEP), Eurobox"
+  },
+  {
+    "code": "DI",
+    "name": "Барабан, железный",
+    "nameEn": "Drum, iron"
+  },
+  {
+    "code": "DJ",
+    "name": "Бутыль оплетенная большая (емкостью от 9 до 54 л) незащищенная",
+    "nameEn": "Demijohn, non-protected"
+  },
+  {
+    "code": "DK",
+    "name": "Ящик решетчатый для массовых грузов картонный",
+    "nameEn": "Crate, bulk, cardboard"
+  },
+  {
+    "code": "DL",
+    "name": "Ящик решетчатый для массовых грузов пластмассовый",
+    "nameEn": "Crate, bulk, plastic"
+  },
+  {
+    "code": "DM",
+    "name": "Ящик решетчатый для массовых грузов деревянный",
+    "nameEn": "Crate, bulk, wooden"
+  },
+  {
+    "code": "DN",
+    "name": "Дозатор",
+    "nameEn": "Dispenser"
+  },
+  {
+    "code": "DP",
+    "name": "Бутыль оплетенная большая (емкостью от 9 до 54 л) защищенная",
+    "nameEn": "Demijohn, protected"
+  },
+  {
+    "code": "DR",
+    "name": "Барабан",
+    "nameEn": "Drum"
+  },
+  {
+    "code": "DS",
+    "name": "Лоток с одним настилом без покрытия пластмассовый",
+    "nameEn": "Tray, one layer no cover, plastic"
+  },
+  {
+    "code": "DT",
+    "name": "Лоток с одним настилом без покрытия деревянный",
+    "nameEn": "Tray, one layer no cover, wooden"
+  },
+  {
+    "code": "DU",
+    "name": "Лоток с одним настилом без покрытия полистироловый",
+    "nameEn": "Tray, one layer no cover, polystyrene"
+  },
+  {
+    "code": "DV",
+    "name": "Лоток с одним настилом без покрытия картонный",
+    "nameEn": "Tray, one layer no cover, cardboard"
+  },
+  {
+    "code": "DW",
+    "name": "Лоток с двумя настилами без покрытия пластмассовый",
+    "nameEn": "Tray, two layers no cover, plastic tray"
+  },
+  {
+    "code": "DX",
+    "name": "Лоток с двумя настилами без покрытия деревянный",
+    "nameEn": "Tray, two layers no cover, wooden"
+  },
+  {
+    "code": "DY",
+    "name": "Лоток с двумя настилами без покрытия картонный",
+    "nameEn": "Tray, two layers no cover, cardboard"
+  },
+  {
+    "code": "EC",
+    "name": "Мешок, пластмассовый",
+    "nameEn": "Bag, plastic"
+  },
+  {
+    "code": "ED",
+    "name": "Ящик с поддоном",
+    "nameEn": "Case, with pallet base"
+  },
+  {
+    "code": "EE",
+    "name": "Ящик с поддоном деревянный",
+    "nameEn": "Case, with pallet base, wooden"
+  },
+  {
+    "code": "EF",
+    "name": "Ящик с поддоном картонный",
+    "nameEn": "Case, with pallet base, cardboard"
+  },
+  {
+    "code": "EG",
+    "name": "Ящик с поддоном пластмассовый",
+    "nameEn": "Case, with pallet base, plastic"
+  },
+  {
+    "code": "EH",
+    "name": "Ящик с поддоном металлический",
+    "nameEn": "Case, with pallet base, metal"
+  },
+  {
+    "code": "EI",
+    "name": "Ящик, изотермический",
+    "nameEn": "Case, isothermic"
+  },
+  {
+    "code": "EN",
+    "name": "Конверт",
+    "nameEn": "Envelope"
+  },
+  {
+    "code": "FC",
+    "name": "Ящик решетчатый для фруктов",
+    "nameEn": "Crate, fruit"
+  },
+  {
+    "code": "FD",
+    "name": "Ящик решетчатый (или обрешетка) рамный",
+    "nameEn": "Crate, framed"
+  },
+  {
+    "code": "FE",
+    "name": "Мягкий мешок, Гибкая цистерна",
+    "nameEn": "Flexitank, Flexibag"
+  },
+  {
+    "code": "FI",
+    "name": "Бочонок (емкостью около 41 л)",
+    "nameEn": "Firkin"
+  },
+  {
+    "code": "FL",
+    "name": "Фляга",
+    "nameEn": "Flask"
+  },
+  {
+    "code": "FO",
+    "name": "Сундучок",
+    "nameEn": "Footlocker"
+  },
+  {
+    "code": "FP",
+    "name": "Кассета с пленкой (фильмпак)",
+    "nameEn": "Filmpack"
+  },
+  {
+    "code": "FR",
+    "name": "Рама",
+    "nameEn": "Frame"
+  },
+  {
+    "code": "FT",
+    "name": "Контейнер для пищевых продуктов",
+    "nameEn": "Foodtainer"
+  },
+  {
+    "code": "FX",
+    "name": "Мешок, гибкий контейнер",
+    "nameEn": "Bag, flexible container"
+  },
+  {
+    "code": "GB",
+    "name": "Баллон, газовый",
+    "nameEn": "Bottle, gas"
+  },
+  {
+    "code": "GI",
+    "name": "Балка",
+    "nameEn": "Girder"
+  },
+  {
+    "code": "GL",
+    "name": "Контейнер, галлон",
+    "nameEn": "Container, gallon"
+  },
+  {
+    "code": "GR",
+    "name": "Сосуд, стеклянный",
+    "nameEn": "Receptacle, glass"
+  },
+  {
+    "code": "GY",
+    "name": "Мешок из мешковины",
+    "nameEn": "Bag, gunny"
+  },
+  {
+    "code": "GZ",
+    "name": "Балка в пакете/пачке/связке",
+    "nameEn": "Girders, in bundle/bunch/truss"
+  },
+  {
+    "code": "HA",
+    "name": "Корзина с ручкой, пластмассовая",
+    "nameEn": "Basket, with handle, plastic"
+  },
+  {
+    "code": "HB",
+    "name": "Корзина с ручкой из древесины",
+    "nameEn": "Basket, with handle, wooden"
+  },
+  {
+    "code": "HC",
+    "name": "Корзина с ручкой, картонная",
+    "nameEn": "Basket, with handle, cardboard"
+  },
+  {
+    "code": "HG",
+    "name": "Бочка емкостью 238 л (хогсхед)",
+    "nameEn": "Hogshead"
+  },
+  {
+    "code": "HN",
+    "name": "Крюк",
+    "nameEn": "Hanger"
+  },
+  {
+    "code": "HR",
+    "name": "Корзина с крышкой",
+    "nameEn": "Hamper"
+  },
+  {
+    "code": "IA",
+    "name": "Упаковка демонстрационная деревянная",
+    "nameEn": "Package, display, wooden"
+  },
+  {
+    "code": "IB",
+    "name": "Упаковка демонстрационная картонная",
+    "nameEn": "Package, display, cardboard"
+  },
+  {
+    "code": "IC",
+    "name": "Упаковка демонстрационная пластмассовая",
+    "nameEn": "Package, display, plastic"
+  },
+  {
+    "code": "ID",
+    "name": "Упаковка демонстрационная металлическая",
+    "nameEn": "Package, display, metal"
+  },
+  {
+    "code": "IE",
+    "name": "Упаковка, выставочная",
+    "nameEn": "Package, show"
+  },
+  {
+    "code": "IF",
+    "name": "Упаковка, выпрессованная",
+    "nameEn": "Package, flow"
+  },
+  {
+    "code": "IG",
+    "name": "Упаковка в оберточной бумаге",
+    "nameEn": "Package, paper wrapped"
+  },
+  {
+    "code": "IH",
+    "name": "Барабан, пластмассовый",
+    "nameEn": "Drum, plastic"
+  },
+  {
+    "code": "IK",
+    "name": "Упаковка картонная с отверстиями для бутылок",
+    "nameEn": "Package, cardboard, with bottle grip-holes"
+  },
+  {
+    "code": "IN",
+    "name": "Слиток",
+    "nameEn": "Ingot"
+  },
+  {
+    "code": "IZ",
+    "name": "Слитки в пакете/пачке/связке",
+    "nameEn": "Ingots, in bundle/bunch/truss"
+  },
+  {
+    "code": "JB",
+    "name": "Мешок, большой",
+    "nameEn": "Bag, jumbo"
+  },
+  {
+    "code": "JC",
+    "name": "Канистра, прямоугольная",
+    "nameEn": "Jerrican, rectangular"
+  },
+  {
+    "code": "JG",
+    "name": "Кувшин, маленький",
+    "nameEn": "Jug"
+  },
+  {
+    "code": "JR",
+    "name": "Банка широкогорлая (емкостью около 4,5 литров)",
+    "nameEn": "Jar"
+  },
+  {
+    "code": "JT",
+    "name": "Мешок, джутовый",
+    "nameEn": "Jute bag"
+  },
+  {
+    "code": "JY",
+    "name": "Канистра, цилиндрическая",
+    "nameEn": "Jerrican, cylindrical"
+  },
+  {
+    "code": "KG",
+    "name": "Бочонок (емкостью около 46 л)",
+    "nameEn": "Keg"
+  },
+  {
+    "code": "KI",
+    "name": "Набор",
+    "nameEn": "Kit"
+  },
+  {
+    "code": "LE",
+    "name": "Багаж",
+    "nameEn": "Luggage"
+  },
+  {
+    "code": "LG",
+    "name": "Бревно",
+    "nameEn": "Log"
+  },
+  {
+    "code": "LT",
+    "name": "Грузовая партия (лот)",
+    "nameEn": "Lot"
+  },
+  {
+    "code": "LU",
+    "name": "Ящик",
+    "nameEn": "Lug"
+  },
+  {
+    "code": "LV",
+    "name": "Короб деревянный (лифтван) размером около 220 см (длина) x 115 см (ширина) x 220 см (высота)",
+    "nameEn": "Liftvan"
+  },
+  {
+    "code": "LZ",
+    "name": "Бревно в пакете/пачке/связке",
+    "nameEn": "Logs, in bundle/bunch/truss"
+  },
+  {
+    "code": "MA",
+    "name": "Ящик металлический",
+    "nameEn": "Crate, metal"
+  },
+  {
+    "code": "MB",
+    "name": "Пакет бумажный многослойный",
+    "nameEn": "Bag, multiply"
+  },
+  {
+    "code": "MC",
+    "name": "Ящик решетчатый для молока",
+    "nameEn": "Crate, milk"
+  },
+  {
+    "code": "ME",
+    "name": "Контейнер металлический",
+    "nameEn": "Container, metal"
+  },
+  {
+    "code": "MR",
+    "name": "Сосуд, металлический",
+    "nameEn": "Receptacle, metal"
+  },
+  {
+    "code": "MS",
+    "name": "Мешок (куль) многослойный",
+    "nameEn": "Sack, multi-wall"
+  },
+  {
+    "code": "MT",
+    "name": "Мешок, рогожный",
+    "nameEn": "Mat"
+  },
+  {
+    "code": "MW",
+    "name": "Сосуд с пластмассовым покрытием",
+    "nameEn": "Receptacle, plastic wrapped"
+  },
+  {
+    "code": "MX",
+    "name": "Спичечный коробок",
+    "nameEn": "Matchbox"
+  },
+  {
+    "code": "NE",
+    "name": "Неупакованный или нерасфасованный",
+    "nameEn": "Unpacked or unpackaged"
+  },
+  {
+    "code": "NF",
+    "name": "Неупакованный или нерасфасованный одноместный груз",
+    "nameEn": "Unpacked or unpackaged, single unit"
+  },
+  {
+    "code": "NG",
+    "name": "Неупакованный или нерасфасованный многоместный груз",
+    "nameEn": "Unpacked or unpackaged, multiple units"
+  },
+  {
+    "code": "NS",
+    "name": "Гнездо (ячейка)",
+    "nameEn": "Nest"
+  },
+  {
+    "code": "NT",
+    "name": "Сетка",
+    "nameEn": "Net"
+  },
+  {
+    "code": "NU",
+    "name": "Сетка трубчатая пластмассовая",
+    "nameEn": "Net, tube, plastic"
+  },
+  {
+    "code": "NV",
+    "name": "Сетка трубчатая текстильная",
+    "nameEn": "Net, tube, textile"
+  },
+  {
+    "code": "OT",
+    "name": "Октабин",
+    "nameEn": "Octabin"
+  },
+  {
+    "code": "OU",
+    "name": "Контейнер наружный",
+    "nameEn": "Container, outer"
+  },
+  {
+    "code": "P2",
+    "name": "Лоток",
+    "nameEn": "Pan"
+  },
+  {
+    "code": "PA",
+    "name": "Пакет",
+    "nameEn": "Packet"
+  },
+  {
+    "code": "PB",
+    "name": "Поддон, ящичный",
+    "nameEn": "Pallet, box"
+  },
+  {
+    "code": "PC",
+    "name": "Бандероль",
+    "nameEn": "Parcel"
+  },
+  {
+    "code": "PD",
+    "name": "Поддон модульный с обечайкой 80 x 100 см",
+    "nameEn": "Pallet, modular, collars 80 cm x 100 cm"
+  },
+  {
+    "code": "PE",
+    "name": "Поддон модульный с обечайкой 80 x 120 см",
+    "nameEn": "Pallet, modular, collars 80 cm x 120 cm"
+  },
+  {
+    "code": "PF",
+    "name": "Штабель",
+    "nameEn": "Pen"
+  },
+  {
+    "code": "PG",
+    "name": "Плита",
+    "nameEn": "Plate"
+  },
+  {
+    "code": "PH",
+    "name": "Кувшин, большой",
+    "nameEn": "Pitcher"
+  },
+  {
+    "code": "PI",
+    "name": "Труба",
+    "nameEn": "Pipe"
+  },
+  {
+    "code": "PJ",
+    "name": "Корзина из шпона для ягод и фруктов",
+    "nameEn": "Punnet"
+  },
+  {
+    "code": "PK",
+    "name": "Упаковка",
+    "nameEn": "Package"
+  },
+  {
+    "code": "PL",
+    "name": "Ведро",
+    "nameEn": "Pail"
+  },
+  {
+    "code": "PN",
+    "name": "Доска, толстая",
+    "nameEn": "Plank"
+  },
+  {
+    "code": "PO",
+    "name": "Пакет (мешочек)",
+    "nameEn": "Pouch"
+  },
+  {
+    "code": "PP",
+    "name": "Штука",
+    "nameEn": "Piece"
+  },
+  {
+    "code": "PR",
+    "name": "Сосуд, пластмассовый",
+    "nameEn": "Receptacle, plastic"
+  },
+  {
+    "code": "PT",
+    "name": "Горшок",
+    "nameEn": "Pot"
+  },
+  {
+    "code": "PU",
+    "name": "Лоток",
+    "nameEn": "Tray"
+  },
+  {
+    "code": "PV",
+    "name": "Труба в пакете/пачке/связке",
+    "nameEn": "Pipes, in bundle/bunch/truss"
+  },
+  {
+    "code": "PX",
+    "name": "Поддон",
+    "nameEn": "Pallet"
+  },
+  {
+    "code": "PY",
+    "name": "Плиты в пакете/пачке/связке",
+    "nameEn": "Plates, in bundle/bunch/truss"
+  },
+  {
+    "code": "PZ",
+    "name": "Доска толстая в пакете/пачке/связке",
+    "nameEn": "Planks, in bundle/bunch/truss"
+  },
+  {
+    "code": "QA",
+    "name": "Барабан стальной с несъемным днищем",
+    "nameEn": "Drum, steel, non-removable head"
+  },
+  {
+    "code": "QB",
+    "name": "Барабан стальной со съемным днищем",
+    "nameEn": "Drum, steel, removable head"
+  },
+  {
+    "code": "QC",
+    "name": "Барабан алюминиевый с несъемным днищем",
+    "nameEn": "Drum, aluminium, non-removable head"
+  },
+  {
+    "code": "QD",
+    "name": "Барабан алюминиевый со съемным днищем",
+    "nameEn": "Drum, aluminium, removable head"
+  },
+  {
+    "code": "QF",
+    "name": "Барабан пластмассовый с несъемным днищем",
+    "nameEn": "Drum, plastic, non-removable head"
+  },
+  {
+    "code": "QG",
+    "name": "Барабан пластмассовый со съемным днищем",
+    "nameEn": "Drum, plastic, removable head"
+  },
+  {
+    "code": "QH",
+    "name": "Бочка (емкостью около 164 л) деревянная шпунтованная",
+    "nameEn": "Barrel, wooden, bung type"
+  },
+  {
+    "code": "QJ",
+    "name": "Бочка (емкостью около 164 л) деревянная со съемным днищем",
+    "nameEn": "Barrel, wooden, removable head"
+  },
+  {
+    "code": "QK",
+    "name": "Канистра стальная с несъемным днищем",
+    "nameEn": "Jerrican, steel, non-removable head"
+  },
+  {
+    "code": "QL",
+    "name": "Канистра стальная со съемным днищем",
+    "nameEn": "Jerrican, steel, removable head"
+  },
+  {
+    "code": "QM",
+    "name": "Канистра пластмассовая с несъемным днищем",
+    "nameEn": "Jerrican, plastic, non-removable head"
+  },
+  {
+    "code": "QN",
+    "name": "Канистра пластмассовая со съемным днищем",
+    "nameEn": "Jerrican, plastic, removable head"
+  },
+  {
+    "code": "QP",
+    "name": "Коробка деревянная из естественной древесины обыкновенная",
+    "nameEn": "Box, wooden, natural wood, ordinary"
+  },
+  {
+    "code": "QQ",
+    "name": "Коробка деревянная из естественной древесины с плотно пригнанными стенками",
+    "nameEn": "Box, wooden, natural wood, with sift proof walls"
+  },
+  {
+    "code": "QR",
+    "name": "Коробка, пенопластовая",
+    "nameEn": "Box, plastic, expanded"
+  },
+  {
+    "code": "QS",
+    "name": "Коробка из твердой пластмассы",
+    "nameEn": "Box, plastic, solid"
+  },
+  {
+    "code": "RD",
+    "name": "Прут",
+    "nameEn": "Rod"
+  },
+  {
+    "code": "RG",
+    "name": "Кольцо",
+    "nameEn": "Ring"
+  },
+  {
+    "code": "RJ",
+    "name": "Стойка, вешалка для одежды",
+    "nameEn": "Rack, clothing hanger"
+  },
+  {
+    "code": "RK",
+    "name": "Стойка",
+    "nameEn": "Rack"
+  },
+  {
+    "code": "RL",
+    "name": "Катушка",
+    "nameEn": "Reel"
+  },
+  {
+    "code": "RO",
+    "name": "Рулон (полосового материала)",
+    "nameEn": "Roll"
+  },
+  {
+    "code": "RT",
+    "name": "Сетка типа используемой для овощей или фруктов",
+    "nameEn": "Rednet"
+  },
+  {
+    "code": "RZ",
+    "name": "Прут в пакете/пачке/связке",
+    "nameEn": "Rods, in bundle/bunch/truss"
+  },
+  {
+    "code": "SA",
+    "name": "Мешок (куль)",
+    "nameEn": "Sack"
+  },
+  {
+    "code": "SB",
+    "name": "Сляб",
+    "nameEn": "Slab"
+  },
+  {
+    "code": "SC",
+    "name": "Ящик решетчатый (или обрешетка) мелкий",
+    "nameEn": "Crate, shallow"
+  },
+  {
+    "code": "SD",
+    "name": "Шпиндель",
+    "nameEn": "Spindle"
+  },
+  {
+    "code": "SE",
+    "name": "Сундук, морской",
+    "nameEn": "Sea-chest"
+  },
+  {
+    "code": "SH",
+    "name": "Пакетик",
+    "nameEn": "Sachet"
+  },
+  {
+    "code": "SI",
+    "name": "Стеллаж",
+    "nameEn": "Skid"
+  },
+  {
+    "code": "SK",
+    "name": "Ящик, каркасный",
+    "nameEn": "Case, skeleton"
+  },
+  {
+    "code": "SL",
+    "name": "Лист, прокладной",
+    "nameEn": "Slipsheet"
+  },
+  {
+    "code": "SM",
+    "name": "Лист, металлический",
+    "nameEn": "Sheet metal"
+  },
+  {
+    "code": "SO",
+    "name": "Шпулька",
+    "nameEn": "Spool"
+  },
+  {
+    "code": "SP",
+    "name": "Лист с пластмассовым покрытием",
+    "nameEn": "Sheet, plastic wrapping"
+  },
+  {
+    "code": "SS",
+    "name": "Ящик, стальной",
+    "nameEn": "Case, steel"
+  },
+  {
+    "code": "ST",
+    "name": "Лист",
+    "nameEn": "Sheet"
+  },
+  {
+    "code": "SU",
+    "name": "Чемодан",
+    "nameEn": "Suitcase"
+  },
+  {
+    "code": "SV",
+    "name": "Конверт, стальной",
+    "nameEn": "Envelope, steel"
+  },
+  {
+    "code": "SW",
+    "name": "В термоусадочной пленке",
+    "nameEn": "Shrink-wrapped"
+  },
+  {
+    "code": "SX",
+    "name": "Комплект",
+    "nameEn": "Set"
+  },
+  {
+    "code": "SY",
+    "name": "Гильза",
+    "nameEn": "Sleeve"
+  },
+  {
+    "code": "SZ",
+    "name": "Лист в пакете/пачке/связке",
+    "nameEn": "Sheets, in bundle/bunch/truss"
+  },
+  {
+    "code": "T1",
+    "name": "Таблетка",
+    "nameEn": "Tablet"
+  },
+  {
+    "code": "TB",
+    "name": "Кадка",
+    "nameEn": "Tub"
+  },
+  {
+    "code": "TC",
+    "name": "Чайная коробка",
+    "nameEn": "Tea-chest"
+  },
+  {
+    "code": "TD",
+    "name": "Трубка или туба, складывающаяся",
+    "nameEn": "Tube, collapsible"
+  },
+  {
+    "code": "TE",
+    "name": "Шина",
+    "nameEn": "Tyre"
+  },
+  {
+    "code": "TG",
+    "name": "Цистерна контейнер универсальный",
+    "nameEn": "Tank container, generic"
+  },
+  {
+    "code": "TI",
+    "name": "Бочка деревянная (емкостью около 200 л)",
+    "nameEn": "Tierce"
+  },
+  {
+    "code": "TK",
+    "name": "Цистерна, прямоугольная",
+    "nameEn": "Tank, rectangular"
+  },
+  {
+    "code": "TL",
+    "name": "Кадка с крышкой",
+    "nameEn": "Tub, with lid"
+  },
+  {
+    "code": "TN",
+    "name": "Банка, жестяная (консервная)",
+    "nameEn": "Tin"
+  },
+  {
+    "code": "TO",
+    "name": "Бочка для вина или пива большая (емкостью около 1146 л) (тан)",
+    "nameEn": "Tun"
+  },
+  {
+    "code": "TR",
+    "name": "Сундук, дорожный",
+    "nameEn": "Trunk"
+  },
+  {
+    "code": "TS",
+    "name": "Связка",
+    "nameEn": "Truss"
+  },
+  {
+    "code": "TT",
+    "name": "Мешок",
+    "nameEn": "Bag, tote"
+  },
+  {
+    "code": "TU",
+    "name": "Трубка или туба",
+    "nameEn": "Tube"
+  },
+  {
+    "code": "TV",
+    "name": "Трубка или туба с насадкой",
+    "nameEn": "Tube, with nozzle"
+  },
+  {
+    "code": "TW",
+    "name": "Поддон",
+    "nameEn": "Pallet, triwall"
+  },
+  {
+    "code": "TY",
+    "name": "Цистерна, цилиндрическая",
+    "nameEn": "Tank, cylindrical"
+  },
+  {
+    "code": "TZ",
+    "name": "Трубка или туба в пакете/пачке/связке",
+    "nameEn": "Tubes, in bundle/bunch/truss"
+  },
+  {
+    "code": "UC",
+    "name": "Без клети",
+    "nameEn": "Uncaged"
+  },
+  {
+    "code": "UN",
+    "name": "Единица",
+    "nameEn": "Unit"
+  },
+  {
+    "code": "VA",
+    "name": "Бак",
+    "nameEn": "Vat"
+  },
+  {
+    "code": "VG",
+    "name": "Наливом газ (при 1031 мБар и 15°C)",
+    "nameEn": "Bulk, gas (at 1 031 mbar and 15° C)"
+  },
+  {
+    "code": "VI",
+    "name": "Флакон",
+    "nameEn": "Vial"
+  },
+  {
+    "code": "VK",
+    "name": "Консоль для оборудования, помещающаяся в минифургон",
+    "nameEn": "Vanpack"
+  },
+  {
+    "code": "VL",
+    "name": "Наливом жидкость",
+    "nameEn": "Bulk, liquid"
+  },
+  {
+    "code": "VO",
+    "name": "Насыпью твердые крупные частицы (мелкие куски)",
+    "nameEn": "Bulk, solid, large particles (nodules)"
+  },
+  {
+    "code": "VP",
+    "name": "В вакуумной упаковке",
+    "nameEn": "Vacuum-packed"
+  },
+  {
+    "code": "VQ",
+    "name": "Наливом газ сжиженный (при температуре/давлении, отличающихся от нормальных)",
+    "nameEn": "Bulk, liquefied gas (at abnormal temperature/pressure)"
+  },
+  {
+    "code": "VR",
+    "name": "Насыпью твердые гранулированные частицы (гранулы)",
+    "nameEn": "Bulk, solid, granular particles (grains)"
+  },
+  {
+    "code": "VS",
+    "name": "Навалом металлолом",
+    "nameEn": "Bulk, scrap metal"
+  },
+  {
+    "code": "VY",
+    "name": "Насыпью твердые мелкие частицы (порошки)",
+    "nameEn": "Bulk, solid, fine particles (powders)"
+  },
+  {
+    "code": "WA",
+    "name": "Контейнер средней грузоподъемности для массовых грузов",
+    "nameEn": "Intermediate bulk container"
+  },
+  {
+    "code": "WB",
+    "name": "Бутылка оплетенная",
+    "nameEn": "Wicker bottle"
+  },
+  {
+    "code": "WC",
+    "name": "Контейнер средней грузоподъемности для массовых грузов стальной",
+    "nameEn": "Intermediate bulk container, steel"
+  },
+  {
+    "code": "WD",
+    "name": "Контейнер средней грузоподъемности для массовых грузов алюминиевый",
+    "nameEn": "Intermediate bulk container, aluminium"
+  },
+  {
+    "code": "WF",
+    "name": "Контейнер средней грузоподъемности для массовых грузов металлический",
+    "nameEn": "Intermediate bulk container, metal"
+  },
+  {
+    "code": "WG",
+    "name": "Контейнер средней грузоподъемности для массовых грузов герметизированный свыше 10 КПа",
+    "nameEn": "Intermediate bulk container, steel, pressurised > 10 kpa"
+  },
+  {
+    "code": "WH",
+    "name": "Контейнер средней грузоподъемности для массовых грузов алюминиевый герметизированный свыше 10 КПа",
+    "nameEn": "Intermediate bulk container, aluminium, pressurised > 10 kpa"
+  },
+  {
+    "code": "WJ",
+    "name": "Контейнер средней грузоподъемности для массовых грузов герметизированный 10 Кпа",
+    "nameEn": "Intermediate bulk container, metal, pressure 10 kpa"
+  },
+  {
+    "code": "WK",
+    "name": "Контейнер средней грузоподъемности для наливных грузов стальной",
+    "nameEn": "Intermediate bulk container, steel, liquid"
+  },
+  {
+    "code": "WL",
+    "name": "Контейнер средней грузоподъемности для наливных грузов алюминиевый",
+    "nameEn": "Intermediate bulk container, aluminium, liquid"
+  },
+  {
+    "code": "WM",
+    "name": "Контейнер средней грузоподъемности для наливных грузов металлический",
+    "nameEn": "Intermediate bulk container, metal, liquid"
+  },
+  {
+    "code": "WN",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из полимерной ткани без покрытия/вкладыша",
+    "nameEn": "Intermediate bulk container, woven plastic, without coat/liner"
+  },
+  {
+    "code": "WP",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из полимерной ткани с покрытием",
+    "nameEn": "Intermediate bulk container, woven plastic, coated"
+  },
+  {
+    "code": "WQ",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из полимерной ткани с вкладышем",
+    "nameEn": "Intermediate bulk container, woven plastic, with liner"
+  },
+  {
+    "code": "WR",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из пластикового волокна с покрытием и вкладышем",
+    "nameEn": "Intermediate bulk container, woven plastic, coated and liner"
+  },
+  {
+    "code": "WS",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из полимерной пленки",
+    "nameEn": "Intermediate bulk container, plastic film"
+  },
+  {
+    "code": "WT",
+    "name": "Контейнер средней грузоподъемности для массовых грузов текстильный без покрытия/вкладыша",
+    "nameEn": "Intermediate bulk container, textile without coat/liner"
+  },
+  {
+    "code": "WU",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из естественной древесины с внутренним вкладышем",
+    "nameEn": "Intermediate bulk container, natural wood, with inner liner"
+  },
+  {
+    "code": "WV",
+    "name": "Контейнер средней грузоподъемности для массовых грузов текстильный с покрытием",
+    "nameEn": "Intermediate bulk container, textile, coated"
+  },
+  {
+    "code": "WW",
+    "name": "Контейнер средней грузоподъемности для массовых грузов текстильный с вкладышем",
+    "nameEn": "Intermediate bulk container, textile, with liner"
+  },
+  {
+    "code": "WX",
+    "name": "Контейнер средней грузоподъемности для массовых грузов текстильный с покрытием и вкладышем",
+    "nameEn": "Intermediate bulk container, textile, coated and liner"
+  },
+  {
+    "code": "WY",
+    "name": "Контейнер средней грузоподъемности для массовых грузов фанерный с внутренним вкладышем",
+    "nameEn": "Intermediate bulk container, plywood, with inner liner"
+  },
+  {
+    "code": "WZ",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из древесного материала с внутренним вкладышем",
+    "nameEn": "Intermediate bulk container, reconstituted wood, with inner liner"
+  },
+  {
+    "code": "XA",
+    "name": "Мешок из полимерной ткани без внутреннего покрытия/вкладыша",
+    "nameEn": "Bag, woven plastic, without inner coat/liner"
+  },
+  {
+    "code": "XB",
+    "name": "Мешок из полимерной ткани, плотный",
+    "nameEn": "Bag, woven plastic, sift proof"
+  },
+  {
+    "code": "XC",
+    "name": "Мешок из полимерной ткани влагонепроницаемый",
+    "nameEn": "Bag, woven plastic, water resistant"
+  },
+  {
+    "code": "XD",
+    "name": "Мешок из полимерной пленки",
+    "nameEn": "Bag, plastics film"
+  },
+  {
+    "code": "XF",
+    "name": "Мешок текстильный без внутреннего покрытия/вкладыша",
+    "nameEn": "Bag, textile, without inner coat/liner"
+  },
+  {
+    "code": "XG",
+    "name": "Мешок текстильный плотный",
+    "nameEn": "Bag, textile, sift proof"
+  },
+  {
+    "code": "XH",
+    "name": "Мешок текстильный влагонепроницаемый",
+    "nameEn": "Bag, textile, water resistant"
+  },
+  {
+    "code": "XJ",
+    "name": "Мешок бумажный многослойный",
+    "nameEn": "Bag, paper, multi-wall"
+  },
+  {
+    "code": "XK",
+    "name": "Мешок бумажный многослойный влагонепроницаемый",
+    "nameEn": "Bag, paper, multi-wall, water resistant"
+  },
+  {
+    "code": "YA",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в барабане стальном",
+    "nameEn": "Composite packaging, plastic receptacle in steel drum"
+  },
+  {
+    "code": "YB",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в ящике решетчатом (или обрешетке) из стали",
+    "nameEn": "Composite packaging, plastic receptacle in steel crate box"
+  },
+  {
+    "code": "YC",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в барабане алюминиевом",
+    "nameEn": "Composite packaging, plastic receptacle in aluminium drum"
+  },
+  {
+    "code": "YD",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в ящике решетчатом (или обрешетке) из алюминия",
+    "nameEn": "Composite packaging, plastic receptacle in aluminium crate"
+  },
+  {
+    "code": "YF",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в деревянной коробке",
+    "nameEn": "Composite packaging, plastic receptacle in wooden box"
+  },
+  {
+    "code": "YH",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в коробке фанерной",
+    "nameEn": "Composite packaging, plastic receptacle in plywood box"
+  },
+  {
+    "code": "YJ",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в барабане фибровом",
+    "nameEn": "Composite packaging, plastic receptacle in fibre drum"
+  },
+  {
+    "code": "YK",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в коробке из фибрового картона",
+    "nameEn": "Composite packaging, plastic receptacle in fibreboard box"
+  },
+  {
+    "code": "YL",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в барабане пластмассовом",
+    "nameEn": "Composite packaging, plastic receptacle in plastic drum"
+  },
+  {
+    "code": "YM",
+    "name": "Комбинированная упаковка: пластмассовый сосуд в коробке из твердой пластмассы",
+    "nameEn": "Composite packaging, plastic receptacle in solid plastic box"
+  },
+  {
+    "code": "YN",
+    "name": "Комбинированная упаковка: стеклянный сосуд в стальном барабане",
+    "nameEn": "Composite packaging, glass receptacle in steel drum"
+  },
+  {
+    "code": "YP",
+    "name": "Комбинированная упаковка: стеклянный сосуд в ящике решетчатом (или обрешетке) из стали",
+    "nameEn": "Composite packaging, glass receptacle in steel crate box"
+  },
+  {
+    "code": "YQ",
+    "name": "Комбинированная упаковка: стеклянный сосуд в барабане алюминиевом",
+    "nameEn": "Composite packaging, glass receptacle in aluminium drum"
+  },
+  {
+    "code": "YR",
+    "name": "Комбинированная упаковка: стеклянный сосуд в ящике решетчатом (или обрешетке) из алюминия",
+    "nameEn": "Composite packaging, glass receptacle in aluminium crate"
+  },
+  {
+    "code": "YS",
+    "name": "Комбинированная упаковка: стеклянный сосуд в коробке деревянной",
+    "nameEn": "Composite packaging, glass receptacle in wooden box"
+  },
+  {
+    "code": "YT",
+    "name": "Комбинированная упаковка: стеклянный сосуд в барабане фанерном",
+    "nameEn": "Composite packaging, glass receptacle in plywood drum"
+  },
+  {
+    "code": "YV",
+    "name": "Комбинированная упаковка: стеклянный сосуд в корзине плетеной с крышкой",
+    "nameEn": "Composite packaging, glass receptacle in wickerwork hamper"
+  },
+  {
+    "code": "YW",
+    "name": "Комбинированная упаковка: стеклянный сосуд в барабане фибровом",
+    "nameEn": "Composite packaging, glass receptacle in fibre drum"
+  },
+  {
+    "code": "YX",
+    "name": "Комбинированная упаковка: стеклянный сосуд в коробке из фибрового картона",
+    "nameEn": "Composite packaging, glass receptacle in fibreboard box"
+  },
+  {
+    "code": "YY",
+    "name": "Комбинированная упаковка: стеклянный сосуд в пакете пенопластовом",
+    "nameEn": "Composite packaging, glass receptacle in expandable plastic pack"
+  },
+  {
+    "code": "YZ",
+    "name": "Комбинированная упаковка: стеклянный сосуд в пакете из твердой пластмассы",
+    "nameEn": "Composite packaging, glass receptacle in solid plastic pack"
+  },
+  {
+    "code": "ZA",
+    "name": "Контейнер средней грузоподъемности для массовых грузов бумажный многослойный",
+    "nameEn": "Intermediate bulk container, paper, multi-wall"
+  },
+  {
+    "code": "ZB",
+    "name": "Мешок, большой",
+    "nameEn": "Bag, large"
+  },
+  {
+    "code": "ZC",
+    "name": "Контейнер средней грузоподъемности для массовых грузов бумажный многослойный влагонепроницаемый",
+    "nameEn": "Intermediate bulk container, paper, multi-wall, water resistant"
+  },
+  {
+    "code": "ZD",
+    "name": "Контейнер средней грузоподъемности для твердых навалочных/насыпных грузов из жесткой пластмассы с конструкционным оснащением",
+    "nameEn": "Intermediate bulk container, rigid plastic, with structural equipment, solids"
+  },
+  {
+    "code": "ZF",
+    "name": "Контейнер средней грузоподъемности для твердых навалочных/насыпных грузов из жесткой пластмассы автономный",
+    "nameEn": "Intermediate bulk container, rigid plastic, freestanding, solids"
+  },
+  {
+    "code": "ZG",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из жесткой пластмассы с конструкционным оснащением герметизированный",
+    "nameEn": "Intermediate bulk container, rigid plastic, with structural equipment, pressurised"
+  },
+  {
+    "code": "ZH",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из жесткой пластмассы автономный герметизированный",
+    "nameEn": "Intermediate bulk container, rigid plastic, freestanding, pressurised"
+  },
+  {
+    "code": "ZJ",
+    "name": "Контейнер средней грузоподъемности для наливных грузов из жесткой пластмассы с конструкционным оснащением",
+    "nameEn": "Intermediate bulk container, rigid plastic, with structural equipment, liquids"
+  },
+  {
+    "code": "ZK",
+    "name": "Контейнер средней грузоподъемности для наливных грузов из жесткой пластмассы автономный",
+    "nameEn": "Intermediate bulk container, rigid plastic, freestanding, liquids"
+  },
+  {
+    "code": "ZL",
+    "name": "Контейнер средней грузоподъемности для твердых навалочных/насыпных грузов составной из жесткой пластмассы",
+    "nameEn": "Intermediate bulk container, composite, rigid plastic, solids"
+  },
+  {
+    "code": "ZM",
+    "name": "Контейнер средней грузоподъемности для твердых навалочных/насыпных грузов составной из гибкой пластмассы",
+    "nameEn": "Intermediate bulk container, composite, flexible plastic, solids"
+  },
+  {
+    "code": "ZN",
+    "name": "Контейнер средней грузоподъемности для массовых грузов составной из жесткой пластмассы герметизированный",
+    "nameEn": "Intermediate bulk container, composite, rigid plastic, pressurised"
+  },
+  {
+    "code": "ZP",
+    "name": "Контейнер средней грузоподъемности для массовых грузов составной из гибкой пластмассы герметизированный",
+    "nameEn": "Intermediate bulk container, composite, flexible plastic, pressurised"
+  },
+  {
+    "code": "ZQ",
+    "name": "Контейнер средней грузоподъемности для наливных грузов составной из жесткой пластмассы",
+    "nameEn": "Intermediate bulk container, composite, rigid plastic, liquids"
+  },
+  {
+    "code": "ZR",
+    "name": "Контейнер средней грузоподъемности для наливных грузов составной из гибкой пластмассы",
+    "nameEn": "Intermediate bulk container, composite, flexible plastic, liquids"
+  },
+  {
+    "code": "ZS",
+    "name": "Контейнер средней грузоподъемности для массовых грузов составной",
+    "nameEn": "Intermediate bulk container, composite"
+  },
+  {
+    "code": "ZT",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из фибрового картона",
+    "nameEn": "Intermediate bulk container, fibreboard"
+  },
+  {
+    "code": "ZU",
+    "name": "Контейнер средней грузоподъемности для массовых грузов гибкий",
+    "nameEn": "Intermediate bulk container, flexible"
+  },
+  {
+    "code": "ZV",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из прочего металла, кроме стали",
+    "nameEn": "Intermediate bulk container, metal, other than steel"
+  },
+  {
+    "code": "ZW",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из естественной древесины",
+    "nameEn": "Intermediate bulk container, natural wood"
+  },
+  {
+    "code": "ZX",
+    "name": "Контейнер средней грузоподъемности для массовых грузов фанерный",
+    "nameEn": "Intermediate bulk container, plywood"
+  },
+  {
+    "code": "ZY",
+    "name": "Контейнер средней грузоподъемности для массовых грузов из древесного материала",
+    "nameEn": "Intermediate bulk container, reconstituted wood"
+  },
+  {
+    "code": "ZZ",
+    "name": "По взаимному определению",
+    "nameEn": "Mutually defined"
+  }
+]

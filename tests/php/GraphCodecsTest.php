@@ -2,14 +2,12 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/support/fixtures.php';
 
-test('compact code strings retain leading zeroes and reject malformed current input atomically', function(): void {
-    $s=completeDraftState();$edit=new Customs\Domain\GraphEdits();
-    $s=$edit->edit($s,'37','goods-1','40; 00; 000');same('00',$s['draft']['goods'][0]['previousProcedure']);same('000',$s['draft']['goods'][0]['movementFeature']);
-    // Graphs 20 and 36 are edited in their windows, not as text.
-    errorCode('FIELD_READ_ONLY',fn()=>$edit->edit($s,'20',null,'FCA; HUAIBEI'));
-    $s=$edit->edit($s,'24',null,'010; 00');same('010',$s['draft']['declaration']['transactionCode']);
-    $s=$edit->edit($s,'24',null,'Неясный текст');truth($s['draft']['graphTexts']['graph/24/_']['error']!==null);same('010',$s['draft']['declaration']['transactionCode']);
-    errorCode('DECLARATION_INVALID',fn()=>(new Customs\Domain\Calculator())->calculate($s,false));
+test('compact codes retain leading zeroes and window graphs are not edited as text', function(): void {
+    $s=completeDraftState();$edit=new Customs\Domain\GraphEdits();$model=new Customs\Domain\Draft(new Customs\Domain\Registry());
+    $s=$model->edit($s,'goods.previousProcedure','goods-1','00');$s=$model->edit($s,'goods.movementFeature','goods-1','000');
+    same('00',$s['draft']['goods'][0]['previousProcedure']);same('000',$s['draft']['goods'][0]['movementFeature']);
+    // Graphs 20, 24, 31 and 37 are edited in their windows or blocks, not as text.
+    foreach (['20'=>null,'24'=>null,'31'=>'goods-1','37'=>'goods-1'] as $graph=>$entity) errorCode('FIELD_READ_ONLY',fn()=>$edit->edit($s,(string)$graph,$entity,'010; 00'));
     errorCode('GRAPH_EDIT_REQUIRED',fn()=>(new Customs\Domain\Draft(new Customs\Domain\Registry()))->edit($s,'party.city','party-consignor','Скрытая правка'));
 });
 

@@ -42,6 +42,15 @@ final class Registry
             $data['lists']['registrationCountries'] = [...$data['lists']['countries'], ...$special];
             $origin = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/catalogs/graph_16_origin.json'), true, 512, JSON_THROW_ON_ERROR);
             $data['lists']['originCountries'] = [...$data['lists']['countries'], ...array_map(static fn(string $value): array => ['code' => $value, 'label' => $value], $origin['specialValues'])];
+            // Graph 19/31 containers (decision 378, appendices 30-32): length, width/height, type and load; "00" when unknown.
+            if (isset($data['containerFile'])) {
+                $containers = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/catalogs/' . $data['containerFile']), true, 512, JSON_THROW_ON_ERROR);
+                $unknown = ['code' => (string) $containers['missingSizeCode'], 'label' => 'Сведения отсутствуют'];
+                $data['lists']['containerLengths'] = [$unknown, ...array_map(static fn(array $row): array => ['code' => (string) $row['code'], 'label' => $row['lengthMm'] === 'иное' ? 'Иная длина' : 'Длина ' . $row['lengthMm'] . ' мм'], $containers['containerLengths'])];
+                $data['lists']['containerSizes'] = [$unknown, ...array_map(static fn(array $row): array => ['code' => (string) $row['code'], 'label' => $row['widthMm'] === 'иное' ? 'Иные ширина и высота' : 'Ширина ' . $row['widthMm'] . ' мм, высота ' . $row['heightMm'] . ' мм'], $containers['containerWidthsHeights'])];
+                $data['lists']['containerTypes'] = [['code' => (string) $containers['missingTypeCode'], 'label' => 'Сведения отсутствуют'], ...array_map(static fn(array $row): array => ['code' => (string) $row['code'], 'label' => $row['name']], $containers['containerTypes'])];
+                $data['lists']['containerLoads'] = array_map(static fn(array $row): array => ['code' => (string) $row['code'], 'label' => $row['name']], $containers['containerLoad']);
+            }
             // Graph 36: one list per payment (appendix 7 of decision 378, EAEU and Kazakhstan sections).
             if (isset($data['preferenceFile'])) {
                 $preferences = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/catalogs/' . $data['preferenceFile']), true, 512, JSON_THROW_ON_ERROR);

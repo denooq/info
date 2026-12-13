@@ -35,16 +35,22 @@ export function tabOfError(error:Pick<ValidationError,'address'|'graphId'>):Tab 
   return SCOPE_TABS[scope]??'costs';
 }
 
-/** State of every tab: before recognition only documents are open; the result tab needs a valid declaration. Warnings do not colour a tab. */
-export function tabStates(session:Pick<Session,'phase'|'calculation'|'dataRevision'>,validation:Validation):Record<Tab,TabState> {
+/**
+ * State of every tab: before recognition only documents are open. A data tab waits (orange) while one of its graphs
+ * is empty or has a conflict, or while it has an error or a warning; the result tab needs a valid declaration and
+ * follows only the blocking errors.
+ */
+export function tabStates(session:Pick<Session,'phase'|'calculation'|'dataRevision'>&Partial<Pick<Session,'graphProjection'>>,validation:Validation):Record<Tab,TabState> {
   const reviewed=REVIEWED_PHASES.includes(session.phase);
-  const failing=new Set(validation.errors.filter(e=>e.severity!=='warning').map(tabOfError));
+  const blocking=new Set(validation.errors.filter(e=>e.severity!=='warning').map(tabOfError));
+  const failing=new Set([...blocking,...validation.errors.map(tabOfError)]);
+  for(const item of session.graphProjection?.editors??[])if(['missing','conflict'].includes(item.status))failing.add(tabOfGraph(item.graphId));
   const state=(tab:Tab):TabState=>!reviewed?'locked':failing.has(tab)?'wait':'ok';
   const current=!!session.calculation&&(session.calculation as {dataRevision?:number}).dataRevision===session.dataRevision;
   return {
     documents:!reviewed?'wait':failing.has('documents')?'wait':'ok',
     parties:state('parties'),transport:state('transport'),goods:state('goods'),costs:state('costs'),
-    result:!reviewed||!validation.valid||failing.size>0?'locked':current&&session.phase==='calculated'?'ok':'wait',
+    result:!reviewed||!validation.valid||blocking.size>0?'locked':current&&session.phase==='calculated'?'ok':'wait',
   };
 }
 

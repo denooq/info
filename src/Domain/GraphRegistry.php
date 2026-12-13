@@ -22,7 +22,7 @@ final class GraphRegistry
     public function rows(array $draft, array $graph, array $field): array
     {
         if($field['scope']==='declaration')return [$draft['declaration']];
-        $collection=['party'=>'parties','transport'=>'transports','goods'=>'goods','document'=>'documents','rate'=>'rates','payment'=>'payments'][$field['scope']]??null;
+        $collection=['party'=>'parties','transport'=>'transports','goods'=>'goods','document'=>'documents','rate'=>'rates','payment'=>'payments','container'=>'containers','package'=>'packages'][$field['scope']]??null;
         if($collection===null)return [];
         $rows=$draft[$collection];
         if($field['scope']==='party') {

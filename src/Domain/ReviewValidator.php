@@ -32,10 +32,13 @@ final class ReviewValidator
                     $this->field($state,$f,$row,$input['address'],$graph['id'],$input['address'],$f['id']==='declaration.originCountry');
                 }
             }
-            if(in_array($editor['editorKind'],['code-text','popup-fields'],true))foreach($editor['typedBindings'] as $fieldId) {
+            if(in_array($editor['editorKind'],['code-text','popup-fields','blocks'],true))foreach($editor['typedBindings'] as $fieldId) {
                 $f=$registry->field($fieldId);
                 foreach($graphs->rows($draft,$graph,$f) as $row) {
                     if($f['scope']==='goods'&&$row['id']!==$item['entityId'])continue;
+                    // Package rows of graph 31 are checked with their own goods item.
+                    if($f['scope']==='package'&&($row['goodsId']??null)!==$item['entityId'])continue;
+                    if($f['scope']==='declaration'&&$editor['editorKind']==='blocks')continue;
                     $address=Draft::address($f['scope'],$f['scope']==='declaration'?null:$row['id'],$f['key']);
                     $this->field($state,$f,$row,$address,$graph['id'],$item['address']);
                 }

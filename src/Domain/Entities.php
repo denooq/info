@@ -12,7 +12,7 @@ final class Entities
     public function change(array $state, array $request): array
     {
         $scope = $request['scope'] ?? '';
-        if (!in_array($scope, ['goods','document','cost','rate','payment'], true)) throw new ApiError('ENTITY_SCOPE','Этот раздел нельзя изменять как список.');
+        if (!in_array($scope, ['goods','document','cost','rate','payment','container','package'], true)) throw new ApiError('ENTITY_SCOPE','Этот раздел нельзя изменять как список.');
         $model = new Draft($this->registry); $d =& $state['draft'];
         $collection = $model->collection($scope);
         $action = $request['action'] ?? 'add';
@@ -63,6 +63,15 @@ final class Entities
                 $row['goodsIds']=count($d['goods'])===1?[$d['goods'][0]['id']]:[];
             }
             if($scope==='rate'){$row['date']=$d['declaration']['signatureDate']??$d['declaration']['calculationDate'];$d['fieldStates']['rate/'.$id.'/date']=DeclarationDate::meta('linked');}
+            if ($scope === 'container') {
+                // Graph 19: a new container starts with the codes «сведения отсутствуют» until the user chooses them.
+                foreach (['lengthCode','sizeCode','typeCode'] as $key) { $row[$key]=Graph31::UNKNOWN_CODE; $d['fieldStates'][Draft::address('container',$id,$key)]=DeclarationDate::meta('profile'); }
+            }
+            if ($scope === 'package') {
+                $goodsId=$request['goodsId']??null; $kind=$request['kind']??null;
+                if (!in_array($goodsId,array_column($d['goods'],'id'),true) || !in_array($kind,Graph31::PACKAGE_KINDS,true)) throw new ApiError('PACKAGE_TARGET','Укажите товар и вид упаковки.',422);
+                $row['goodsId']=$goodsId; $row['kind']=$kind;
+            }
             if ($scope === 'goods') {
                 $line = 'manual-'.bin2hex(random_bytes(8));
                 $d['sourceLines'][$line] = ['id'=>$line,'origin'=>'manual','quote'=>'Строка, добавленная вручную'];
@@ -77,6 +86,8 @@ final class Entities
                 foreach (['goods','documents','costs'] as $list) foreach ($d[$list] as &$r) if (isset($r[$key])) $r[$key]=array_values(array_diff($r[$key],[$id]));
                 unset($r);
             }
+            if ($scope === 'goods') $d['packages']=array_values(array_filter($d['packages']??[],fn($r)=>($r['goodsId']??null)!==$id));
+            if ($scope === 'container') Graph31::removeContainer($d);
             foreach ($state['candidates'] as $key=>$c) if ($c['entityId']===$id) unset($state['candidates'][$key]);
             foreach ($d['fieldStates'] as $key=>$v) if (str_starts_with($key,$scope.'/'.$id.'/')) unset($d['fieldStates'][$key]);
             foreach ($d['entityAliases'] as $key=>$v) if ($v===$id) unset($d['entityAliases'][$key]);

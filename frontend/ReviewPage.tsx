@@ -5,11 +5,10 @@ import {GraphTextEditor} from './GraphTextEditor';
 import {TnvedSearch} from './TnvedSearch';
 import {SourcePopover} from './SourcePopover';
 import {SourceButton,type SourceRow} from './Controls';
-import {SplitEditor} from './DraftEditors';
 import {focusReviewIssue} from './ReviewValidation';
 import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
-import {GoodsGrouping} from './GoodsGrouping';
+import {ContainerGraph,GoodsBlocks,GraphPopupEditor} from './GraphBlocks';
 import {CostsTable,DeclarationParameters,GoodsParameters,PaymentsBlock} from './CalculationInputs';
 import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
 import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry,Session} from './types';
@@ -67,13 +66,15 @@ export function ReviewPage(props:Props) {
       return true;
     });
   }
+  const rowField=(fieldId:string,row:Entity)=>{const field=registry.fields.fields.find(f=>f.id===fieldId);if(!field)return null;return <FieldRow key={`${field.scope}/${row.id}/${field.key}`} field={field} row={row} entityId={row.id} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;};
   const fieldRow=(input:CompactGraphValue['inputs'][number])=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;};
   function controls(item:CompactGraphValue,goods?:Entity) {
     const inputs=shown(item,item.inputs,goods);
-    if(item.graphId==='31'&&goods)return <ContainerPicker goods={goods} containers={Array.isArray(session.draft.declaration.containerNumbers)?session.draft.declaration.containerNumbers.map(String):[]} review={!!session.draft.fieldStates[`goods/${goods.id}/containerNumbers`]?.needsReview} busy={busy} onChange={props.onChange}/>;
-    if(item.graphId==='19')return <>{inputs.length>0&&<div className="compact-controls single">{inputs.map(fieldRow)}</div>}<div className="compact-meta"><span>Графа 19: {item.value??'0'} — {item.value==='1'?'в контейнере':'без контейнера'}</span></div></>;
+    if(item.kind==='blocks'&&goods)return <GoodsBlocks item={item} goods={goods} lists={registry.catalogs.lists} busy={busy} render={fieldRow} renderRow={rowField} onChange={props.onChange} onEntity={entity}/>;
+    if(item.graphId==='19')return <ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChange={props.onChange} onEntity={entity}/>;
+    if(item.graphId==='41'&&goods&&goods.additionalUnitRequired===false&&!item.value)return null;
+    if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} extra={<UnitChoice item={item} goods={goods} busy={busy} onChange={props.onChange}/>}/>;
     if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy}/>;
-    if(item.graphId==='41'&&goods)return <UnitEditor item={item} goods={goods} inputs={inputs.filter(input=>input.fieldId!=='goods.additionalUnit')} render={input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;}} busy={busy} onChange={props.onChange}/>;
     if(inputs.length===0)return null;
     return <div className={`compact-controls ${inputs.length===1?'single':''}`}>{inputs.map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;})}</div>;
   }
@@ -93,7 +94,6 @@ export function ReviewPage(props:Props) {
         {text&&!((g.id==='9'||g.id==='14')&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
         {item.kind==='readonly'&&!['15','16','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
         {g.id==='33'&&goods&&<><TnvedSearch row={goods} busy={busy} onSelect={props.onChange}/>{goods._tariff&&<SourcePopover label="Ставка и единицы ТН ВЭД"><TariffInfo row={goods}/></SourcePopover>}</>}
-        {g.id==='31'&&goods&&<details className="compact-grouping"><summary>Состав товара</summary>{Array.isArray(goods.sourceLineIds)&&goods.sourceLineIds.length>1&&<SplitEditor row={goods} session={session} busy={busy} onSave={entity}/>}<GoodsGrouping session={session} busy={busy} onMerge={entity}/></details>}
         {g.id==='41'&&goods?.additionalUnitRequired===false&&<p className="graph-state">Дополнительная единица не требуется.</p>}
       </>}
     </GraphCard>;
@@ -189,37 +189,9 @@ export function mergeValidation(review:Validation,calculation:Validation|undefin
   return {...review,valid:review.valid&&extra.length===0,count:errors.length,blocking:errors.length-warnings,warnings,errors};
 }
 
-/** Graph 41 as one field «количество/обозначение/код»: the quantity is typed, the unit comes from TN VED; other allowed units are in the arrow window. */
-function UnitEditor({item,goods,inputs,render,busy,onChange}:{item:CompactGraphValue;goods:Entity;inputs:CompactGraphValue['inputs'];render:(input:CompactGraphValue['inputs'][number])=>React.ReactNode;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {
-  const unit=typeof goods.additionalUnit==='string'?goods.additionalUnit:null;
-  if(!unit)return inputs.length>0?<div className="compact-controls single">{inputs.map(render)}</div>:null;
+/** Graph 41: another unit allowed by the TN VED code is chosen in the source window, without extra captions. */
+function UnitChoice({item,goods,busy,onChange}:{item:CompactGraphValue;goods:Entity;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {
+  if(item.choices.length===0)return null;
   const rows:SourceRow[]=[{key:'current',document:'Текущая единица',value:(item.value??'').replace(/^[^/]*\//,''),current:true},...item.choices.map(choice=>({key:choice.id,document:'Допустимая единица ТН ВЭД',value:choice.label??choice.value,current:false,onPick:()=>void onChange({fieldId:'goods.additionalUnit',entityId:goods.id,value:choice.unit??''})}))];
-  return <div className="compact-controls unit-editor">
-    {inputs.map(render)}
-    <div className="unit-choice"><span className="unit-label">{(item.value??'').replace(/^[^/]*\//,'')}</span>{item.choices.length>0&&<SourceButton rows={rows} disabled={busy} label="Единицы графы 41"/>}</div>
-    <div className="compact-meta"><span>Графа 41: {item.value||'не заполнена'}</span></div>
-  </div>;
-}
-
-/** Graphs 20, 30 and 36: the graph text is composed from the fields of its window ("CPT АЛМАТЫ", "11, 55400, KZ05VSY00003769", "ООООZОО"). */
-function GraphPopupEditor({item,inputs,render,busy}:{item:CompactGraphValue;inputs:CompactGraphValue['inputs'];render:(input:CompactGraphValue['inputs'][number])=>React.ReactNode;busy:boolean}) {
-  // An empty graph opens its window at once: the fields are what has to be filled.
-  const [open,setOpen]=useState(!item.value);
-  const label=`Графа ${item.graphId}`;
-  return <div className="popup-editor">
-    <div className="popup-editor-value"><input className="graph-readonly" readOnly aria-label={`${label}: значение`} value={item.value??''} placeholder="не заполнена"/>
-      <button type="button" className="secondary" disabled={busy&&!open} aria-expanded={open} onClick={()=>setOpen(value=>!value)}>{open?'Готово':'Изменить'}</button></div>
-    {open&&<div className="popup-editor-panel" role="dialog" aria-label={label}><div className="compact-controls">{inputs.map(render)}</div></div>}
-  </div>;
-}
-
-/** Graph 31: the containers of the goods item, chosen from the shipment list on the transport tab (one item may sit in several). */
-function ContainerPicker({goods,containers,review,busy,onChange}:{goods:Entity;containers:string[];review:boolean;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {
-  if(containers.length===0)return null;
-  const chosen=Array.isArray(goods.containerNumbers)?goods.containerNumbers.map(String):[];
-  const toggle=(number:string)=>void onChange({fieldId:'goods.containerNumbers',entityId:goods.id,value:chosen.includes(number)?chosen.filter(n=>n!==number):[...chosen,number]});
-  return <fieldset className={`container-picker${review&&chosen.length===0?' needs-review':''}`} data-address={`goods/${goods.id}/containerNumbers`}><legend>Контейнер</legend>
-    {containers.map(number=><label key={number}><input type="checkbox" checked={chosen.includes(number)} disabled={busy} onChange={()=>toggle(number)}/>{number}</label>)}
-    {chosen.length===0&&<span className="field-hint">Выберите контейнер товара</span>}
-  </fieldset>;
+  return <div className="unit-choice"><SourceButton rows={rows} disabled={busy} label="Другая единица графы 41"/></div>;
 }

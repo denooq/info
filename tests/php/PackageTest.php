@@ -12,7 +12,8 @@ test('graph 6 accepts 0 for bulk cargo and requires a value',function():void {
     same(0,$s['draft']['declaration']['packageCount']);
     $s['draft']['declaration']['packageCount']=null;
     truth(in_array('PACKAGE_REQUIRED',array_column($review->validate($s)['errors'],'code'),true));
-    errorCode('ENTITY_SCOPE',fn()=>(new Customs\Domain\Entities(new Customs\Domain\Registry()))->change($s,['scope'=>'package','action'=>'add','label'=>'Паллеты','quantity'=>2]));
+    // A package row of graph 31 belongs to a goods item and a kind; a free-standing group of places is refused.
+    errorCode('PACKAGE_TARGET',fn()=>(new Customs\Domain\Entities(new Customs\Domain\Registry()))->change($s,['scope'=>'package','action'=>'add','label'=>'Паллеты','quantity'=>2]));
 });
 
 function packageGroupsDraft(array $goodsLinks, array $groups): array
@@ -27,7 +28,7 @@ function packageGroupsDraft(array $goodsLinks, array $groups): array
 test('migration: the "Места поставки" group of the only goods item becomes graph 6 and its graph 31 places',function():void {
     $draft=SessionMigration::withoutPackageGroups(packageGroupsDraft([['package-recognized-count']],[['id'=>'package-recognized-count','label'=>'Места поставки','quantity'=>34,'kind'=>null,'_fromCount'=>true]]));
     same(34,$draft['declaration']['packageCount']);same(34,$draft['goods'][0]['packageQuantity']);
-    truth(!array_key_exists('packages',$draft)&&!array_key_exists('shipmentPackageIds',$draft['declaration'])&&!array_key_exists('packageIds',$draft['goods'][0]),'Groups are gone');
+    truth(($draft['packages']??[])===[]&&!array_key_exists('shipmentPackageIds',$draft['declaration'])&&!array_key_exists('packageIds',$draft['goods'][0]),'Groups are gone');
     same($draft,SessionMigration::withoutPackageGroups($draft));
 });
 

@@ -21,6 +21,14 @@ final class GraphEdits
         $value = trim($value); $address = CompactGraphs::address($graphId,$entityId);
         $state['draft']['graphTexts'][$address] = ['value'=>$value,'status'=>$candidateId === null?'manual':'selected','evidenceIds'=>$evidence,'reviewedCandidateIds'=>array_column($item['choices'],'id'),'editorVersion'=>GraphEditors::VERSION,'error'=>null];
         if(($choice['kind']??null)==='manual')$state['draft']['graphTexts'][$address]['status']='manual';
+        // Graph 29: a suggested office of the consignee city sets the office fields too.
+        if ($graphId === '29' && isset($choice['officeCode'])) {
+            [, , $officeName] = array_map('trim', explode(';', $value, 3)) + [null, null, null];
+            foreach (['borderOfficeCode' => $choice['officeCode'], 'borderOfficeCountry' => 'KZ', 'borderOfficeName' => $officeName] as $key => $fieldValue) {
+                $state['draft']['declaration'][$key] = $fieldValue;
+                $state['draft']['fieldStates']['declaration/_/' . $key] = [...DeclarationDate::meta('selected'), 'candidateId' => $candidateId];
+            }
+        }
         if (isset(GraphCodecs::HINTS[$graphId])) {
             try { $state = $graphId==='44'&&isset($choice['recordId']) ? (new GraphCodecs())->documentChoice($state,$choice['recordId'],$choice['recordValues'],$entityId) : (new GraphCodecs())->parse($state,$graphId,$entityId,$value); }
             catch (ApiError $error) { $state['draft']['graphTexts'][$address]['error']=$error->getMessage(); }
@@ -28,11 +36,6 @@ final class GraphEdits
             if (in_array($graphId,['18','21'],true) && $state['draft']['graphTexts'][$address]['error']===null) {
                 foreach ($state['draft']['transports'] as $row) if (($row['stage'] ?? null) === ($graphId === '18' ? 'arrival' : 'border')) $state['draft']['graphTexts'][$address]['value'] = CompactGraphs::vehicleText($row,$graphId);
             }
-        }
-        if ($graphId === '31') {
-            $model = new Draft(new Registry()); $row =& $model->entity($state['draft'],'goods',$entityId);
-            $row['description'] = $value === '' ? null : $value; unset($row);
-            $state['draft']['fieldStates']['goods/'.$entityId.'/description'] = ['status'=>'manual','evidenceIds'=>$evidence,'candidateId'=>null,'conflict'=>false,'needsReview'=>false];
         }
         return $state;
     }

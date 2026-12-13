@@ -108,6 +108,9 @@ final class QuoteVerifier
         return is_numeric($text) ? (float) $text : null;
     }
 
+    /** Cyrillic letters with a Latin twin (lower case), compared as the Latin letter. */
+    private const HOMOGLYPHS = ['а' => 'a', 'в' => 'b', 'е' => 'e', 'ё' => 'e', 'к' => 'k', 'м' => 'm', 'н' => 'h', 'о' => 'o', 'р' => 'p', 'с' => 'c', 'т' => 't', 'у' => 'y', 'х' => 'x', 'і' => 'i'];
+
     public static function normalize(string $text): string
     {
         $text = mb_strtolower($text);
@@ -118,6 +121,8 @@ final class QuoteVerifier
         // Line breaks inside OCR table cells come as <br>; tags are layout, not text.
         $text = preg_replace('/<\/?[a-z][a-z0-9]*\b[^>]*>/u', ' ', $text) ?? $text;
         $text = preg_replace('/[|#*_]+/u', ' ', $text) ?? $text;
+        // Latin and Cyrillic look-alike letters are one letter: OCR mixes them («Рейс 8217Oрын» with a Latin O).
+        $text = strtr($text, self::HOMOGLYPHS);
         return trim(preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', $text) ?? $text);
     }
 

@@ -62,7 +62,11 @@ final class XmlProfiles
             foreach(['casdo:TradeMarkName'=>'tradeMark','csdo:ProductMarkName'=>'brand','csdo:ProductModelName'=>'model','csdo:ProductId'=>'article'] as $name=>$key)$x->optional($description,$name,$g[$key]);
             if($g['manufacturer']!==null){$m=$x->add($gi,'cacdo:ManufacturerDetails');$x->add($m,'csdo:SubjectName',$g['manufacturer']);}
             $measure=$x->add($gi,'cacdo:GoodsMeasureDetails');$x->add($measure,'casdo:GoodsMeasure',$g['netMass'],['measurementUnitCode'=>'166','measurementUnitCodeListId'=>'2016']);
-            $package=$x->add($item,'cacdo:CargoPackagePalletDetails');$x->add($package,'casdo:PackageAvailabilityCode','1');$x->add($package,'casdo:CargoQuantity',$g['packageQuantity']);$p=$x->add($package,'cacdo:PackagePalletDetails');$x->add($p,'casdo:InformationKindCode','0');$x->add($p,'csdo:PackageKindCode',$g['packageKind'],['codeListId'=>'2013']);$x->add($p,'csdo:PackageQuantity',$g['packageQuantity']);
+            // Graph 31 block 2: the package rows of the goods item (0 packaging, 1 tara, 2 pallets); without rows the code of the document name.
+            $package=$x->add($item,'cacdo:CargoPackagePalletDetails');$x->add($package,'casdo:PackageAvailabilityCode',($g['noPackage']??false)===true?'0':'1');$x->add($package,'casdo:CargoQuantity',$g['packageQuantity']);
+            $rows=\Customs\Domain\Graph31::packages($d,(string)$g['id']);
+            if($rows===[]&&($code=\Customs\Domain\Graph31::packageCode(is_string($g['packageKind']??null)?$g['packageKind']:null))!==null)$rows=[['kind'=>'package','code'=>$code,'quantity'=>$g['packageQuantity']]];
+            foreach($rows as $row){if(!is_string($row['code']??null))continue;$p=$x->add($package,'cacdo:PackagePalletDetails');$x->add($p,'casdo:InformationKindCode',['package'=>'0','tara'=>'1','pallet'=>'2'][$row['kind']]??'0');$x->add($p,'csdo:PackageKindCode',$row['code'],['codeListId'=>'2013']);$x->optional($p,'csdo:PackageQuantity',$row['quantity']??null);}
             // Graph 31: the containers of the goods item (local profile element, no official XSD was provided).
             if((array)($g['containerNumbers']??[])!==[]){$containers=$x->add($item,'cacdo:ContainerDetails');foreach($g['containerNumbers'] as $number)$x->add($containers,'casdo:ContainerId',$number);}
             $this->country($x,$item,'OriginCountryDetails',$g['originCountry']);

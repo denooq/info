@@ -1515,22 +1515,6 @@
         ]
       }
     ],
-    "packages": [
-      {
-        "code": "CK",
-        "label": "Бочки из первого примера",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      },
-      {
-        "code": "PX",
-        "label": "Паллеты из второго примера",
-        "source": "reference/expected-output/S116510021328.xml",
-        "status": "sample-observed",
-        "verifiedOn": "2026-11-12"
-      }
-    ],
     "deliveryTerms": [
       {
         "code": "EXW",
@@ -2057,7 +2041,8 @@
     "units": "units_41.json",
     "nomenclatureUnits": "units_41.json",
     "payments": "payments_B_kz.json",
-    "containerFlags": "graph_19_container.json"
+    "containerFlags": "graph_19_container.json",
+    "packages": "packaging_31.json"
   },
   "fieldCatalogs": {
     "declaration.dispatchCountry": "countries",
@@ -2073,7 +2058,6 @@
     "declaration.locationOfficeCode": "customsOffices",
     "party.country": "countries",
     "goods.originCountry": "countries",
-    "goods.packageKind": "packages",
     "goods.additionalUnit": "nomenclatureUnits",
     "goods.previousProcedure": "procedures",
     "goods.movementFeature": "movementFeatures",
@@ -2098,7 +2082,12 @@
     "goods.dutyUnitCode": "nomenclatureUnits",
     "goods.dutyCurrency": "currencies",
     "declaration.locationCode": "goodsLocations",
-    "declaration.originCountry": "originCountries"
+    "declaration.originCountry": "originCountries",
+    "package.code": "packages",
+    "container.lengthCode": "containerLengths",
+    "container.sizeCode": "containerSizes",
+    "container.typeCode": "containerTypes"
   },
-  "preferenceFile": "preferences_36.json"
+  "preferenceFile": "preferences_36.json",
+  "containerFile": "containers_31.json"
 }

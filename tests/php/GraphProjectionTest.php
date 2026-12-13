@@ -23,7 +23,7 @@ test('graph 6 is one number: a single goods item follows it in graph 31 until th
     $draft['declaration']['packageCount']=35;$draft=Customs\Domain\GraphDefaults::apply($draft);same(35,$draft['goods'][0]['packageQuantity']);
     $draft['goods'][0]['packageQuantity']=30;$draft['fieldStates']['goods/goods-1/packageQuantity']=Customs\Domain\DeclarationDate::meta('manual');$state=['draft'=>$draft];
     $state['draft']['declaration']['packageCount']=36;$state['draft']=Customs\Domain\GraphDefaults::apply($state['draft']);same(30,$state['draft']['goods'][0]['packageQuantity']);
-    truth(!array_key_exists('packages',$state['draft']),'No package groups in a new draft');
+    same([],$state['draft']['packages'],'No package rows without a package name in the documents');
 });
 test('graph 36 defaults only an untouched ordinary product to no preference and preserves confirmed preferences',function():void {
     $registry=new Customs\Domain\Registry();$draft=(new Customs\Domain\Draft($registry))->empty();$goodsId=$draft['goods'][0]['id'];$draft=Customs\Domain\GraphDefaults::apply($draft);

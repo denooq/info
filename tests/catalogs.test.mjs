@@ -9,13 +9,13 @@ const registry = read('fields');
 test('partial catalogs carry provenance and resolve only declared field ids', () => {
   const ids = new Set(registry.fields.map(f => f.id));
   // Lists built by the backend from the DT40 reference files (Registry::resource('catalogs')).
-  const derived = new Set(['registrationCountries', 'originCountries', 'preferencesFee', 'preferencesDuty', 'preferencesExcise', 'preferencesVat']);
+  const derived = new Set(['registrationCountries', 'originCountries', 'preferencesFee', 'preferencesDuty', 'preferencesExcise', 'preferencesVat', 'containerLengths', 'containerSizes', 'containerTypes', 'containerLoads']);
   const files = catalogs.files ?? {};
   for (const [field, catalog] of Object.entries(catalogs.fieldCatalogs)) {
     assert.ok(ids.has(field), field);
-    assert.ok(catalogs.lists[catalog] || derived.has(catalog), catalog);
+    assert.ok(catalogs.lists[catalog] || files[catalog] || derived.has(catalog), catalog);
   }
-  for (const file of [...Object.values(files), catalogs.preferenceFile]) {
+  for (const file of [...Object.values(files), catalogs.preferenceFile, catalogs.containerFile]) {
     assert.ok(JSON.parse(readFileSync(new URL(`../resources/registry/catalogs/${file}`, import.meta.url))), file);
   }
   for (const [name, list] of Object.entries(catalogs.lists)) {
