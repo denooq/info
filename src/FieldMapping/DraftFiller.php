@@ -185,6 +185,17 @@ final class DraftFiller
     private function draftValue(string $type, array $definition, array $candidate): mixed
     {
         $attempts = array_values(array_unique(array_filter([$candidate['normalized'] ?? null, $candidate['value']], static fn(?string $text): bool => $text !== null && trim($text) !== '')));
+        // A code field keeps the catalog code: the printed name or a synonym ("AIR", "Ex Works") resolves to its entry.
+        $catalogs = Registry::resource('catalogs');
+        $catalog = $type === 'code' ? ($catalogs['fieldCatalogs'][$definition['id']] ?? null) : null;
+        if ($catalog !== null) {
+            $codes = array_column($catalogs['lists'][$catalog], 'code');
+            foreach ($attempts as $raw) {
+                $code = $this->normalizer->value($definition, $raw, null, '');
+                if (is_string($code) && in_array($code, $codes, true)) return $code;
+                if (in_array(strtoupper(trim($raw)), $codes, true)) return strtoupper(trim($raw));
+            }
+        }
         foreach ($attempts as $raw) {
             try {
                 return match ($type) {

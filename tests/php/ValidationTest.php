@@ -16,13 +16,16 @@ test('conflicts, party cycles, missing rates and unknown source lines block the 
     $v=new Customs\Domain\Validator(new Customs\Domain\Registry());
     foreach(['conflict','cycle','rate','group','tariff'] as $case){
         $s=completeDraftState();
-        if($case==='conflict')$s['draft']['fieldStates']['goods/goods-1/grossMass']['conflict']=true;
+        if($case==='conflict'){$s['draft']['fieldStates']['goods/goods-1/grossMass']['conflict']=true;$s['draft']['goods'][0]['grossMass']=null;}
         if($case==='cycle')$s['draft']['parties'][0]['sameAsRole']='seller';
         if($case==='rate')$s['draft']['rates']=[];
         if($case==='group')$s['draft']['goods'][0]['sourceLineIds']=['unknown-source-line'];
         if($case==='tariff')$s['draft']['goods'][0]['tariffConfirmed']=false;
         truth(!$v->validate($s)['valid'],$case);
     }
+    // A filled field with variants from other documents is not a conflict: the variants stay in the source window.
+    $s=completeDraftState();$s['draft']['fieldStates']['goods/goods-1/grossMass']['conflict']=true;
+    truth(!in_array('CONFLICT',array_column((new Customs\Domain\ReviewValidator())->validate($s)['errors'],'code'),true),'filled conflict');
 });
 test('shared invoice and pallets do not duplicate identity; grouping rejects inconsistent classification',function():void{
     $s=completeDraftState(2);$model=new Customs\Domain\Entities(new Customs\Domain\Registry());

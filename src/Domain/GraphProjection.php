@@ -39,6 +39,10 @@ final class GraphProjection
                 $displayValue=$country===null?null:['code'=>$countryCode,'name'=>$country['name']];
                 if($displayValue===null)$status='missing';
             }
+            if($graph['id']==='16') {
+                $codes=CompactGraphs::originCountries($draft['goods']);$country=count($codes)===1?(new Classifiers())->country($codes[0]):null;
+                $displayValue=$codes===[]?null:(count($codes)>1?['code'=>null,'name'=>'РАЗНЫЕ']:['code'=>$codes[0],'name'=>$country['name']??$codes[0]]);
+            }
             if(in_array($graph['id'],['15a','17a'],true)) {
                 $countryCode=$entries[0]['value']??null;$country=is_string($countryCode)?(new Classifiers())->country($countryCode):null;
                 $displayValue=$country===null?null:['code'=>$countryCode,'name'=>$country['name']];

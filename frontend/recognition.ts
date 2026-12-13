@@ -14,7 +14,7 @@ export function recognitionProgress(session:Session) {
   return {active:session.phase==='recognizing',total,recognized,failed,mapping:total>0&&recognized+failed===total,terminal:session.phase==='documents'&&activeJobs.length===0};
 }
 
-export const MAPPING_STAGE='Документы распознаны. Определяем виды и заполняем графы с помощью ИИ — обычно 1–3 минуты';
+export const MAPPING_STAGE='Документы распознаны. Определяем виды и заполняем графы с помощью ИИ — обычно 2–5 минут';
 
 /** 47000 -> "47 с", 107000 -> "1 мин 47 с". */
 export function formatElapsed(ms:number):string {

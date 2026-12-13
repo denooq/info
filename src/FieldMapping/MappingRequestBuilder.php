@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Customs\FieldMapping;
 
+use Customs\Domain\Registry;
+
 /**
  * Builds the single model request: full text of every recognized document plus the target field list.
  * Priorities are deliberately not sent; the backend applies them (PrioritySelector).
@@ -26,19 +28,45 @@ final class MappingRequestBuilder
      */
     public function user(array $ocr, array $targets, array $tasks = ['goodsLines', 'documentRecords', 'candidates']): string
     {
-        $payload = [
-            'tasks' => array_values($tasks),
-            'documents' => $this->documents($ocr),
-            'fields' => array_map(static fn(array $target): array => [
+        $catalogs = Registry::resource('catalogs');
+        $used = [];
+        $fields = array_map(static function (array $target) use ($catalogs, &$used): array {
+            $field = [
                 'graphId' => $target['graphId'],
                 'graph' => $target['graphTitle'],
                 'field' => $target['field'],
                 'label' => $target['label'],
                 'type' => $target['type'],
                 'scope' => $target['scope'],
-            ], array_values($targets)),
+            ];
+            $catalog = $catalogs['fieldCatalogs'][$target['field']] ?? null;
+            if ($catalog !== null) { $field['catalog'] = $catalog; $used[$catalog] = true; }
+            return $field;
+        }, array_values($targets));
+        $payload = [
+            'tasks' => array_values($tasks),
+            'documents' => $this->documents($ocr),
+            'fields' => $fields,
+            'catalogs' => (object) self::catalogs($catalogs, array_keys($used)),
         ];
         return json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Complete lists sent with the request (code and name of each entry). Countries and currencies are large and
+     * follow ISO codes from the prompt; partial sample lists are not sent so the model is not pushed to a wrong code.
+     */
+    public const SENT_CATALOGS = ['transportModes', 'deliveryTerms'];
+
+    public static function catalogs(array $catalogs, array $names): array
+    {
+        $result = [];
+        foreach ($names as $name) {
+            $list = $catalogs['lists'][$name] ?? [];
+            if ($list === [] || !in_array($name, self::SENT_CATALOGS, true)) continue;
+            $result[$name] = array_map(static fn(array $entry): array => ['code' => $entry['code'], 'name' => $entry['label']], $list);
+        }
+        return $result;
     }
 
     /** Recognized documents with page text; image placeholders carry no information and are dropped. */

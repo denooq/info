@@ -33,10 +33,12 @@ export function FieldRow({ field, row, entityId, session, registry, busy, onChan
   if((meta?.needsReview||meta?.conflict)&&['manual','selected'].includes(meta?.status??'')&&value!==null&&!choices.some(c=>JSON.stringify(c.value)===JSON.stringify(value)))choices.push({id:manualChoice,address,fieldId:field.id,entityId,value,unit:field.unit??null,valid:true,issues:[],evidenceIds:meta?.evidenceIds??[]});
   const sourceIds = meta?.evidenceIds?.length ? meta.evidenceIds : candidates.length === 1 ? candidates[0].evidenceIds ?? [] : [];
   const sources = sourceIds.map(id => session.evidence[id]).filter(Boolean);
-  const conflict = !!(meta?.conflict || meta?.needsReview);
+  const empty = renderedValue === '';
+  // Variants of a filled field stay in the source window; only an empty field is highlighted.
+  const conflict = empty && !!(meta?.conflict || meta?.needsReview);
   // Rejected AI candidates of an empty, untouched field: shown with their quote and offered as a manual value.
-  const rejected = choices.length === 0 && !['manual','selected'].includes(meta?.status ?? '') && !meta?.evidenceIds?.length ? candidates.filter(c => !c.valid) : [];
-  const warnings = choices.length === 0 && !['manual','selected'].includes(meta?.status ?? '') ? [...new Set(candidates.filter(c => !c.valid).flatMap(c => c.issues))] : [];
+  const rejected = empty && choices.length === 0 && !['manual','selected'].includes(meta?.status ?? '') && !meta?.evidenceIds?.length ? candidates.filter(c => !c.valid) : [];
+  const warnings = rejected.length > 0 ? [...new Set(rejected.flatMap(c => c.issues))] : [];
   const errors = showValidationErrors ? session.validation.errors.filter(e => e.address === address) : [];
   const fixed = field.acquisition.includes('calculated') || Object.hasOwn(field, 'fixedValue') || (field.scope === 'party' && field.key === 'role') || (field.scope === 'transport' && field.key === 'stage') || field.id === 'document.dateRequired' || (field.id==='document.kind' && (row._requiredPlaceholder===true||row._recordPlaceholder===true)) || (session.capabilities?.nbkRates===true && ['declaration.calculationDate','rate.date'].includes(field.id)) || (field.scope==='goods' && !!row._tariff && (['additionalUnitRequired','additionalUnit','secondaryAdditionalUnitRequired','secondaryAdditionalUnit'].includes(field.key) || field.key==='dutyQuantity' && meta?.status==='linked'));
   async function save(next: Value) {

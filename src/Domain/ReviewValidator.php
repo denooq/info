@@ -79,8 +79,9 @@ final class ReviewValidator
         if(!$required&&is_array($field['requiredWhen']))return;
         if(isset($state['draft']['invalidInputs'][$address])){$this->error($target,$graphId,'VALUE',$state['draft']['invalidInputs'][$address]['message']);return;}
         $meta=$state['draft']['fieldStates'][$address]??[];$value=$row[$field['key']]??null;
-        if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($target,$graphId,'CONFLICT','Выберите источник или подтвердите значение в этой графе.');
-        if(Conditions::missing($value)||$value===GraphProjection::UNAVAILABLE){if($required)$this->error($target,$graphId,'REQUIRED','Заполните обязательное значение графы.');return;}
+        if(Conditions::missing($value)||$value===GraphProjection::UNAVAILABLE){
+            if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($target,$graphId,'CONFLICT','Выберите источник или подтвердите значение в этой графе.');
+            if($required)$this->error($target,$graphId,'REQUIRED','Заполните обязательное значение графы.');return;}
         foreach((new Normalizer())->issues($field,$value) as $message) {
             $catalog=Registry::resource('catalogs')['fieldCatalogs'][$field['id']]??null;
             if(str_contains($message,'справочник')&&!in_array($catalog,['countries','documentKinds'],true)&&$field['id']!=='goods.commodityCode'&&(in_array($meta['status']??'',['manual','selected'],true)||($meta['status']??'')==='nbk'))continue;

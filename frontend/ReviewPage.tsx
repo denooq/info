@@ -79,14 +79,14 @@ export function ReviewPage(props:Props) {
     if(item?.kind==='inactive')return null;
     const suffix=goods&&goodsIndex>0?`-goods-${goodsIndex+1}`:'';const titleId=`graph-title-${g.id}${suffix}`;
     const editor=registry.editors?.graphs.find(e=>e.graphId===g.id);const text=item&&['text','code-text','signature'].includes(item.kind);
-    const country=['15','17'].includes(g.id)?session.graphProjection?.graphs.find(row=>row.id===g.id)?.displayValue as {code?:string;name?:string}|null:null;
+    const country=['15','16','17'].includes(g.id)?session.graphProjection?.graphs.find(row=>row.id===g.id)?.displayValue as {code?:string;name?:string}|null:null;
     const warning=!!item&&item.status==='conflict';
     const card=<GraphCard key={`${g.id}${suffix}`} graph={g} suffix={suffix} note={GRAPH_NOTES[g.id]} warning={warning}>
       {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:<>
         {(g.id==='9'||g.id==='14')&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
-        {g.id==='15'||g.id==='17'?<p className="graph-country-name">{country?.name??item.value??'не удалось заполнить автоматически'}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
+        {['15','16','17'].includes(g.id)?<p className="graph-country-name">{country?.name??item.value??'не удалось заполнить автоматически'}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
         {text&&!((g.id==='9'||g.id==='14')&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} busy={busy} hint={editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
-        {item.kind==='readonly'&&!['15','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
+        {item.kind==='readonly'&&!['15','16','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
         {g.id==='6'&&<>
           {session.draft.packages.filter(p=>session.draft.packages.length>1||p._fromCount!==true).map(p=><PackageEditor key={p.id} row={p} busy={busy} onSave={entity} errors={mappingError?[]:validation.errors.filter(e=>e.address.startsWith(`package/${p.id}/`)).map(e=>e.message)}/>)}
           <PackageCreator goods={session.draft.goods} initialGoodsIds={[]} busy={busy} onCreate={props.onEntity}/>
