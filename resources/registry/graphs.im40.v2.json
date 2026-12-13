@@ -661,7 +661,8 @@
             "parentGraph": null,
             "scope": "declaration",
             "fieldBindings": [
-                "declaration.container"
+                "declaration.container",
+                "declaration.containerNumbers"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1045,7 +1046,7 @@
                 "goods.model",
                 "goods.article",
                 "goods.groupConfirmed",
-                "declaration.containerNumbers"
+                "goods.containerNumbers"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1296,9 +1297,7 @@
             "parentGraph": null,
             "scope": "goods",
             "fieldBindings": [
-                "goods.hasQuota",
-                "goods.quotaQuantity",
-                "goods.quotaUnit"
+                "goods.hasQuota"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1358,10 +1357,7 @@
             "fieldBindings": [
                 "goods.additionalUnitRequired",
                 "goods.additionalUnit",
-                "goods.additionalQuantity",
-                "goods.secondaryAdditionalUnitRequired",
-                "goods.secondaryAdditionalUnit",
-                "goods.secondaryAdditionalQuantity"
+                "goods.additionalQuantity"
             ],
             "fillMode": "mixed",
             "requiredWhen": true,

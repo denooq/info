@@ -13,9 +13,9 @@ final class XmlProfiles
     public function requireSupported(array $snapshot):void
     {
         $d=$snapshot['data']['draft'];$unsupported=[];
-        foreach(['container','specificationsApplicable','referenceApplicable','deferment'] as $key)if($d['declaration'][$key]===true)$unsupported[]='declaration/_/'.$key;
+        foreach(['specificationsApplicable','referenceApplicable','deferment'] as $key)if($d['declaration'][$key]===true)$unsupported[]='declaration/_/'.$key;
         foreach($d['goods'] as $g) {
-            foreach(['hasQuota','hasPreviousDocument','additionalUnitRequired','secondaryAdditionalUnitRequired','hasPreference'] as $key)if(($g[$key]??null)===true)$unsupported[]='goods/'.$g['id'].'/'.$key;
+            foreach(['hasQuota','hasPreviousDocument','additionalUnitRequired','hasPreference'] as $key)if(($g[$key]??null)===true)$unsupported[]='goods/'.$g['id'].'/'.$key;
             if (($g['dutyFormula']??'advalorem')!=='advalorem') $unsupported[]='goods/'.$g['id'].'/dutyFormula';
         }
         foreach($snapshot['data']['calculation']['items'] as $g)foreach(['deductionValue','indirectValue'] as $key)if(!D::of($g[$key])->isZero())$unsupported[]='goods/'.$g['id'].'/'.$key;
@@ -63,6 +63,8 @@ final class XmlProfiles
             if($g['manufacturer']!==null){$m=$x->add($gi,'cacdo:ManufacturerDetails');$x->add($m,'csdo:SubjectName',$g['manufacturer']);}
             $measure=$x->add($gi,'cacdo:GoodsMeasureDetails');$x->add($measure,'casdo:GoodsMeasure',$g['netMass'],['measurementUnitCode'=>'166','measurementUnitCodeListId'=>'2016']);
             $package=$x->add($item,'cacdo:CargoPackagePalletDetails');$x->add($package,'casdo:PackageAvailabilityCode','1');$x->add($package,'casdo:CargoQuantity',$g['packageQuantity']);$p=$x->add($package,'cacdo:PackagePalletDetails');$x->add($p,'casdo:InformationKindCode','0');$x->add($p,'csdo:PackageKindCode',$g['packageKind'],['codeListId'=>'2013']);$x->add($p,'csdo:PackageQuantity',$g['packageQuantity']);
+            // Graph 31: the containers of the goods item (local profile element, no official XSD was provided).
+            if((array)($g['containerNumbers']??[])!==[]){$containers=$x->add($item,'cacdo:ContainerDetails');foreach($g['containerNumbers'] as $number)$x->add($containers,'casdo:ContainerId',$number);}
             $this->country($x,$item,'OriginCountryDetails',$g['originCountry']);
             $preference=$x->add($item,'cacdo:PreferenceDetails');foreach(['CustomsClearanceChargesPrefCode'=>'preferenceFee','CustomsDutyPrefCode'=>'preferenceDuty','ExcisePrefCode'=>'preferenceExcise','VATPrefCode'=>'preferenceVat'] as $name=>$key)$x->add($preference,'casdo:'.$name,$g[$key],['codeListId'=>'2008']);
             $procedure=$x->add($item,'cacdo:CustomsProcedureDetails');$x->add($procedure,'casdo:CustomsProcedureCode','40',['codeListId'=>'2002']);$x->add($procedure,'casdo:PreviousCustomsProcedureModeCode',$g['previousProcedure'],['codeListId'=>'2002']);$x->add($procedure,'casdo:GoodsMoveFeatureCode',$g['movementFeature'],['codeListId'=>'2003']);

@@ -7,7 +7,7 @@ final class TariffDefaults
     public const VERSION = 'tariff-units-v2';
     /** Nomenclature unit code of pieces ("шт"). */
     public const PIECES = '796';
-    public const UNIT_FIELDS = ['additionalUnitRequired','additionalUnit','secondaryAdditionalUnitRequired','secondaryAdditionalUnit'];
+    public const UNIT_FIELDS = ['additionalUnitRequired','additionalUnit'];
 
     public function apply(array $state): array
     {
@@ -37,25 +37,27 @@ final class TariffDefaults
                 }
             }
             $units = $entry['units']['additional_unit_codes'];
-            foreach ([['additionalUnitRequired','additionalUnit','additionalQuantity',0], ['secondaryAdditionalUnitRequired','secondaryAdditionalUnit','secondaryAdditionalQuantity',1]] as [$flag,$unit,$quantity,$index]) {
-                $newUnit = $units[$index] ?? null;
+            // Graph 41 is one unit: the first one the code allows, or another allowed one the user chose in the arrow window.
+            foreach ([['additionalUnitRequired','additionalUnit','additionalQuantity']] as [$flag,$unit,$quantity]) {
+                $unitStatus = $state['draft']['fieldStates'][$prefix.$unit]['status'] ?? null;
+                $chosen = in_array($unitStatus, ['selected','manual'], true) && in_array($goods[$unit] ?? null, $units, true);
+                $newUnit = $chosen ? $goods[$unit] : ($units[0] ?? null);
                 // The invoice line quantity found by the AI is a piece count: it stays when the unit first becomes "шт" (796),
                 // also when the AI wrote the document's own unit ("pcs") before the catalogue unit replaced it.
                 $quantityMeta = $state['draft']['fieldStates'][$prefix.$quantity] ?? [];
                 $fromDocument = ($quantityMeta['status'] ?? null) === 'auto' && ($quantityMeta['evidenceIds'] ?? []) !== [];
-                $unitStatus = $state['draft']['fieldStates'][$prefix.$unit]['status'] ?? null;
                 $unitFromDocument = ($goods[$unit] ?? null) === null || $unitStatus === 'auto';
                 $pieces = $newUnit === self::PIECES && $unitFromDocument && $fromDocument;
                 $unused = $newUnit === null && $fromDocument;
                 if (($goods[$quantity] ?? null) !== null && ((($goods[$unit] ?? null) !== $newUnit && !$pieces) || $unused)) $this->set($state, $goods, $quantity, null, $evidence);
                 $this->set($state, $goods, $flag, $newUnit !== null, $evidence);
-                $this->set($state, $goods, $unit, $newUnit, $evidence);
+                if (!$chosen) $this->set($state, $goods, $unit, $newUnit, $evidence);
             }
             $goods['_tariff'] = $entry;
             $linked = self::linkedQuantity($goods);
             $quantityStatus = $state['draft']['fieldStates'][$prefix.'dutyQuantity']['status'] ?? '';
             $quantityEvidence = $evidence;
-            foreach (($goods['dutyQuantityBasis'] ?? '') === 'net_mass' ? ['netMass'] : ['additionalQuantity','secondaryAdditionalQuantity'] as $key) $quantityEvidence = [...$quantityEvidence, ...($state['draft']['fieldStates'][$prefix.$key]['evidenceIds'] ?? [])];
+            foreach (($goods['dutyQuantityBasis'] ?? '') === 'net_mass' ? ['netMass'] : ['additionalQuantity'] as $key) $quantityEvidence = [...$quantityEvidence, ...($state['draft']['fieldStates'][$prefix.$key]['evidenceIds'] ?? [])];
             if ($linked !== null || (($goods['dutyFormula'] ?? '') !== 'advalorem' && ($goods['dutyQuantityBasis'] ?? '') === 'net_mass')) $this->set($state, $goods, 'dutyQuantity', $linked, array_values(array_unique($quantityEvidence)), 'linked');
             elseif ($quantityStatus === 'linked') $this->set($state, $goods, 'dutyQuantity', null, $evidence);
             elseif ($changedCode && ($quantityStatus !== 'manual' || $previousQuantityContext!==[$goods['dutyQuantityBasis']??null,$goods['dutyUnitCode']??null,$entry['units']['qualifier']??null])) $this->set($state, $goods, 'dutyQuantity', null, $evidence);

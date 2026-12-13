@@ -62,7 +62,7 @@ final class TariffEngine
         $target = $goods['dutyUnitCode'] ?? null;
         // Only dimensionally identical measures are interchangeable. Pair/item and pure/total alcohol are distinct.
         $units = ['796' => ['count','1'], '797' => ['count','100'], '798' => ['count','1000'], '112' => ['volume','1'], '130' => ['volume','1000'], '055' => ['area','1'], '715' => ['pairs','1']];
-        foreach ([['additionalUnit','additionalQuantity'], ['secondaryAdditionalUnit','secondaryAdditionalQuantity']] as [$unitKey,$quantityKey]) {
+        foreach ([['additionalUnit','additionalQuantity']] as [$unitKey,$quantityKey]) {
             $source = $goods[$unitKey] ?? null; $quantity = $goods[$quantityKey] ?? null;
             if (!isset($units[$source], $units[$target]) || $units[$source][0] !== $units[$target][0] || $quantity === null) continue;
             return (string) D::of($quantity)->multipliedBy($units[$source][1])->dividedByExact($units[$target][1])->strippedOfTrailingZeros();

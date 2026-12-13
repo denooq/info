@@ -30,7 +30,8 @@ final class CompactGraphs
                 if (!$selectedByPriority && $saved === null && $editor['editorKind']!=='documents' && count($choices) === 1) { $value = $choices[0]['value']; $evidence = $choices[0]['evidenceIds']; }
                 if (!$selectedByPriority && $saved === null && $editor['editorKind']!=='documents' && count($choices) > 1) $value = null;
                 $inputs = [];
-                foreach ($editor['visibleInputs'] as $fieldId) {
+                $popup = [];
+                foreach ([...$editor['visibleInputs'], ...($editor['popupFields'] ?? [])] as $position => $fieldId) {
                     $field = $registry->field($fieldId);
                     $sourceGraph = $graph;
                     if ($graph['id'] === '15') $sourceGraph = (new GraphRegistry())->graph('15a');
@@ -38,7 +39,8 @@ final class CompactGraphs
                         if ($field['scope'] === 'goods' && $editor['scope'] === 'goods' && $row['id'] !== $id) continue;
                         $entityId = $field['scope'] === 'declaration' ? null : $row['id'];
                         $inputAddress = Draft::address($field['scope'], $entityId, $field['key']);
-                        $inputs[] = ['fieldId'=>$fieldId,'entityId'=>$entityId,'address'=>$inputAddress,'value'=>$draft['invalidInputs'][$inputAddress]['raw'] ?? $row[$field['key']] ?? null,'required'=>Conditions::evaluate($field['requiredWhen'], $row)];
+                        $input = ['fieldId'=>$fieldId,'entityId'=>$entityId,'address'=>$inputAddress,'value'=>$draft['invalidInputs'][$inputAddress]['raw'] ?? $row[$field['key']] ?? null,'required'=>Conditions::evaluate($field['requiredWhen'], $row)];
+                        if ($position < count($editor['visibleInputs'])) $inputs[] = $input; else $popup[] = $input;
                     }
                 }
                 $pending = $graph['calculationStage'] === 'result' && !$this->current($state);
@@ -53,8 +55,18 @@ final class CompactGraphs
                 if($saved!==null&&($saved['status']??'')==='selected'&&$evidence===[]&&$status!=='conflict')$status='manual';
                 $origin = $saved === null && $status === 'auto' && $evidence === [] ? $this->origin($draft, $graph, $id) : null;
                 $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'origin'=>$origin,'mirrorOf'=>null,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
+                if ($editor['editorKind'] === 'popup-fields') $result[array_key_last($result)]['popupInputs'] = $popup;
             }
         }
+        foreach ($result as &$item) if ($item['graphId'] === '41' && $item['entityId'] !== null) {
+            $goods = array_column($draft['goods'], null, 'id')[$item['entityId']] ?? [];
+            $item['value'] = self::unitText($goods) ?: $item['value'];
+            $item['choices'] = self::unitChoices($goods);
+        }
+        unset($item);
+        // Graphs 18/21: the format example follows the transport mode (graph 26 for 18, graph 25 for 21).
+        foreach ($result as &$item) if ($item['entityId'] === null && in_array($item['graphId'], ['18','21'], true)) $item['hint'] = self::vehicleHint($this->transportRow($draft, $item['graphId'] === '18' ? 'arrival' : 'border')['mode'] ?? null);
+        unset($item);
         return $this->mirror($draft, $result);
     }
 
@@ -73,7 +85,7 @@ final class CompactGraphs
             $source = $items[$byGraph[$sourceId]];
             if ((string)$graphId === '21') {
                 // Graph 21 repeats graph 18 without trailers; empty for rail and post, only the vehicle count under transit.
-                $border = self::borderFromArrival($draft, isset($draft['graphTexts'][self::address('18', null)]) ? (string)$source['value'] : null);
+                $border = self::borderFromArrival($draft);
                 if ($border === null) { $items[$index] = [...$item, 'value'=>null, 'status'=>'not_applicable', 'origin'=>null, 'mirrorOf'=>$sourceId, 'evidenceIds'=>[], 'error'=>null]; continue; }
                 $source['value'] = $border;
             }
@@ -103,8 +115,8 @@ final class CompactGraphs
         return $result;
     }
 
-    /** Graph 21 derived from the arrival transport (graph 18); null when graph 21 is not filled at all. */
-    public static function borderFromArrival(array $draft, ?string $arrivalText = null): ?string
+    /** Graph 21 derived from the arrival transport (graph 18) without trailers; null when graph 21 is not filled at all. */
+    public static function borderFromArrival(array $draft): ?string
     {
         $rows = []; foreach ($draft['transports'] ?? [] as $row) $rows[$row['stage'] ?? ''] = $row;
         $arrival = $rows['arrival'] ?? []; $border = $rows['border'] ?? [];
@@ -112,11 +124,93 @@ final class CompactGraphs
         $vehicles = self::vehicles(is_string($arrival['registration'] ?? null) ? $arrival['registration'] : null);
         if (in_array(self::TRANSIT_DOCUMENT, array_map(fn(array $d): string => (string)($d['kind'] ?? ''), $draft['documents'] ?? []), true))
             return $vehicles === [] ? null : (string)count(array_merge(...$vehicles));
-        // A graph 18 text typed by the user is repeated with the trailers ("/994AQQ11") taken out.
-        if ($arrivalText !== null) return trim(preg_replace('#/[^\s;,]+#u', '', $arrivalText) ?? $arrivalText);
-        $tractors = implode(';', array_map(fn(array $parts): string => $parts[0], $vehicles));
-        $values = array_values(array_filter([$tractors, $arrival['country'] ?? null, $arrival['transportType'] ?? null], fn($v): bool => $v !== null && $v !== '' && $v !== GraphProjection::UNAVAILABLE));
-        return $values === [] ? null : implode('; ', array_map('strval', $values));
+        $text = self::vehicleText([...$arrival, 'mode' => $border['mode'] ?? ($arrival['mode'] ?? null)], '21');
+        return $text === '' ? null : $text;
+    }
+
+    /** Graph 41 as one field «количество/обозначение/код» with 6 decimals: «100.000000/ШТ./796», «/М/006» without a quantity. */
+    /** Graph 36: the preference codes for fees, duty, excise and VAT written together ("ОО" + "ОО" + "Z" + "ОО" = "ООООZОО"). */
+    public static function preferenceText(array $goods): ?string
+    {
+        $codes = array_map(fn($key) => (string) ($goods[$key] ?? ''), ['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat']);
+        return implode('', $codes) === '' ? null : implode('', $codes);
+    }
+
+    public static function unitText(array $goods): string
+    {
+        $code = $goods['additionalUnit'] ?? null;
+        if (!is_string($code) || $code === '') return '';
+        $quantity = $goods['additionalQuantity'] ?? null;
+        try { $quantity = $quantity === null || $quantity === '' ? '' : (string) \Brick\Math\BigDecimal::of((string) $quantity)->toScale(6, \Brick\Math\RoundingMode::HalfUp); }
+        catch (\Throwable) { $quantity = (string) $quantity; }
+        return $quantity . '/' . self::unitSymbol($code) . '/' . $code;
+    }
+
+    public static function unitSymbol(string $code): string
+    {
+        foreach (Registry::resource('catalogs')['lists']['nomenclatureUnits'] ?? [] as $unit) if (($unit['code'] ?? null) === $code) return (string) ($unit['symbol'] ?? $unit['label'] ?? $code);
+        return $code;
+    }
+
+    /** Units the TN VED code allows for graph 41 other than the current one: choices of the arrow window. */
+    public static function unitChoices(array $goods): array
+    {
+        $choices = [];
+        foreach ($goods['_tariff']['units']['additional_unit_codes'] ?? [] as $code) {
+            if ($code === ($goods['additionalUnit'] ?? null)) continue;
+            $choices[] = ['id' => 'unit-' . $code, 'kind' => 'unit', 'value' => '/' . self::unitSymbol($code) . '/' . $code, 'label' => self::unitSymbol($code) . ' (' . $code . ')', 'unit' => $code, 'evidenceIds' => []];
+        }
+        return $choices;
+    }
+
+    /** Rail cars carry no registration country in graph 18. */
+    public const NO_COUNTRY_MODES = ['20'];
+
+    /**
+     * Graphs 18 and 21 as one field: "count:ids, country". "/" joins a tractor and its trailers, ";" separates vehicles;
+     * graph 18 counts every id, graph 21 only the tractors ("2:944AKU11/994AQQ11, KZ" -> "1:944AKU11, KZ").
+     */
+    public static function vehicleText(array $row, string $graphId): string
+    {
+        $vehicles = self::vehicles(is_string($row['registration'] ?? null) ? $row['registration'] : null);
+        if ($vehicles === []) return '';
+        if ($graphId === '21') $vehicles = array_map(fn(array $parts): array => [$parts[0]], $vehicles);
+        $count = count(array_merge(...$vehicles));
+        $text = $count . ':' . implode(';', array_map(fn(array $parts): string => implode('/', $parts), $vehicles));
+        $country = $row['country'] ?? null;
+        if (!in_array((string)($row['mode'] ?? ''), self::NO_COUNTRY_MODES, true) && is_string($country) && $country !== '' && $country !== GraphProjection::UNAVAILABLE) $text .= ', ' . $country;
+        return $text;
+    }
+
+    /** @return array{vehicles: string, country: ?string} parsed graph 18/21 text; the leading count is recomputed. */
+    public static function parseVehicles(string $text): array
+    {
+        $text = trim($text);
+        if ($text === '') return ['vehicles' => '', 'country' => null];
+        if (!preg_match('/^(?:\d+\s*:\s*)?([^,]+?)\s*(?:,\s*([A-Za-z]{2}|\d{2}))?$/u', $text, $match)) throw new ApiError('GRAPH_FORMAT', self::VEHICLE_FORMAT, 422);
+        $vehicles = self::vehicles($match[1]);
+        foreach ($vehicles as $parts) foreach ($parts as $id) if (!preg_match('/^[\p{L}\p{N}][\p{L}\p{N} .\-]*$/u', $id)) throw new ApiError('GRAPH_FORMAT', self::VEHICLE_FORMAT, 422);
+        if ($vehicles === []) throw new ApiError('GRAPH_FORMAT', self::VEHICLE_FORMAT, 422);
+        return ['vehicles' => implode(';', array_map(fn(array $parts): string => implode('/', $parts), $vehicles)), 'country' => isset($match[2]) && $match[2] !== '' ? strtoupper($match[2]) : null];
+    }
+
+    public const VEHICLE_FORMAT = 'Формат: количество:номера, страна — «/» между тягачом и прицепом, «;» между ТС (2:944AKU11/994AQQ11, KZ).';
+
+    /** Example of graphs 18/21 by transport mode. */
+    public static function vehicleHint(?string $mode): string
+    {
+        return match (true) {
+            $mode === '40' => '1:KC908, CN — номер рейса, страна регистрации воздушного судна, если указана',
+            $mode === '20' => '2:12345678;87654321 — номера вагонов, без страны',
+            $mode === '10' => '1:MAERSK KENDAL, DK — название судна и страна',
+            default => '2:944AKU11/994AQQ11, KZ — тягач/прицеп, «;» между ТС, страна регистрации',
+        };
+    }
+
+    private function transportRow(array $draft, ?string $stage): array
+    {
+        foreach ($draft['transports'] ?? [] as $row) if (($row['stage'] ?? null) === $stage) return $row;
+        return [];
     }
 
     /** Graph 16 as in the print form: the one origin country of graph 34, "РАЗНЫЕ" for several, empty without goods countries. */
@@ -197,7 +291,7 @@ final class CompactGraphs
             return null;
         }
         if (in_array($id, ['18','21'], true)) {
-            foreach ($draft['transports'] as $row) if ($row['stage'] === $graph['entityRole']) return $this->parts($row, ['registration','country','transportType']) ?: null;
+            foreach ($draft['transports'] as $row) if ($row['stage'] === $graph['entityRole']) return self::vehicleText($row, $id) ?: null;
         }
         if ($graph['calculationStage'] === 'result') {
             if (!$this->current($state)) return null;
@@ -213,16 +307,16 @@ final class CompactGraphs
             '5' => (string)count($draft['goods']),
             '6' => isset($d['packageCount']) ? (string)$d['packageCount'] : null,
             '11' => $d['tradeCountry'], '15' => $d['dispatchCountry'], '16' => self::originText($draft['goods']), '17' => self::countryText($d['destinationCountry'] ?? null),
-            '19' => $d['container']===null?null:($d['container']?$this->compound($d,['container','containerNumbers']):'Нет'),
-            '20' => $this->compound($d, ['deliveryCode','deliveryPlace']),
+            '19' => ($d['container'] ?? null) === null ? null : (($d['container'] ? '1' : '0')),
+            '20' => trim(($d['deliveryCode'] ?? '').' '.($d['deliveryPlace'] ?? '')) ?: null,
             '22' => $this->parts($d, ['invoiceCurrency','invoiceTotal']),
             '23' => $d['invoiceCurrency'] === 'KZT' ? '1 KZT = 1 KZT' : null,
             '24' => $this->compound($d, ['transactionCode','transactionFeature']),
             '29' => $this->parts($d, ['borderOfficeCode','borderOfficeCountry','borderOfficeName']) ?: null,
-            '30' => $this->parts($d, ['locationCode','locationRegistration','locationCountry','locationOfficeCode','locationAddress']) ?: null,
+            '30' => str_replace('; ', ', ', $this->parts($d, ['locationCode','locationOfficeCode',Conditions::missing($d['locationRegistration'] ?? null) ? 'locationAddress' : 'locationRegistration'])) ?: null,
             '31' => $this->parts($goods ?? [], ['description','packageKind','packageQuantity','manufacturer','tradeMark','brand','model','article']) ?: null,
             '32' => isset($goods['ordinal']) ? (string)$goods['ordinal'] : null,
-            '36' => $this->compound($goods ?? [], ['hasPreference','preferenceFee','preferenceDuty','preferenceExcise','preferenceVat','preferenceBasis']),
+            '36' => self::preferenceText($goods ?? []),
             '37' => $this->compound(['procedure'=>$d['procedure'], ...($goods ?? [])], ['procedure','previousProcedure','movementFeature']),
             '43' => '1',
             '44' => GraphCodecs::documentText($draft['documents'],$goods['id'] ?? null),
@@ -267,7 +361,7 @@ final class CompactGraphs
         $registry = new Registry(); $graphs = new GraphRegistry(); $addresses = []; $order = [];
         foreach ($graph['fieldBindings'] as $fieldId) {
             $field = $registry->field($fieldId);
-            if (in_array($field['key'], ['sameAsRole','signatureDate','groupConfirmed'], true)) continue;
+            if (in_array($field['key'], ['sameAsRole','signatureDate','groupConfirmed','containerNumbers'], true)) continue;
             $order[] = $field['key'];
             foreach ($graphs->rows($state['draft'], $graph, $field) as $row) {
                 if ($field['scope'] === 'goods' && $row['id'] !== $goodsId) continue;
@@ -297,7 +391,7 @@ final class CompactGraphs
         foreach ($documents as $document) {
             if (array_filter($document['parts'], fn($values)=>count($values)>1) !== []) continue;
             $parts = array_map(fn($values)=>array_values($values)[0], $document['parts']);
-            $text = in_array($graph['id'],['20','24','36','37'],true) ? $this->compound($parts,$order) : $this->parts($parts, $order);
+            $text = in_array($graph['id'],['18','21'],true) ? self::vehicleText([...$this->transportRow($state['draft'], $graph['entityRole']), ...$parts], $graph['id']) : (in_array($graph['id'],['20','24','36','37'],true) ? $this->compound($parts,$order) : $this->parts($parts, $order));
             if ($text === '') continue;
             $id = 'graph-'.hash('sha256', json_encode([$graph['id'],$goodsId,\Customs\FieldMapping\DraftFiller::valueKey($text)], JSON_UNESCAPED_UNICODE));
             $evidence = array_values(array_unique($document['evidenceIds']));

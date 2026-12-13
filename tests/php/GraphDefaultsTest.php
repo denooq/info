@@ -47,7 +47,7 @@ test('transport mode follows the transport document kind', function (): void {
     same(false, $road['declaration']['container']);
     $air = GraphDefaults::apply(defaultsDraft(['02017']));
     same('40', transportMode($air, 'border'));
-    same(null, $air['declaration']['container']);
+    same(false, $air['declaration']['container']); // graph 19 is 0 without containers, whatever the transport
     $none = GraphDefaults::apply(defaultsDraft(['04021']));
     same('31', transportMode($none, 'border'));
     same('profile', $none['fieldStates']['transport/transport-border/mode']['status']);
@@ -65,7 +65,7 @@ test('a manual transport mode stays and a rule-owned mode follows removed docume
     $draft['documents'][0]['kind'] = '02011';
     $draft = GraphDefaults::apply($draft);
     same([null, '40'], [transportMode($draft, 'arrival'), transportMode($draft, 'border')]);
-    same(null, $draft['declaration']['container']);
+    same(false, $draft['declaration']['container']);
 });
 
 test('graph texts made only of defaults are labelled by origin in the projection', function (): void {

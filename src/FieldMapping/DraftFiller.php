@@ -81,6 +81,8 @@ final class DraftFiller
 
     private function fillField(array $state, array $field, array $documentIds): array
     {
+        // A saved mapping may still name a field the form no longer has (graph 41 second unit, graph 39 quota amount).
+        if (!isset($this->registry->fields()[$field['field']])) return $state;
         $definition = $this->registry->field($field['field']);
         [$scope, $key, $type] = self::CALCULATED_INPUTS[$field['field']] ?? [$definition['scope'], $definition['key'], $definition['type']];
         // A calculated graph (22 = sum of graph 42) keeps the document values only for reconciliation.

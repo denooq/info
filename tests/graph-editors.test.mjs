@@ -25,7 +25,8 @@ test('money mass date and quantities have declared typed controls',()=>{
   assert.deepEqual(field('42'),['goods.invoiceValue']);
   assert.deepEqual(field('35'),['goods.grossMass']);
   assert.deepEqual(field('38'),['goods.netMass']);
-  assert.ok(field('41').includes('goods.secondaryAdditionalQuantity'));
+  assert.ok(field('41').includes('goods.additionalQuantity'));
+  assert.ok(!manifest.graphs.flatMap(g=>g.visibleInputs).some(id=>/secondaryAdditional|quotaUnit|quotaQuantity/.test(id)));
   assert.ok(field('54').includes('declaration.signatureDate'));
   assert.ok(!manifest.graphs.flatMap(g=>g.visibleInputs).some(id=>/vatRate|feeBase|feeAdditional/.test(id)));
 });

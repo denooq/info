@@ -7,6 +7,7 @@ use Customs\Http\ApiError;
 final class GraphCodecs
 {
     public const HINTS = [
+        '18'=>CompactGraphs::VEHICLE_FORMAT, '21'=>CompactGraphs::VEHICLE_FORMAT,
         '19'=>'Да; номера контейнеров через запятую. Либо: Нет',
         '20'=>'CPT; ALMATY', '24'=>'010; 00',
         '36'=>'Нет; ОО; ОО; ОО; ОО — наличие льгот, сбор, пошлина, акциз, НДС. При льготе добавьте основание после точки с запятой.',
@@ -17,6 +18,7 @@ final class GraphCodecs
     public function parse(array $state, string $id, ?string $goodsId, string $text): array
     {
         if ($id === '44') return $this->documents($state,$goodsId,$text);
+        if ($id === '18' || $id === '21') return $this->vehicles($state,$id,$text);
         if (!isset(self::HINTS[$id])) return $state;
         $parts = array_map('trim',explode(';',$text));
         $fields = match($id) {
@@ -41,6 +43,19 @@ final class GraphCodecs
             $goods=array_column($state['draft']['goods'],null,'id')[$goodsId];
             if ($goods['hasPreference']===true && Conditions::missing($goods['preferenceBasis'])) throw new ApiError('GRAPH_FORMAT','Добавьте основание льготы шестой частью графы 36.',422);
         }
+        return $state;
+    }
+
+    /** Graphs 18/21: the vehicles and the registration country of the arrival or border transport row. */
+    private function vehicles(array $state, string $id, string $text): array
+    {
+        $stage = $id === '18' ? 'arrival' : 'border';
+        $rowId = null;
+        foreach ($state['draft']['transports'] as $row) if (($row['stage'] ?? null) === $stage) $rowId = $row['id'];
+        if ($rowId === null) throw new ApiError('GRAPH_FORMAT','Нет строки транспорта для графы '.$id.'.',422);
+        $parsed = CompactGraphs::parseVehicles($text);
+        $state = $this->set($state,'transport.registration',$rowId,$parsed['vehicles']);
+        if ($parsed['country'] !== null) $state = $this->set($state,'transport.country',$rowId,$parsed['country']);
         return $state;
     }
 

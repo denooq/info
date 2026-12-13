@@ -329,13 +329,15 @@
       "graphId": "19",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "code-text",
-      "visibleInputs": [],
+      "editorKind": "fields",
+      "visibleInputs": [
+        "declaration.containerNumbers"
+      ],
       "typedBindings": [
         "declaration.container",
         "declaration.containerNumbers"
       ],
-      "textBinding": "graphTexts/19",
+      "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": false,
       "childPositions": [],
@@ -349,13 +351,13 @@
       "graphId": "20",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "code-text",
+      "editorKind": "popup-fields",
       "visibleInputs": [],
       "typedBindings": [
         "declaration.deliveryCode",
         "declaration.deliveryPlace"
       ],
-      "textBinding": "graphTexts/20",
+      "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": false,
       "childPositions": [],
@@ -363,7 +365,11 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(20)"
+      "ruleSource": "DT:15(20)",
+      "popupFields": [
+        "declaration.deliveryCode",
+        "declaration.deliveryPlace"
+      ]
     },
     {
       "graphId": "21",
@@ -547,10 +553,15 @@
       "graphId": "30",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "text",
+      "editorKind": "popup-fields",
       "visibleInputs": [],
-      "typedBindings": [],
-      "textBinding": "graphTexts/30",
+      "typedBindings": [
+        "declaration.locationCode",
+        "declaration.locationOfficeCode",
+        "declaration.locationRegistration",
+        "declaration.locationAddress"
+      ],
+      "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": false,
       "childPositions": [],
@@ -558,15 +569,25 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(30)"
+      "ruleSource": "DT:15(30)",
+      "popupFields": [
+        "declaration.locationCode",
+        "declaration.locationOfficeCode",
+        "declaration.locationRegistration",
+        "declaration.locationAddress"
+      ]
     },
     {
       "graphId": "31",
       "scope": "goods",
       "entityRole": null,
       "editorKind": "text",
-      "visibleInputs": [],
-      "typedBindings": [],
+      "visibleInputs": [
+        "goods.containerNumbers"
+      ],
+      "typedBindings": [
+        "goods.containerNumbers"
+      ],
       "textBinding": "graphTexts/31",
       "requiredWhen": true,
       "readOnlyWhen": false,
@@ -661,7 +682,7 @@
       "graphId": "36",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "code-text",
+      "editorKind": "popup-fields",
       "visibleInputs": [],
       "typedBindings": [
         "goods.hasPreference",
@@ -671,7 +692,7 @@
         "goods.preferenceVat",
         "goods.preferenceBasis"
       ],
-      "textBinding": "graphTexts/36",
+      "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": false,
       "childPositions": [],
@@ -679,7 +700,15 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(36)"
+      "ruleSource": "DT:15(36)",
+      "popupFields": [
+        "goods.preferenceFee",
+        "goods.preferenceDuty",
+        "goods.preferenceExcise",
+        "goods.preferenceVat",
+        "goods.hasPreference",
+        "goods.preferenceBasis"
+      ]
     },
     {
       "graphId": "37",
@@ -727,16 +756,12 @@
       "graphId": "39",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "quota",
+      "editorKind": "fields",
       "visibleInputs": [
-        "goods.hasQuota",
-        "goods.quotaQuantity",
-        "goods.quotaUnit"
+        "goods.hasQuota"
       ],
       "typedBindings": [
-        "goods.hasQuota",
-        "goods.quotaQuantity",
-        "goods.quotaUnit"
+        "goods.hasQuota"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -772,15 +797,11 @@
       "editorKind": "quantities",
       "visibleInputs": [
         "goods.additionalQuantity",
-        "goods.additionalUnit",
-        "goods.secondaryAdditionalQuantity",
-        "goods.secondaryAdditionalUnit"
+        "goods.additionalUnit"
       ],
       "typedBindings": [
         "goods.additionalQuantity",
-        "goods.additionalUnit",
-        "goods.secondaryAdditionalQuantity",
-        "goods.secondaryAdditionalUnit"
+        "goods.additionalUnit"
       ],
       "textBinding": null,
       "requiredWhen": true,

@@ -49,7 +49,8 @@ final class DeclarationPrint
             $calc = $calculation['items'][$index] ?? null;
             $goods[] = [
                 'ordinal' => $index + 1,
-                'description' => $text('31', $row['id']),
+                'description' => trim($text('31', $row['id'])."
+".((array)($row['containerNumbers'] ?? []) === [] ? '' : 'Контейнеры: '.implode(', ', (array)$row['containerNumbers']))),
                 'commodityCode' => (string)($row['commodityCode'] ?? ''),
                 'intellectualProperty' => (string)($row['intellectualPropertyCode'] ?? ''),
                 'prohibitionCodes' => implode(', ', (array)($row['prohibitionCodes'] ?? [])),
@@ -59,8 +60,8 @@ final class DeclarationPrint
                 'preference' => implode('', array_map(fn($key) => (string)($row[$key] ?? ''), ['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'])),
                 'procedure' => (string)($d['procedure'] ?? '').(string)($row['previousProcedure'] ?? ''),
                 'movementFeature' => (string)($row['movementFeature'] ?? ''),
-                'quota' => ($row['hasQuota'] ?? false) === true ? ['quantity' => (string)($row['quotaQuantity'] ?? ''), 'unit' => (string)($row['quotaUnit'] ?? '')] : null,
-                'additionalUnit' => (string)($row['additionalUnit'] ?? ''),
+                'quota' => ($row['hasQuota'] ?? false) === true ? 'Да' : 'Нет',
+                'additionalUnit' => CompactGraphs::unitText($row),
                 'additionalQuantity' => self::decimal($row['additionalQuantity'] ?? null, 6),
                 'invoiceValue' => self::decimal($row['invoiceValue'] ?? null, 2),
                 'mos' => $text('43', $row['id']) ?: '1',
@@ -216,9 +217,9 @@ final class DeclarationPrint
         $b .= $this->box('36 Преференция', 763, 500, 880, 536, $v('preference'));
         $b .= $this->box('37 ПРОЦЕДУРА', 530, 536, 650, 570, $this->cells([$v('procedure'), $v('movementFeature')]), true);
         $b .= $this->box('38 Вес нетто (кг)', 650, 536, 763, 570, $v('netMass'));
-        $b .= $this->box('39 Квота', 763, 536, 880, 570, $g && $g['quota'] ? trim($g['quota']['quantity'].' '.$g['quota']['unit']) : '');
+        $b .= $this->box('39 Квота', 763, 536, 880, 570, $g ? $g['quota'] : '');
         $b .= $this->box('40 Общая декларация/Предшествующий документ', 530, 570, 880, 600, '');
-        $b .= $this->box('41 Дополнит.единицы', 530, 600, 650, 636, trim($v('additionalUnit').' '.$v('additionalQuantity')));
+        $b .= $this->box('41 Дополнит.единицы', 530, 600, 650, 636, $v('additionalUnit'));
         $b .= $this->box('42 Цена товара', 650, 600, 763, 636, $v('invoiceValue'));
         $b .= $this->box('43 Код МОС', 763, 600, 880, 636, $g ? $v('mos') : '');
         return $b;
@@ -233,9 +234,9 @@ final class DeclarationPrint
             $h .= '<tr><td rowspan="5" width="45%"><span class="lbl">31 Грузовые места и описание товаров</span><br>'.$this->text(self::cut($g['description'], 600)).'</td>';
             $h .= '<td width="10%"><span class="lbl">32 Товар</span><br>'.$g['ordinal'].'</td><td colspan="2"><span class="lbl">33 Код товара</span><br>'.$this->e(trim($g['commodityCode'].' '.$g['intellectualProperty'])).'</td></tr>';
             $h .= '<tr><td><span class="lbl">34 Код страны происх</span><br>'.$this->e($g['origin']).'</td><td><span class="lbl">35 Вес брутто (кг)</span><br>'.$g['grossMass'].'</td><td><span class="lbl">36 Преференция</span><br>'.$this->e($g['preference']).'</td></tr>';
-            $h .= '<tr><td><span class="lbl">37 ПРОЦЕДУРА</span><br>'.$this->e(trim($g['procedure'].' '.$g['movementFeature'])).'</td><td><span class="lbl">38 Вес нетто (кг)</span><br>'.$g['netMass'].'</td><td><span class="lbl">39 Квота</span><br>'.($g['quota'] ? $this->e(trim($g['quota']['quantity'].' '.$g['quota']['unit'])) : '').'</td></tr>';
+            $h .= '<tr><td><span class="lbl">37 ПРОЦЕДУРА</span><br>'.$this->e(trim($g['procedure'].' '.$g['movementFeature'])).'</td><td><span class="lbl">38 Вес нетто (кг)</span><br>'.$g['netMass'].'</td><td><span class="lbl">39 Квота</span><br>'.$this->e($g['quota']).'</td></tr>';
             $h .= '<tr><td colspan="3"><span class="lbl">40 Общая декларация/Предшествующий документ</span><br></td></tr>';
-            $h .= '<tr><td><span class="lbl">41 Дополнит.единицы</span><br>'.$this->e(trim($g['additionalUnit'].' '.$g['additionalQuantity'])).'</td><td><span class="lbl">42 Цена товара</span><br>'.$g['invoiceValue'].'</td><td><span class="lbl">43 Код МОС</span><br>'.$this->e($g['mos']).'</td></tr>';
+            $h .= '<tr><td><span class="lbl">41 Дополнит.единицы</span><br>'.$this->e($g['additionalUnit']).'</td><td><span class="lbl">42 Цена товара</span><br>'.$g['invoiceValue'].'</td><td><span class="lbl">43 Код МОС</span><br>'.$this->e($g['mos']).'</td></tr>';
             $h .= '<tr><td colspan="2"><span class="lbl">44 Дополнит. информация / Представ. документы</span>'.$this->documentLines($g['documents']).'</td><td><span class="lbl">45 Таможенная стоимость</span><br>'.$g['customsValue'].'</td><td><span class="lbl">46 Статистическая стоимость</span><br>'.$g['statisticalValue'].'</td></tr>';
             $h .= '<tr><td colspan="4"><span class="lbl">47 Исчисление платежей</span>'.$this->paymentTable($g['payments'], true).'</td></tr>';
             $h .= '</table>';
@@ -258,7 +259,7 @@ final class DeclarationPrint
         foreach ($m['goods'] as $g) $h .= '<tr><td>'.$g['ordinal'].'</td><td>'.$this->e($g['commodityCode']).'</td><td>'.$this->e($g['prohibitionCodes']).'</td></tr>';
         $h .= '</table>';
         $h .= '<table class="grid"><tr><th colspan="8" style="text-align:center">39 Квота</th></tr><tr><th>Номер товара</th><th>Остаток квоты в количественном выражении</th><th>Количество товара в количественном выражении, необходимое для списания квоты</th><th>Код единицы измерения</th><th>Код дополнительной характеристики и параметра, используемых при исчислении таможенных пошлин, налогов</th><th>Остаток квоты в стоимостном выражении</th><th>Количество товара в стоимостном выражении, необходимое для списания квоты</th><th>Код валюты</th></tr>';
-        foreach ($m['goods'] as $g) if ($g['quota']) $h .= '<tr><td>'.$g['ordinal'].'</td><td></td><td>'.$this->e($g['quota']['quantity']).'</td><td>'.$this->e($g['quota']['unit']).'</td><td></td><td></td><td></td><td></td></tr>';
+        foreach ($m['goods'] as $g) if ($g['quota'] === 'Да') $h .= '<tr><td>'.$g['ordinal'].'</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
         $h .= '</table>';
         $h .= '<table class="grid"><tr><th style="text-align:center">29 Орган въезда/выезда</th></tr><tr><td>'.$this->e($m['borderOffice']).'</td></tr></table>';
         $h .= '<table class="grid"><tr><th style="text-align:center">30 Местонахождение товаров</th></tr><tr><td>'.$this->text(str_replace('; ', "\n", $m['location'])).'</td></tr></table>';

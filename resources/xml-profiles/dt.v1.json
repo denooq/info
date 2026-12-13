@@ -575,6 +575,7 @@
         "casdo:IPOCode",
         "cacdo:GoodsItemGroupDetails",
         "cacdo:CargoPackagePalletDetails",
+        "cacdo:ContainerDetails",
         "cacdo:OriginCountryDetails",
         "cacdo:PreferenceDetails",
         "cacdo:CustomsProcedureDetails",
@@ -754,6 +755,18 @@
     },
     "/ccecd:KedenGoodsDeclaration/gdgdc:GoodsDeclaration/cacdo:GDGoodsShipmentDetails/cacdo:GDGoodsItemDetails/cacdo:CargoPackagePalletDetails/cacdo:PackagePalletDetails/csdo:PackageQuantity": {
       "name": "csdo:PackageQuantity",
+      "children": [],
+      "attributes": {}
+    },
+    "/ccecd:KedenGoodsDeclaration/gdgdc:GoodsDeclaration/cacdo:GDGoodsShipmentDetails/cacdo:GDGoodsItemDetails/cacdo:ContainerDetails": {
+      "name": "cacdo:ContainerDetails",
+      "children": [
+        "casdo:ContainerId"
+      ],
+      "attributes": {}
+    },
+    "/ccecd:KedenGoodsDeclaration/gdgdc:GoodsDeclaration/cacdo:GDGoodsShipmentDetails/cacdo:GDGoodsItemDetails/cacdo:ContainerDetails/casdo:ContainerId": {
+      "name": "casdo:ContainerId",
       "children": [],
       "attributes": {}
     },
@@ -1232,5 +1245,11 @@
       "children": [],
       "attributes": {}
     }
-  }
+  },
+  "localExtensions": [
+    {
+      "path": "/ccecd:KedenGoodsDeclaration/gdgdc:GoodsDeclaration/cacdo:GDGoodsShipmentDetails/cacdo:GDGoodsItemDetails/cacdo:ContainerDetails",
+      "reason": "dt40-field-editors: номера контейнеров товара (графа 31); официальная XSD не предоставлена"
+    }
+  ]
 }

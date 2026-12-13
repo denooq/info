@@ -36,7 +36,6 @@ test('customs offices are coded by the national code and searchable by the full 
 
 test('aliases of the old lists survive the switch to reference files', function (): void {
     $value = fn(string $field, string $raw) => (new Normalizer())->value((new Registry())->field($field), $raw, null, '');
-    same('166', $value('goods.quotaUnit', 'kg'));
     same('40', $value('transport.mode', 'AIR'));
     same('EXW', $value('declaration.deliveryCode', 'EX WORKS'));
     same('DE', $value('goods.originCountry', 'ГЕРМАНИЯ'));

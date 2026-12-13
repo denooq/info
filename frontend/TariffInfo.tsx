@@ -5,8 +5,7 @@ type Tariff = {code:string; sourceUrl:string; sourcePage:number; units:{addition
 export function tariffFieldVisible(field:Field,row:Record<string,unknown>):boolean {
   if(field.scope!=='goods') return true;
   if(['tariffFromCatalogue','tariffConfirmed'].includes(field.key)) return !!row._tariff && (field.key!=='tariffConfirmed' || row.tariffFromCatalogue===true);
-  if(field.key==='secondaryAdditionalUnitRequired') return row.secondaryAdditionalUnitRequired===true;
-  if(['dutyRate','dutyAlternativeRate','dutySpecificRate','dutyCurrency','dutyPerQuantity','dutyUnitSymbol','dutyQuantityBasis','dutyQuantity','secondaryAdditionalUnit','secondaryAdditionalQuantity'].includes(field.key)) return required(field.requiredWhen,row);
+  if(['dutyRate','dutyAlternativeRate','dutySpecificRate','dutyCurrency','dutyPerQuantity','dutyUnitSymbol','dutyQuantityBasis','dutyQuantity'].includes(field.key)) return required(field.requiredWhen,row);
   if(field.key==='dutyUnitCode') return !!row.dutyUnitCode && row.dutyFormula!=='advalorem';
   return true;
 }
@@ -18,6 +17,6 @@ export function TariffInfo({row}:{row?:Entity}) {
     {row.tariffFromCatalogue===true && <p className={row.tariffConfirmed===true?'':'candidate-warning'}>{row.tariffConfirmed===true?'Применимость ставки подтверждена пользователем.':'Подтвердите применимость ставки на странице расчёта: дата, происхождение, льготы, исключения Казахстана и сноски. Справочник содержит базовую ставку; действующая ставка в нём не определена.'}</p>}
     {tariff.notes.length>0 && <details><summary>Сноски к ставке ({tariff.notes.length})</summary>{tariff.notes.map(note=><p key={note.id}><strong>{note.id}</strong> · {note.text}{note.status_hint==='repealed'?' (в источнике отмечено как утратившее силу)':''}</p>)}<p>Упомянутые в сносках даты не применяются автоматически.</p></details>}
     <details><summary>Правила и источники</summary>{Object.values(tariff.documents).map(doc=><p key={doc.id}><a href={doc.url} target="_blank" rel="noreferrer">{doc.title}</a></p>)}</details>
-    {(row.dutyFormula!=='advalorem' || row.additionalUnitRequired===true || row.secondaryAdditionalUnitRequired===true) && <p className="candidate-warning">Проверьте единицы и количества товара, параметры специфической части ставки и номинал валютного курса.</p>}
+    {(row.dutyFormula!=='advalorem' || row.additionalUnitRequired===true) && <p className="candidate-warning">Проверьте единицы и количества товара, параметры специфической части ставки и номинал валютного курса.</p>}
   </aside>;
 }

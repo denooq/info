@@ -64,8 +64,8 @@ test('compact review uses one descriptive editor and controlled operands with a 
     const net2=page.locator('[data-address="goods/goods-2/netMass"] textarea');await net2.fill('24000');await net2.blur();await expect(net2).toHaveValue('24000');
     await expect(page.locator('[data-address="goods/goods-1/netMass"] textarea')).toHaveValue('24480');
     const code=page.locator('[data-address="goods/goods-1/commodityCode"] textarea');await code.fill('3702319100');await code.blur();
-    await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toBeVisible();await expect(page.locator('#graph-41 [data-address$="/secondaryAdditionalQuantity"] textarea')).toBeVisible();
-    await expect(page.locator('#graph-41 [data-address$="/secondaryAdditionalUnit"] input, #graph-41 [data-address$="/secondaryAdditionalUnit"] textarea')).toHaveValue(/^006/);
+    await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toBeVisible();await expect(page.locator('#graph-41 [data-address$="/secondaryAdditionalQuantity"]')).toHaveCount(0);
+    await expect(page.locator('#graph-41 .unit-label')).toContainText('796');
     await code.fill('2915310000');await code.blur();await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toHaveCount(0);
     await openTab(page,'goods');const confirmed=page.locator('[data-address="goods/goods-1/tariffConfirmed"] select');await expect(confirmed).toHaveValue('yes');
     await confirmed.selectOption('no');await expect(await calculateButton(page)).toBeDisabled();

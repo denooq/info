@@ -38,8 +38,8 @@ function transportState(string $registration, string $mode, array $kinds = []): 
 
 test('graph 21 repeats graph 18 without the trailer until it is edited', function (): void {
     $item=graph21(transportState('944AKU11/994AQQ11','31'));
-    same(['944AKU11; KZ; 31','18'],[$item['value'],$item['mirrorOf']]);
-    same('944AKU11;777ABC02; KZ; 31',graph21(transportState('944AKU11/994AQQ11;777ABC02','31'))['value']);
+    same(['1:944AKU11, KZ','18'],[$item['value'],$item['mirrorOf']]);
+    same('2:944AKU11;777ABC02, KZ',graph21(transportState('944AKU11/994AQQ11;777ABC02','31'))['value']);
 });
 
 test('graph 21 is empty for rail and post and holds only the vehicle count under transit', function (): void {
@@ -53,7 +53,7 @@ test('air transport: graph 18 has no registration country unless a document stat
     foreach($s['draft']['transports'] as &$row){$row['country']=null;$row['transportType']=null;unset($s['draft']['fieldStates']['transport/'.$row['id'].'/country']);}unset($row);
     $draft=GraphDefaults::apply($s['draft']);
     same([null,null],array_column($draft['transports'],'country'));
-    foreach((new Customs\Domain\CompactGraphs())->project($s) as $item)if(in_array($item['graphId'],['18','21'],true)&&$item['entityId']===null)same('KC908',$item['value']);
+    foreach((new Customs\Domain\CompactGraphs())->project($s) as $item)if(in_array($item['graphId'],['18','21'],true)&&$item['entityId']===null)same('1:KC908',$item['value']);
 });
 
 function modes(array $draft): array { $r=[];foreach($draft['transports'] as $row)$r[$row['stage']]=$row['mode'];return $r; }

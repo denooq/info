@@ -32,7 +32,7 @@ final class ReviewValidator
                     $this->field($state,$f,$row,$input['address'],$graph['id'],$input['address'],$f['id']==='declaration.originCountry');
                 }
             }
-            if($editor['editorKind']==='code-text')foreach($editor['typedBindings'] as $fieldId) {
+            if(in_array($editor['editorKind'],['code-text','popup-fields'],true))foreach($editor['typedBindings'] as $fieldId) {
                 $f=$registry->field($fieldId);
                 foreach($graphs->rows($draft,$graph,$f) as $row) {
                     if($f['scope']==='goods'&&$row['id']!==$item['entityId'])continue;
@@ -42,6 +42,13 @@ final class ReviewValidator
             }
         }
         if($draft['goods']===[])$this->error('goods','31','GOODS_REQUIRED','Добавьте хотя бы один товар.');
+        // Graph 31: the container of a goods item is one of the shipment containers; with several, each item needs its own.
+        $containers=(array)($draft['declaration']['containerNumbers']??[]);
+        foreach($draft['goods'] as $g){
+            $own=(array)($g['containerNumbers']??[]);$address=Draft::address('goods',$g['id'],'containerNumbers');
+            if(array_diff($own,$containers)!==[])$this->error($address,'31','CONTAINER_UNKNOWN','Контейнера '.implode(', ',array_diff($own,$containers)).' нет в списке контейнеров поставки.');
+            elseif(count($containers)>1&&$own===[])$this->warning($address,'31','CONTAINER_UNLINKED','Выберите контейнер товара.');
+        }
         if(($draft['declaration']['packageCount']??null)===null)$this->error('declaration/_/packageCount','6','PACKAGE_REQUIRED','Укажите общее количество грузовых мест (0 — для груза навалом, насыпью или наливом).');
         $used=[];
         foreach($draft['goods'] as $g) {

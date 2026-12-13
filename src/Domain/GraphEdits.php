@@ -24,6 +24,10 @@ final class GraphEdits
         if (isset(GraphCodecs::HINTS[$graphId])) {
             try { $state = $graphId==='44'&&isset($choice['recordId']) ? (new GraphCodecs())->documentChoice($state,$choice['recordId'],$choice['recordValues'],$entityId) : (new GraphCodecs())->parse($state,$graphId,$entityId,$value); }
             catch (ApiError $error) { $state['draft']['graphTexts'][$address]['error']=$error->getMessage(); }
+            // Graphs 18/21 show the recomputed vehicle count: "944AKU11/994AQQ11, KZ" is saved as "2:944AKU11/994AQQ11, KZ".
+            if (in_array($graphId,['18','21'],true) && $state['draft']['graphTexts'][$address]['error']===null) {
+                foreach ($state['draft']['transports'] as $row) if (($row['stage'] ?? null) === ($graphId === '18' ? 'arrival' : 'border')) $state['draft']['graphTexts'][$address]['value'] = CompactGraphs::vehicleText($row,$graphId);
+            }
         }
         if ($graphId === '31') {
             $model = new Draft(new Registry()); $row =& $model->entity($state['draft'],'goods',$entityId);
