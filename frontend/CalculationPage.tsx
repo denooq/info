@@ -18,7 +18,6 @@ export const date=(value:unknown)=>{const match=typeof value==='string'?/^(\d{4}
 const rate=(value:string)=>value.replace('.',',');
 /** "3702319100" -> "3702 31 910 0" */
 const tnved=(code:string)=>/^\d{10}$/.test(code)?`${code.slice(0,4)} ${code.slice(4,6)} ${code.slice(6,9)} ${code.slice(9)}`:code;
-const plural=(n:number,one:string,few:string,many:string)=>{const m10=n%10,m100=n%100;return m10===1&&m100!==11?one:m10>=2&&m10<=4&&(m100<12||m100>14)?few:many;};
 /** Engine formula "sum(4.5% от таможенной стоимости; 0.02 EUR за 1 кг)" in plain words. */
 const dutyFormula=(text:string)=>{
   const inner=/^(sum|max|min)\((.*)\)$/.exec(text);const plain=(part:string)=>part.replace(/(\d)\.(\d)/g,'$1,$2').replace(/(\d)%/g,'$1 %');
@@ -35,9 +34,9 @@ function KV({label,children}:{label:ReactNode;children:ReactNode}) {
 }
 
 /**
- * Tab "Расчёт и печать" laid out as the agreed mockup: the amount payable with the PDF download, read-only blocks
- * (statutory rates, currency rates, goods, cost allocation, totals), the payment reconciliation of graph B and the
- * printed form. Inputs live on the data tabs; a stale result is recalculated once on opening.
+ * Tab "Расчёт и печать" laid out as the agreed mockup: the amount payable with the PDF link (opens in a new tab),
+ * read-only blocks (statutory rates, currency rates, goods, cost allocation, totals) and the payment reconciliation
+ * of graph B. Inputs live on the data tabs; a stale result is recalculated once on opening.
  */
 export function CalculationPage({session,busy,errors,onRecalculate}:Props) {
   const calc=session.calculation as Calculation|null;const rules=session.draft.statutoryRules;const draft=session.draft;
@@ -51,9 +50,8 @@ export function CalculationPage({session,busy,errors,onRecalculate}:Props) {
   const rates=rateLine(draft,draft.fieldStates).items;
   const currency=String(draft.declaration.invoiceCurrency||'').toUpperCase();
   const invoiceRate=rates.find(r=>r.currency===currency)?.value??'';
-  const extraSheets=calc?Math.ceil(Math.max(calc.goodsCount-1,0)/3):0;
   return <div className="calculation-page"><h2 className="visually-hidden">Расчёт декларации</h2>
-    {current&&calc&&<section className="total payable-banner" aria-label="Всего начислено к уплате"><span>Всего начислено к уплате</span><div className="total-amount"><b>{money(payable)} KZT</b>{url&&<a className="button primary" href={url} download="declaration-project.pdf"><span aria-hidden="true">⬇ </span>Скачать PDF</a>}</div></section>}
+    {current&&calc&&<section className="total payable-banner" aria-label="Всего начислено к уплате"><span>Всего начислено к уплате</span><div className="total-amount"><b>{money(payable)} KZT</b>{url&&<a className="button primary" href={url} target="_blank" rel="noopener"><span aria-hidden="true">⬇ </span>Скачать PDF</a>}</div></section>}
     {errors.length>0&&<div className="notice error" role="alert"><p>{errors.join(' ')}</p><p>Исправьте данные на вкладках проверки.</p></div>}
     {!current&&errors.length===0&&<p className="loading" role="status">Выполняем расчёт…</p>}
     {rules&&<InfoBlock title="Нормативные ставки" id="section-statutory">
@@ -95,11 +93,6 @@ export function CalculationPage({session,busy,errors,onRecalculate}:Props) {
             return <tr key={p.code} className={shortfall>0?'warnrow underpaid':''} data-code={p.code}><td>{p.code}</td><td>{p.label}</td><td className="n">{money(accrued/100)}</td><td className="n">{money(paid/100)}</td><td className={shortfall>0?'w':''}>{shortfall>0?`недоплата ${money(shortfall/100)}`:shortfall<0?`переплата ${money(-shortfall/100)}`:<span aria-label="уплачено полностью">✓</span>}</td></tr>;})}
         </tbody></table><p className="note">Недоплата не запрещает печать.</p></>}
       </InfoBlock>
-      <section className="pdf print-form" id="section-print" aria-label="Печатная форма ДТ · проект"><div className="thumb" aria-hidden="true"/>
-        <div className="print-form-info"><h2>Печатная форма ДТ · проект</h2><p className="note">Основной лист{extraSheets>0?`, ${extraSheets} ${plural(extraSheets,'добавочный лист','добавочных листа','добавочных листов')}`:''}; дополнительные листы: дополнение, документы (графа 44), платежи, описание товаров</p>
-          {!url&&<p className="note">Печатная форма доступна после согласованного расчёта.</p>}</div>
-        {url&&<a className="button secondary" href={url} target="_blank" rel="noopener">Предпросмотр</a>}
-      </section>
     </>}
   </div>;
 }

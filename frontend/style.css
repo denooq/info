@@ -525,8 +525,4 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .pt2 .n { text-align: right; }
 .warnrow td { background: #fff6ea; }
 .pt2 .w { color: #a85d00; font-weight: 600; }
-.pdf { display: flex; gap: 16px; align-items: center; border: 1px solid #e6e6e6; padding: 16px; background: #fff; }
-.pdf .thumb { flex: 0 0 84px; height: 110px; border: 1px solid #ccc; background: repeating-linear-gradient(#fff 0 9px, #eee 9px 10px); }
-.pdf .print-form-info { flex: 1; min-width: 0; }
-.pdf h2 { margin: 0; font-size: 14px; font-weight: 700; }
-@media (max-width: 700px) { .kv { grid-template-columns: minmax(0,1fr); gap: 2px; } .pt2 { display: block; overflow-x: auto; } .pdf { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 700px) { .kv { grid-template-columns: minmax(0,1fr); gap: 2px; } .pt2 { display: block; overflow-x: auto; } }

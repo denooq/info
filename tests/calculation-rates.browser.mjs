@@ -24,11 +24,11 @@ test('calculation page shows a calculated result as read-only text blocks with o
   await expect(page.getByRole('region',{name:'Нормативные ставки'})).toContainText('6 МРП = 25 950,00 KZT');await expect(page.getByText('Источники и период действия')).toHaveCount(0);
   const goods=page.getByRole('region',{name:/^Товар 1 · /});await expect(goods).toContainText('× 455,63 =');await expect(goods.locator('.kv').filter({hasText:'Пошлина 2010'})).toContainText(/% от [\d\s ]+,\d{2} = [\d\s ]+,\d{2} KZT/);await expect(goods).toContainText('(графа 46)');
   await expect(page.locator('.calculation-summary, .tariff-info')).toHaveCount(0);
-  await expect(page.locator('#section-print')).toContainText('Основной лист; дополнительные листы: дополнение, документы (графа 44), платежи, описание товаров');
+  await expect(page.locator('#section-print')).toHaveCount(0);
   await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Рассчитать|Пересчитать|Принять/})).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Изменить данные|Далее: декларация/})).toHaveCount(0);
-  await expect(page.getByRole('region',{name:'Всего начислено к уплате'}).getByRole('link',{name:'Скачать PDF'})).toHaveAttribute('download','declaration-project.pdf');
+  await expect(page.getByRole('region',{name:'Всего начислено к уплате'}).getByRole('link',{name:'Скачать PDF'})).toHaveAttribute('target','_blank');
   await page.screenshot({path:'.local-tools/calculation-rates.png',fullPage:true});
  }finally{await browser.close();}
 });

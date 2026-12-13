@@ -31,13 +31,13 @@ test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c; the calculation 
   // "Расчёт и печать": amount payable with the PDF link on top, read-only blocks, reconciliation and the printed form.
   const banner=page.getByRole('region',{name:'Всего начислено к уплате'});await expect(banner).toContainText('KZT');
   await expect(page.getByRole('tab',{selected:true})).toHaveText('Расчёт и печать');
-  const download=banner.getByRole('link',{name:'Скачать PDF'});await expect(download).toHaveAttribute('download','declaration-project.pdf');
+  const download=banner.getByRole('link',{name:'Скачать PDF'});await expect(download).toHaveAttribute('target','_blank');await expect(download).not.toHaveAttribute('download',/.*/);
   await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Изменить данные|Далее: декларация/})).toHaveCount(0);
   const fee=page.locator('#section-graph-b tr[data-code="1010"]');await expect(fee).toHaveClass(/underpaid/);await expect(fee).toContainText('недоплата');await expect(fee).toContainText('1 000,00');
   await expect(page.locator('#section-graph-b')).toContainText('Недоплата не запрещает печать.');
-  const preview=page.locator('#section-print').getByRole('link',{name:'Предпросмотр'});await expect(preview).toHaveAttribute('target','_blank');
-  const src=await download.getAttribute('href');assert.match(src,/^\/api\/print\/declaration\?v=\d+-/);assert.equal(await preview.getAttribute('href'),src);
+  await expect(page.locator('#section-print')).toHaveCount(0);await expect(page.getByRole('link',{name:'Предпросмотр'})).toHaveCount(0);
+  const src=await download.getAttribute('href');assert.match(src,/^\/api\/print\/declaration\?v=\d+-/);
   const response=await page.request.get('http://127.0.0.1:8080'+src);
   assert.equal(response.status(),200);assert.equal(response.headers()['content-type'],'application/pdf');
   assert.equal((await response.body()).subarray(0,4).toString(),'%PDF');
