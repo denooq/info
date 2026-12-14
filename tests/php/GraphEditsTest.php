@@ -22,3 +22,25 @@ test('graph changes use the existing atomic revision guard', function(): void {
     $again=$store->read($id);same('Первый текст',$again['draft']['graphTexts']['graph/2/_']['value']);
     same($next['dataRevision'],$again['dataRevision']);
 });
+
+test('choosing the packaging kinds of graph 31 keeps the rows of the ticked kinds and drops the others', function(): void {
+    $s=completeDraftState();$g=&$s['draft']['goods'][0];$g['packageKind']='CARTONS';$g['packageQuantity']=3;$g['palletKind']='PALLET';$g['palletQuantity']=1;unset($g);
+    $s['draft']=Customs\Domain\GraphDefaults::apply($s['draft']);
+    same(['package','pallet'],$s['draft']['goods'][0]['packageKinds']);
+    $model=new Customs\Domain\Draft(new Customs\Domain\Registry());
+    $pallet=Customs\Domain\Graph31::packages($s['draft'],'goods-1','pallet')[0]['id'];
+    $s=$model->edit($s,'goods.packageKinds','goods-1',['tara','package']);
+    same(['package','tara'],$s['draft']['goods'][0]['packageKinds']);
+    same(['package'],array_column(Customs\Domain\Graph31::packages($s['draft'],'goods-1'),'kind'),'The pallet row is gone');
+    truth(!isset($s['draft']['fieldStates']['package/'.$pallet.'/code']),'Its states are gone');
+    same('manual',$s['draft']['fieldStates']['goods/goods-1/packageKinds']['status']);
+    $s['draft']=Customs\Domain\GraphDefaults::apply($s['draft']);
+    same(['package','tara'],$s['draft']['goods'][0]['packageKinds'],'The defaults keep the choice of the user');
+    $s=$model->edit($s,'goods.packageKinds','goods-1',['none']);
+    same([],$s['draft']['goods'][0]['packageKinds']);same(true,$s['draft']['goods'][0]['noPackage']);
+    same([],Customs\Domain\Graph31::packages($s['draft'],'goods-1'));
+    $s=$model->edit($s,'goods.packageKinds','goods-1',['pallet']);
+    same(false,$s['draft']['goods'][0]['noPackage']);same(['pallet'],$s['draft']['goods'][0]['packageKinds']);
+    errorCode('FIELD_VALUE',fn()=>$model->edit($s,'goods.packageKinds','goods-1',['none','pallet']));
+    errorCode('FIELD_VALUE',fn()=>$model->edit($s,'goods.packageKinds','goods-1',['box']));
+});

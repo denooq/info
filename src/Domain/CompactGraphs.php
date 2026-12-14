@@ -70,6 +70,9 @@ final class CompactGraphs
             $goods = array_column($draft['goods'], null, 'id')[$item['entityId']] ?? [];
             $item['value'] = self::unitText($goods) ?: $item['value'];
             $item['choices'] = self::unitChoices($goods);
+            // The status was taken from the empty composed value: the graph waits only while a required unit or quantity is empty.
+            $filled = ($goods['additionalUnitRequired'] ?? null) !== true || (!Conditions::missing($goods['additionalUnit'] ?? null) && !Conditions::missing($goods['additionalQuantity'] ?? null));
+            if ($item['status'] === 'missing' && $filled) $item['status'] = 'auto';
         }
         unset($item);
         // Graph 29 without variants from the documents: the customs offices of the consignee city are offered, none is chosen.

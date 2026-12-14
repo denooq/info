@@ -63,3 +63,28 @@ test('PACKAGE_MISMATCH warns when graph 6 differs from the goods places or anoth
     $s['draft']['goods'][1]['packageQuantity']=4;unset($s['candidates']['c1']);
     same([],array_values(array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['code']==='PACKAGE_MISMATCH')));
 });
+
+test('graph 31 blocks the calculation without a packaging kind or with a ticked kind without rows',function():void {
+    $review=new Customs\Domain\ReviewValidator();$model=new Customs\Domain\Draft(new Customs\Domain\Registry());
+    $codes=fn(array $s):array=>array_column(array_filter($review->validate($s)['errors'],fn($e)=>$e['address']==='goods/goods-1/packageKinds'&&$e['severity']==='blocking'),'code');
+    $s=completeDraftState();
+    same([],$codes($s));
+    $s=$model->edit($s,'goods.packageKinds','goods-1',[]);
+    same(['PACKAGE_KIND_REQUIRED'],$codes($s));
+    $s=$model->edit($s,'goods.packageKinds','goods-1',['package','tara']);
+    same(['PACKAGE_KIND_EMPTY'],array_values(array_unique($codes($s))));
+    truth(str_contains(implode(' ',array_column($review->validate($s)['errors'],'message')),'«Тара»: добавьте упаковку'));
+    $s=$model->edit($s,'goods.packageKinds','goods-1',['none']);
+    same([],$codes($s));
+});
+
+test('migration: an older session gets the kinds of its package rows, or «Без упаковки» without rows',function():void {
+    $draft=completeDraftState(2)['draft'];
+    $draft['packages']=[['id'=>'package-a','goodsId'=>'goods-1','kind'=>'pallet','code'=>'PX','quantity'=>1,'sourceName'=>'PALLET']];
+    foreach($draft['goods'] as &$g){$g['_packagesSeeded']=true;$g['packageKinds']=[];$g['noPackage']=null;}unset($g);
+    foreach(['goods-1','goods-2'] as $id)unset($draft['fieldStates']['goods/'.$id.'/packageKinds']);
+    $draft=SessionMigration::withPackageKinds($draft);
+    same(['pallet'],$draft['goods'][0]['packageKinds']);same(false,$draft['goods'][0]['noPackage']);
+    same([],$draft['goods'][1]['packageKinds']);same(true,$draft['goods'][1]['noPackage']);
+    same($draft,SessionMigration::withPackageKinds($draft));
+});

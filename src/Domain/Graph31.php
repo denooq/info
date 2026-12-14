@@ -18,6 +18,8 @@ final class Graph31
     /** Air transport: the container size is not declared. */
     public const AIR_MODE = '40';
     public const PACKAGE_KINDS = ['package', 'pallet', 'tara'];
+    /** The «Без упаковки» choice of the packaging kind list. */
+    public const NO_PACKAGE = 'none';
 
     public static function seedContainers(array &$draft): void
     {
@@ -77,6 +79,48 @@ final class Graph31
             $goods['_packagesSeeded'] = true;
         }
         unset($goods);
+    }
+
+    /**
+     * The ticked packaging kinds of each goods item (block 2): the kinds of its package rows, or «Без упаковки»
+     * (noPackage) when the documents gave none. Set once per item; afterwards the choice is the user's.
+     */
+    public static function seedKinds(array &$draft): void
+    {
+        foreach ($draft['goods'] as &$goods) {
+            $address = Draft::address('goods', $goods['id'], 'packageKinds');
+            if (isset($draft['fieldStates'][$address])) continue;
+            $kinds = array_values(array_intersect(self::PACKAGE_KINDS, array_column(self::packages($draft, $goods['id']), 'kind')));
+            $goods['packageKinds'] = $kinds;
+            $goods['noPackage'] = $kinds === [];
+            $draft['fieldStates'][$address] = DeclarationDate::meta($kinds === [] ? 'profile' : 'rule');
+            $draft['fieldStates'][Draft::address('goods', $goods['id'], 'noPackage')] = DeclarationDate::meta($kinds === [] ? 'profile' : 'rule');
+        }
+        unset($goods);
+    }
+
+    /**
+     * A new choice of packaging kinds: «none» alone is «Без упаковки» and drops all rows of the item;
+     * otherwise the rows of the unticked kinds go.
+     * @return list<string> the kinds to store
+     */
+    public static function chooseKinds(array &$draft, string $goodsId, array $choice): array
+    {
+        $none = in_array(self::NO_PACKAGE, $choice, true);
+        if ($none && count($choice) > 1) throw new \Customs\Http\ApiError('FIELD_VALUE', '«Без упаковки» не сочетается с другими видами.', 422);
+        if (array_diff($choice, [...self::PACKAGE_KINDS, self::NO_PACKAGE]) !== []) throw new \Customs\Http\ApiError('FIELD_VALUE', 'Неизвестный вид упаковки.', 422);
+        $kinds = $none ? [] : array_values(array_intersect(self::PACKAGE_KINDS, $choice));
+        $removed = [];
+        $draft['packages'] = array_values(array_filter($draft['packages'] ?? [], function (array $row) use ($goodsId, $kinds, &$removed): bool {
+            $keep = ($row['goodsId'] ?? null) !== $goodsId || in_array($row['kind'] ?? null, $kinds, true);
+            if (!$keep) $removed[] = $row['id'];
+            return $keep;
+        }));
+        foreach (array_keys($draft['fieldStates'] ?? []) as $key) foreach ($removed as $id) if (str_starts_with($key, 'package/' . $id . '/')) unset($draft['fieldStates'][$key]);
+        foreach ($draft['goods'] as &$goods) if ($goods['id'] === $goodsId) $goods['noPackage'] = $none;
+        unset($goods);
+        $draft['fieldStates'][Draft::address('goods', $goodsId, 'noPackage')] = DeclarationDate::meta('manual');
+        return $kinds;
     }
 
     /** Container load of each goods item («номер:1» whole container, «номер:2» part); kept as the user set it. */
@@ -249,15 +293,15 @@ final class Graph31
         return array_values(array_filter($draft['packages'] ?? [], fn(array $row): bool => ($row['goodsId'] ?? null) === $goodsId && ($kind === null || ($row['kind'] ?? null) === $kind)));
     }
 
-    /** Block 2: places[/partly filled places], packages with quantities, pallets and packaging («1 CT-1», «2/1 BX-2 ПОДДОН PX-1», «БЕЗ УПАКОВКИ»). */
+    /** Block 2: places, packages with quantities, pallets and packaging («1 CT-1», «2 BX-2 ПОДДОН PX-1», «1 БЕЗ УПАКОВКИ»). */
     public static function packagingText(array $draft, array $goods): string
     {
         $rows = static fn(string $kind): string => implode(', ', array_map(fn(array $row): string => ($row['code'] ?? '?') . (is_int($row['quantity'] ?? null) ? '-' . $row['quantity'] : ''), self::packages($draft, $goods['id'], $kind)));
         $parts = [];
         $places = $goods['packageQuantity'] ?? null;
-        if ($goods['noPackage'] ?? false) $parts[] = 'БЕЗ УПАКОВКИ';
-        elseif (is_int($places)) $parts[] = (string) $places . (is_int($goods['partialPlaceCount'] ?? null) && $goods['partialPlaceCount'] > 0 ? '/' . $goods['partialPlaceCount'] : '');
-        if (!($goods['noPackage'] ?? false) && ($text = $rows('package')) !== '') $parts[] = $text;
+        if (is_int($places)) $parts[] = (string) $places;
+        if ($goods['noPackage'] ?? false) return implode(' ', [...$parts, 'БЕЗ УПАКОВКИ']);
+        if (($text = $rows('package')) !== '') $parts[] = $text;
         if (($text = $rows('pallet')) !== '') $parts[] = 'ПОДДОН ' . $text;
         if (($text = $rows('tara')) !== '') $parts[] = 'ТАРА ' . $text;
         return implode(' ', $parts);

@@ -162,3 +162,30 @@ test('graph 31 is projected as three blocks; it waits only for the description',
     same('0', graph31Item($s, '19')['value']);
     same('0 — ' . Graph31::NO_CONTAINER, graph31Item($s, '19')['hint']);
 });
+
+test('the packaging kind follows the package rows; nothing found means «Без упаковки» with the places', function (): void {
+    $s = completeDraftState(2);
+    $s['draft']['goods'][0]['packageKind'] = 'A Cartoon Box'; $s['draft']['goods'][0]['packageQuantity'] = 1; $s['draft']['goods'][0]['palletKind'] = null;
+    $s['draft']['goods'][1]['packageKind'] = null; $s['draft']['goods'][1]['palletKind'] = null; $s['draft']['goods'][1]['packageQuantity'] = 1;
+    $s['draft'] = GraphDefaults::apply($s['draft']);
+    same(['package'], $s['draft']['goods'][0]['packageKinds']);
+    same(false, $s['draft']['goods'][0]['noPackage']);
+    same([], $s['draft']['goods'][1]['packageKinds']);
+    same(true, $s['draft']['goods'][1]['noPackage']);
+    same('profile', $s['draft']['fieldStates']['goods/goods-2/packageKinds']['status']);
+    same('1 БЕЗ УПАКОВКИ', Graph31::packagingText($s['draft'], $s['draft']['goods'][1]));
+    $packaging = graph31Item($s, '31', 'goods-1')['blocks'][1];
+    same(['goods.packageQuantity', 'goods.packageKinds'], array_column($packaging['inputs'], 'fieldId'));
+    same(['package'], $packaging['inputs'][1]['value']);
+});
+
+test('partly filled places are kept in the data but not printed in block 2', function (): void {
+    $s = completeDraftState();
+    $s['draft']['goods'][0]['packageKind'] = 'CARTONS'; $s['draft']['goods'][0]['packageQuantity'] = 34; $s['draft']['goods'][0]['partialPlaceCount'] = 1;
+    $s['draft']['goods'][0]['palletKind'] = null;
+    $s['draft'] = GraphDefaults::apply($s['draft']);
+    $row = Graph31::packages($s['draft'], 'goods-1')[0];
+    $s = (new Draft(new Registry()))->edit($s, 'package.code', $row['id'], 'CT');
+    $s = (new Draft(new Registry()))->edit($s, 'package.quantity', $row['id'], '3');
+    same('34 CT-3', Graph31::packagingText($s['draft'], $s['draft']['goods'][0]));
+});

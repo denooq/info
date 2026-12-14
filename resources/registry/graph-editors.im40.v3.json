@@ -612,6 +612,7 @@
         "goods.palletKind",
         "goods.palletQuantity",
         "goods.noPackage",
+        "goods.packageKinds",
         "package.code",
         "package.quantity",
         "goods.containerNumbers",
@@ -653,8 +654,7 @@
           "title": "Упаковка",
           "fields": [
             "goods.packageQuantity",
-            "goods.partialPlaceCount",
-            "goods.noPackage"
+            "goods.packageKinds"
           ]
         },
         {

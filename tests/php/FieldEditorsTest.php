@@ -126,8 +126,12 @@ test('graph 41 sets the first allowed unit; another allowed unit clears the quan
     $item = editorItem($s, '41', 'goods-1');
     same(['006'], array_column($item['choices'], 'unit'));
     $model = new Customs\Domain\Draft(new Customs\Domain\Registry());
+    same(true, $s['draft']['goods'][0]['additionalUnitRequired']);
+    same('missing', $item['status']);
     $s = $model->edit($s, 'goods.additionalQuantity', 'goods-1', '100');
     same('100.000000/ШТ./796', (string) editorItem($s, '41', 'goods-1')['value']);
+    // A filled graph 41 does not keep the "Товары" tab orange.
+    same('auto', editorItem($s, '41', 'goods-1')['status']);
     errorCode('FIELD_READ_ONLY', fn() => $model->edit($s, 'goods.additionalUnit', 'goods-1', '166'));
     $s = $model->edit($s, 'goods.additionalUnit', 'goods-1', '006');
     $s = (new Customs\Domain\TariffDefaults())->apply($s);

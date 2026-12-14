@@ -341,6 +341,7 @@
         "goods.descriptionUnit",
         "goods.partialPlaceCount",
         "goods.noPackage",
+        "goods.packageKinds",
         "goods.palletKind",
         "goods.palletQuantity",
         "goods.containerLoads",
@@ -8157,6 +8158,43 @@
         }
       },
       "section": "goods"
+    },
+    {
+      "id": "goods.packageKinds",
+      "key": "packageKinds",
+      "scope": "goods",
+      "label": "Вид упаковки",
+      "type": "string-list",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Выбор вида определяет строки упаковки, поддонов и тары графы 31 и признак PackageAvailabilityCode."
+        }
+      },
+      "section": "goods",
+      "values": [
+        "none",
+        "package",
+        "pallet",
+        "tara"
+      ]
     },
     {
       "id": "goods.palletKind",

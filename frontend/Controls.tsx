@@ -63,3 +63,42 @@ export function SearchSelect({id,value,options,disabled=false,placeholder='Вы�
     {open&&!disabled&&<ul className="search-select-options" id={`${id}-options`} role="listbox">{filtered.length===0?<li className="search-select-empty">Совпадений нет</li>:filtered.map((option,index)=><li key={option.value} role="option" aria-selected={option.value===value} className={index===active?'is-active':''} onMouseDown={event=>{event.preventDefault();choose(option);}}>{option.label}</li>)}</ul>}
   </div>;
 }
+
+export type MultiOption={value:string;label:string;exclusive?:boolean};
+
+/**
+ * Dropdown list with search and ticks; the closed field shows the chosen values as tags. An exclusive option
+ * (shown first, under a line) clears the others, and any other option clears it.
+ */
+export function MultiSelect({id,label,values,options,disabled=false,invalid=false,placeholder='Выберите значения',describedBy,onChange}:{id:string;label:string;values:string[];options:MultiOption[];disabled?:boolean;invalid?:boolean;placeholder?:string;describedBy?:string;onChange:(next:string[])=>void}) {
+  const [open,setOpen]=useState(false);const [query,setQuery]=useState('');const box=useRef<HTMLDivElement>(null);const field=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!open)return;
+    const away=(event:MouseEvent)=>{if(!box.current?.contains(event.target as Node))setOpen(false);};
+    const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){setOpen(false);field.current?.focus();}};
+    document.addEventListener('mousedown',away);document.addEventListener('keydown',key);
+    return()=>{document.removeEventListener('mousedown',away);document.removeEventListener('keydown',key);};
+  },[open]);
+  const needle=query.trim().toLocaleLowerCase('ru-RU');
+  const shown=options.filter(option=>!needle||option.label.toLocaleLowerCase('ru-RU').includes(needle));
+  const selected=options.filter(option=>values.includes(option.value));
+  function toggle(option:MultiOption){
+    if(values.includes(option.value))onChange(values.filter(value=>value!==option.value));
+    else if(option.exclusive)onChange([option.value]);
+    else onChange([...values.filter(value=>!options.find(o=>o.value===value)?.exclusive),option.value]);
+  }
+  return <div className={`multi-select${open?' is-open':''}${invalid?' is-invalid':''}`} ref={box}>
+    <button ref={field} type="button" id={id} className="multi-select-field" aria-haspopup="true" aria-expanded={open} aria-label={`${label}: ${selected.map(option=>option.label).join(', ')||placeholder}`} aria-invalid={invalid} aria-describedby={describedBy} disabled={disabled} onClick={()=>{setOpen(current=>!current);setQuery('');}}>
+      {selected.length===0?<span className="multi-select-placeholder">{placeholder}</span>:selected.map(option=><span className="multi-select-tag" key={option.value}>{option.label}</span>)}
+    </button>
+    {open&&!disabled&&<div className="multi-select-panel">
+      <input className="multi-select-search" autoFocus placeholder="Поиск..." aria-label={`Поиск: ${label}`} value={query} onChange={event=>setQuery(event.target.value)}/>
+      <div className="multi-select-options" role="group" aria-label={label}>
+        {shown.length===0&&<span className="multi-select-empty">Совпадений нет</span>}
+        {shown.map(option=><label key={option.value} className={`multi-select-option${option.exclusive?' is-exclusive':''}`}>
+          <input type="checkbox" checked={values.includes(option.value)} onChange={()=>toggle(option)}/><span>{option.label}</span>
+        </label>)}
+      </div>
+    </div>}
+  </div>;
+}
