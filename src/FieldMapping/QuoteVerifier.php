@@ -56,6 +56,9 @@ final class QuoteVerifier
         // OCR and the model disagree on spaces inside table cells ("для гусеничного" vs "длягусеничного"):
         // a long enough quote is also accepted when its letters and digits occur in the same order on the page.
         if ($foundPage === null && mb_strlen(self::compact($needle)) >= self::COMPACT_MIN_LENGTH) $foundPage = $this->find($file, $page, self::compact($needle), self::compact(...));
+        // A table value is often cited with its column header («QUANTITY(pcs) | 1») although the header and the cell
+        // are in different rows of the OCR table: the cells are accepted when they occur on one page in this order.
+        if ($foundPage === null && str_contains($quote, '|')) $foundPage = $this->findCells($file, $page, $quote);
         if ($foundPage === null) return self::result(false, 'quote_not_found', $code, $file, $page);
         if ($value !== null && !self::valueInQuote($value, $quote, $type)) return self::result(false, 'value_not_in_quote', $code, $file, $foundPage, $foundPage !== $page);
         return self::result(true, null, $code, $file, $foundPage, $page !== null && $foundPage !== $page);
@@ -70,6 +73,25 @@ final class QuoteVerifier
         $pages = $this->pages[$file] ?? [];
         if ($page !== null && isset($pages[$page]) && str_contains($form($pages[$page]), $needle)) return $page;
         foreach ($pages as $number => $text) if (str_contains($form($text), $needle)) return $number;
+        return null;
+    }
+
+    /** Page where every « | »-separated cell of the quote occurs in order; the first cell must hold three letters or digits. */
+    private function findCells(string $file, ?int $page, string $quote): ?int
+    {
+        $cells = array_values(array_filter(array_map(static fn(string $cell): string => trim(self::normalize($cell), " .,;:"), explode('|', $quote)), static fn(string $cell): bool => $cell !== ''));
+        if (count($cells) < 2 || mb_strlen(self::compact($cells[0])) < 3) return null;
+        $pages = $this->pages[$file] ?? [];
+        if ($page !== null && isset($pages[$page])) $pages = [$page => $pages[$page]] + $pages;
+        foreach ($pages as $number => $text) {
+            $offset = 0;
+            foreach ($cells as $cell) {
+                $position = mb_strpos($text, $cell, $offset);
+                if ($position === false) continue 2;
+                $offset = $position + mb_strlen($cell);
+            }
+            return $number;
+        }
         return null;
     }
 

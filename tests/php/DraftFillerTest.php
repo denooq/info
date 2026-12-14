@@ -164,3 +164,10 @@ test('graph 44 records get presentation code 1 unless the user chose another', f
     $state = (new DraftFiller())->fill($state, liveMapping());
     same('2', array_values(array_filter($state['draft']['documents'], static fn(array $r): bool => $r['id'] === $id))[0]['presentationCode']);
 });
+
+test('a bilingual goods name keeps its Russian part only', function (): void {
+    same('Эластичная соединительная муфта гидронасоса сталь/пластик', Customs\FieldMapping\DraftFiller::russianPart('COUPLING / Эластичная соединительная муфта гидронасоса сталь/пластик'));
+    same('Муфта', Customs\FieldMapping\DraftFiller::russianPart('Муфта / COUPLING'));
+    same('сталь/пластик', Customs\FieldMapping\DraftFiller::russianPart('сталь/пластик'));
+    same('PUMP / HOSE', Customs\FieldMapping\DraftFiller::russianPart('PUMP / HOSE'));
+});
