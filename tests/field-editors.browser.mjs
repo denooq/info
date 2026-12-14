@@ -134,3 +134,21 @@ test('an empty graph 29 colours the transport tab orange',()=>withPage(async pag
   await page.route('**/api/session',async route=>{const response=await route.fetch();const s=await response.json();for(const item of s.graphProjection.editors)if(item.graphId==='29'){item.value=null;item.status='missing';}await route.fulfill({response,json:s});});
   await page.reload();await expect(tab).toHaveAttribute('data-state','wait');
 }));
+
+test('the document values of a field inside a graph 31 block open right under that field, across its label and input',()=>withPage(async page=>{
+  await page.route('**/api/session',async route=>{const response=await route.fetch();const s=await response.json();
+    s.candidates={...(s.candidates??{}),'fm-test-purpose':{id:'fm-test-purpose',address:'goods/goods-1/purpose',fieldId:'goods.purpose',entityId:'goods-1',value:'для экскаватора',unit:null,valid:false,issues:['Цитата не найдена в тексте документа.'],evidenceIds:['fm-ev-test'],rank:1}};
+    s.evidence={...(s.evidence??{}),'fm-ev-test':{documentId:'doc-1',documentName:'04021-инвойс.pdf',page:1,quote:'PURPOSE | для экскаватора',kind:'document'}};
+    await route.fulfill({response,json:s});});
+  await page.reload();await openTab(page,'goods');
+  const graph=page.locator('#goods-block-goods-1 [id^="graph-31"]');
+  await graph.getByRole('button',{name:'Изменить блок «Описание»'}).click();
+  const row=graph.locator('[data-address="goods/goods-1/purpose"]');
+  await row.getByRole('button',{name:'Источники значения'}).click();
+  const panel=row.locator('.source-panel');
+  await expect(panel).toBeVisible();
+  const box=await panel.boundingBox();const label=await row.locator('label').first().boundingBox();const input=await row.locator('.field-input').boundingBox();
+  assert.ok(Math.abs(box.x-label.x)<=2,'The panel starts at the field label');
+  assert.ok(Math.abs(box.x+box.width-(input.x+input.width))<=2,'The panel ends with the field input');
+  assert.ok(box.y>=input.y+input.height,'The panel is under the field');
+}));

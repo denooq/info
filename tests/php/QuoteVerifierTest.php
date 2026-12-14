@@ -68,3 +68,12 @@ test('Latin and Cyrillic look-alike letters in a quote are the same letter', fun
     $result = (new QuoteVerifier($ocr))->verify('02017-AWB.pdf', '02017', 1, 'Рейс 8217Oрын', '8217');
     same([true, null], [$result['verified'], $result['reason']]);
 });
+
+test('a table value cited with its column header from another row is verified; missing cells are not', function (): void {
+    $ocr = ['documents' => [['fileName' => '04021-инвойс.pdf', 'documentCode' => '04021', 'status' => 'recognized', 'pages' => [['page' => 1, 'text' => "| No | ITEM | QUANTITY(pcs) | UNIT PRICE(CNY) |\n|---|---|---|---|\n| 1 | 11KB-11032 | 1 | ¥ 1 380,00 |"]]]]];
+    $verifier = new QuoteVerifier($ocr);
+    truth($verifier->verify('04021-инвойс.pdf', '04021', 1, 'QUANTITY(pcs) | 1', '1', 'decimal')['verified'], 'Header and cell in different rows');
+    truth($verifier->verify('04021-инвойс.pdf', '04021', 1, 'UNIT PRICE(CNY) | ¥ 1 380,00', 'CNY')['verified'], 'Currency header and price cell');
+    same('quote_not_found', $verifier->verify('04021-инвойс.pdf', '04021', 1, 'QUANTITY(pcs) | 7', '7', 'decimal')['reason']);
+    same('quote_not_found', $verifier->verify('04021-инвойс.pdf', '04021', 1, '1 | QUANTITY(pcs)', '1', 'decimal')['reason']);
+});

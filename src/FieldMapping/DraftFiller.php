@@ -281,8 +281,19 @@ final class DraftFiller
     private function translated(array $definition, array $candidate): string
     {
         $russian = $candidate['normalized'] ?? null;
-        if (in_array($definition['id'], self::TRANSLATED, true) && is_string($russian) && preg_match('/\p{Cyrillic}/u', $russian)) return $russian;
-        return (string) $candidate['value'];
+        if (!in_array($definition['id'], self::TRANSLATED, true)) return (string) $candidate['value'];
+        $text = is_string($russian) && preg_match('/\p{Cyrillic}/u', $russian) ? $russian : (string) $candidate['value'];
+        return self::russianPart($text);
+    }
+
+    /** «COUPLING / Эластичная муфта» → «Эластичная муфта»: a bilingual name keeps its Russian parts only. */
+    public static function russianPart(string $text): string
+    {
+        $parts = preg_split('/\s+\/\s+/u', trim($text)) ?: [];
+        if (count($parts) < 2) return $text;
+        $russian = array_values(array_filter($parts, static fn(string $part): bool => (bool) preg_match('/\p{Cyrillic}/u', $part)));
+        $foreign = array_filter($parts, static fn(string $part): bool => !preg_match('/\p{Cyrillic}/u', $part) && (bool) preg_match('/\p{Latin}/u', $part));
+        return $russian !== [] && $foreign !== [] && count($russian) + count($foreign) === count($parts) ? implode(' / ', $russian) : $text;
     }
 
     /** Verified document values of a calculated field: {document, value} per source, for review warnings. */
