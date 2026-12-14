@@ -56,7 +56,10 @@ function App() {
   useEffect(()=>{void initialize();},[initialize]);
   useEffect(()=>{if(!awaitingRecognition)recognitionOverlay.current=null;},[awaitingRecognition]);
   // A new empty session starts on the declarations screen; a session with documents opens DT40 straight away.
-  useEffect(()=>{if(!session||view!==null)return;const fresh=session.phase==='uploading'&&session.documents.length===0;setView(fresh?'declarations':'dt40');setMenuCollapsed(!fresh);},[session,view]);
+  // The site root is the "Декларация" screen with the expanded menu; the open draft lives at #dt40, so a reload keeps it
+  // and the browser "Back" returns to the declarations.
+  useEffect(()=>{if(!session||view!==null)return;const draft=window.location.hash===DRAFT_HASH;setView(draft?'dt40':'declarations');setMenuCollapsed(draft);},[session,view]);
+  useEffect(()=>{const sync=()=>{const draft=window.location.hash===DRAFT_HASH;setView(draft?'dt40':'declarations');setMenuCollapsed(draft);};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync);},[]);
   useEffect(()=>{const open=(event:Event)=>openTab((event as CustomEvent<Tab>).detail);window.addEventListener('customs-open-tab',open);return()=>window.removeEventListener('customs-open-tab',open);});
   useEffect(()=>{const open=()=>setPage('review');window.addEventListener('customs-open-review',open);return()=>window.removeEventListener('customs-open-review',open);},[]);
   useEffect(()=>{void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));},[]);
@@ -192,7 +195,8 @@ function App() {
     catch(error){setErrors([(error as Error).message]);}finally{setOverlay(null);}
   }
   function startRecognition(label:string){recognitionOverlay.current={label,startedAt:Date.now()};setAwaitingRecognition(true);}
-  function openDt40(){setView('dt40');setMenuCollapsed(true);}
+  function openDt40(){setView('dt40');setMenuCollapsed(true);if(window.location.hash!==DRAFT_HASH)window.history.pushState(null,'',DRAFT_HASH);}
+  function openDeclarations(){setView('declarations');if(window.location.hash)window.history.pushState(null,'',window.location.pathname+window.location.search);}
   /** Tabs show the existing pages until their own content lands: the four data tabs share the review page. */
   function openTab(tab:Tab) {
     if(!session||!states||states[tab]==='locked')return;
@@ -217,7 +221,7 @@ function App() {
     </div></>;
   const connectionBanner=connection?<div className="notice error session-connection" role="alert"><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</div>:null;
   return <><div className={`app-layout${menuCollapsed?' menu-collapsed':''}`} inert={!!shownOverlay}>
-    <SideMenu collapsed={menuCollapsed} view={view??'dt40'} onToggle={()=>setMenuCollapsed(value=>!value)} onDeclarations={()=>setView('declarations')} onDt40={openDt40} onReset={session?()=>{setView('dt40');void newSession();}:undefined} resetDisabled={busy}/>
+    <SideMenu collapsed={menuCollapsed} view={view??'dt40'} onToggle={()=>setMenuCollapsed(value=>!value)} onDeclarations={openDeclarations} onDt40={openDt40} onReset={session?()=>{openDt40();void newSession();}:undefined} resetDisabled={busy}/>
     <main>
       {connection&&!shownOverlay&&connectionBanner}
       {content}
@@ -227,6 +231,7 @@ function App() {
   </>;
 }
 
+const DRAFT_HASH='#dt40';
 const CLASSIFY_LABEL='Определяем виды документов';
 const MAPPING_LABEL='Распознаём документы и заполняем графы';
 const CALCULATION_LABEL='Считаем платежи';

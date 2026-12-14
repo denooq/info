@@ -33,7 +33,7 @@ test('second page shows the v3-filled draft and graph 44 as compact code (name) 
       assert.ok(path.startsWith(root + sep));
       return route.fulfill({ contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html', body: await readFile(path) });
     });
-    await page.goto('http://v3-review.test/');
+    await page.goto('http://v3-review.test/#dt40');
     await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
     await expect(page.locator('#graph-2 textarea')).toHaveValue(/^Shandong Xilong Machinery Equipment Co. LTD; .*CN; SHANDONG PROVINCE/);
     await expect(page.locator('#graph-8 textarea')).toHaveValue(/^GEOFIX LLP/);

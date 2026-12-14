@@ -10,7 +10,7 @@ test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c; the calculation 
  try{
   const context=await browser.newContext({viewport:{width:1440,height:960}});
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
-  const page=await context.newPage();await page.goto('http://127.0.0.1:8080');await page.locator('#graph-2').waitFor();await openTab(page,'costs');
+  const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');await page.locator('#graph-2').waitFor();await openTab(page,'costs');
   const dts=page.locator('#section-dts');await dts.scrollIntoViewIfNeeded();
   const related=dts.locator('[data-address="declaration/_/dtsRelatedParties"] select');
   const influence=dts.locator('[data-address="declaration/_/dtsRelationInfluence"] select');

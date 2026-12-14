@@ -24,7 +24,7 @@ test('all four real-world blockers are visible, navigation reaches the relevant 
       const root=resolve('public/assets-app');const path=pathname==='/'?resolve(root,'index.html'):resolve(root,'.'+pathname.replace(/^\/assets-app/,''));assert.ok(path.startsWith(root+sep));
       return route.fulfill({contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':'text/html',body:await readFile(path)});
     });
-    await page.goto('http://validation.test/');const summary=page.locator('.validation-summary');
+    await page.goto('http://validation.test/#dt40');const summary=page.locator('.validation-summary');
     await expect(summary.locator('summary')).toContainText('ошибок — 4');
     for(const text of ['04021','03011','USD','Подтвердите наличие'])await expect(summary).toContainText(text);
     const calculate=page.getByRole('button',{name:'Рассчитать',exact:true});await expect(calculate).toBeDisabled();

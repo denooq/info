@@ -27,7 +27,7 @@ test('required invoice and contract fields are immediately editable, preserve ad
       const root=resolve('public/assets-app');const file=path==='/'?resolve(root,'index.html'):resolve(root,'.'+path.replace(/^\/assets-app/,''));assert.ok(file.startsWith(root+sep));
       return route.fulfill({contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html',body:await readFile(file)});
     });
-    await page.goto('http://required-documents.test/');
+    await page.goto('http://required-documents.test/#dt40');
     const section=page.locator('#section-document');await expect(section.locator('.entity-block')).toHaveCount(2);
     assert.equal(writes,0);assert.equal(state.draft.documents.length,0);
     const calculate=page.getByRole('button',{name:'Рассчитать',exact:true});await expect(calculate).toBeDisabled();

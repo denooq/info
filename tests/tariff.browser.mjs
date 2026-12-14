@@ -24,7 +24,7 @@ test('tariff form shows base provenance, requires applicability confirmation and
       assert.ok(path.startsWith(root+sep));
       return route.fulfill({contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':'text/html',body:await readFile(path)});
     });
-    await page.goto('http://tariff.test/');
+    await page.goto('http://tariff.test/#dt40');
     const field=key=>page.locator(`[data-address="goods/goods-1/${key}"]`);
     await expect(field('dutySpecificRate').locator('input')).toHaveValue('0.06');
     await expect(field('dutyQuantity').locator('input')).toHaveValue('24480');

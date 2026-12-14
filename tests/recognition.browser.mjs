@@ -30,7 +30,7 @@ test('recognition keeps polling after one file fails and shows completed files i
       const contentType = path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html';
       return route.fulfill({ contentType, body: await readFile(path) });
     });
-    await page.goto('http://recognition.test/');
+    await page.goto('http://recognition.test/#dt40');
     await expect(page.getByRole('status')).toContainText('Готово: 0 из 3');
     await expect(page.getByRole('button', { name: 'Выбрать документы', exact: true })).toBeDisabled();
     await page.clock.runFor(2600);
