@@ -30,7 +30,7 @@ test('parser drops incomplete candidates one by one and keeps the rest', functio
     ]]);
     same(1, count($parsed['candidates']));
     same('CNY', $parsed['candidates'][0]['value']);
-    same(['missing_quote', 'missing_graphId', 'missing_document', 'invalid_line', 'not_an_object'], array_column($parsed['malformed'], 'reason'));
+    same(['missing_at', 'missing_graphId', 'missing_document', 'invalid_line', 'not_an_object'], array_column($parsed['malformed'], 'reason'));
     same([], $parsed['goodsLines']);
 });
 

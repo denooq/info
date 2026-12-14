@@ -32,7 +32,7 @@ test('recorded SD20260995 answer assembles into mapping.json that matches the re
     // Known model/OCR gaps of the recorded answer, kept visible: CMR place count lost by OCR, declarant not cited from the invoice.
     same(['graph 14 party.name', 'graph 6 declaration.packageCount'], $keys);
     same('completed', $mapping['status']);
-    same('field-mapping-v2', $mapping['promptVersion']);
+    same(Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION, $mapping['promptVersion']);
 });
 
 test('mapping.json shows priority, every candidate with its check, the selection reason and status', function (): void {

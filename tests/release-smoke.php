@@ -26,7 +26,7 @@ try {
     require $target.'/src/bootstrap.php';
     $registry=(new Customs\Domain\Registry())->data();$graphs=(new Customs\Domain\GraphRegistry())->data();$classifiers=new Customs\Domain\Classifiers();
     if(count($graphs['graphs'])!==57||count($classifiers->data()['documents'])!==331||count($classifiers->data()['countries'])!==249)throw new RuntimeException('Incomplete runtime resources');
-    if(count((new Customs\FieldMapping\FieldCatalog())->targets())<50||!str_contains((new Customs\FieldMapping\MappingRequestBuilder())->system(),'field-mapping-v1')||count((new Customs\Domain\GraphEditors())->data()['graphs'])!==54)throw new RuntimeException('Graph mapping/editor contract unavailable in release');
+    if(count((new Customs\FieldMapping\FieldCatalog())->targets())<50||!str_contains((new Customs\FieldMapping\MappingRequestBuilder())->system(),Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION)||count((new Customs\Domain\GraphEditors())->data()['graphs'])!==54)throw new RuntimeException('Graph mapping/editor contract unavailable in release');
     if($classifiers->country('KZ')['name']!=='КАЗАХСТАН'||(new Customs\Domain\TariffCatalogue())->get('2915310000')===null)throw new RuntimeException('Runtime catalog read failed');
     $config=new Customs\Config(['runtime_dir'=>$target.'/private-runtime','secure_cookie'=>false]);$store=new Customs\Storage\SessionStore($config);$session=$store->create();
     $view=$store->publicView($session['state']);if(count($view['graphProjection']['graphs'])!==57||count($view['graphProjection']['editors'])!==54||$view['capabilities']['export']!==false||$view['ready'])throw new RuntimeException('Wrong session profile');

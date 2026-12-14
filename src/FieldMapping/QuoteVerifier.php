@@ -16,9 +16,11 @@ final class QuoteVerifier
     private array $byCode = [];
     /** @var array<string, array<int, string>> fileName => page => normalized text */
     private array $pages = [];
+    private DocumentLines $lines;
 
     public function __construct(array $ocr)
     {
+        $this->lines = new DocumentLines($ocr);
         foreach ($ocr['documents'] ?? [] as $document) {
             if (($document['status'] ?? null) !== 'recognized') continue;
             $this->byFile[self::normalize($document['fileName'])] = $document;
@@ -62,6 +64,58 @@ final class QuoteVerifier
         if ($foundPage === null) return self::result(false, 'quote_not_found', $code, $file, $page);
         if ($value !== null && !self::valueInQuote($value, $quote, $type)) return self::result(false, 'value_not_in_quote', $code, $file, $foundPage, $foundPage !== $page);
         return self::result(true, null, $code, $file, $foundPage, $page !== null && $foundPage !== $page);
+    }
+
+    /** Lines around a missed label that are still searched (counting errors of the model). */
+    public const LINE_WINDOW = 2;
+    /** Longest evidence quote cut from the source line around the value. */
+    public const QUOTE_LENGTH = 250;
+
+    /**
+     * Verifies a value against the labelled line (field-mapping-v3): the label must name an existing line or range and
+     * the value must occur in it under the quote rules; on a miss the lines up to LINE_WINDOW away are tried, nearest
+     * first, and the line where the value is found becomes the source. A wide page search is deliberately not done:
+     * a short value («1», «CN») occurs on almost every page.
+     * @param array{document: string, page: int, from: int, to: int}|null $at
+     * @return array{verified: bool, reason: ?string, documentCode: ?string, fileName: ?string, page: ?int, pageCorrected: bool, quote: ?string, at: ?string, lineCorrected: bool}
+     */
+    public function verifyAt(?array $at, ?string $value, string $type = 'string'): array
+    {
+        $document = $at === null ? null : $this->lines->document($at['document']);
+        $lines = $document === null ? null : $this->lines->page($at['document'], $at['page']);
+        $base = ['verified' => false, 'reason' => 'line_not_found', 'documentCode' => $document['documentCode'] ?? null, 'fileName' => $document['fileName'] ?? null, 'page' => $at['page'] ?? null, 'pageCorrected' => false, 'quote' => null, 'at' => $at === null ? null : DocumentLines::label($at), 'lineCorrected' => false];
+        if ($lines === null) return $base;
+        $ranges = [[$at['from'], $at['to']]];
+        for ($distance = 1; $distance <= self::LINE_WINDOW; $distance++) { $ranges[] = [$at['from'] - $distance, $at['from'] - $distance]; $ranges[] = [$at['to'] + $distance, $at['to'] + $distance]; }
+        $cited = null;
+        foreach ($ranges as $index => [$from, $to]) {
+            $text = [];
+            for ($number = $from; $number <= $to; $number++) { if (!isset($lines[$number])) continue 2; $text[] = $lines[$number]; }
+            $text = implode(' ', $text);
+            if ($index === 0) $cited = $text;
+            if ($value !== null && !self::valueInQuote($value, $text, $type)) continue;
+            $found = ['document' => $at['document'], 'page' => $at['page'], 'from' => $from, 'to' => $to];
+            return [...$base, 'verified' => true, 'reason' => null, 'quote' => self::excerpt($text, $value), 'at' => DocumentLines::label($found), 'lineCorrected' => $index > 0];
+        }
+        // A rejected variant keeps the cited line, so the source window shows what the model pointed at.
+        return [...$base, 'reason' => $cited === null ? 'line_not_found' : 'value_not_in_line', 'quote' => $cited === null ? null : self::excerpt($cited, $value)];
+    }
+
+    /** The source line as evidence, cut around the value to QUOTE_LENGTH characters. */
+    public static function excerpt(string $text, ?string $value): string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        if (mb_strlen($text) <= self::QUOTE_LENGTH) return $text;
+        $position = $value === null || trim($value) === '' ? false : mb_stripos($text, trim($value));
+        $start = $position === false ? 0 : max(0, $position - intdiv(self::QUOTE_LENGTH, 3));
+        $start = min($start, mb_strlen($text) - self::QUOTE_LENGTH);
+        return ($start > 0 ? '…' : '') . trim(mb_substr($text, $start, self::QUOTE_LENGTH)) . ($start + self::QUOTE_LENGTH < mb_strlen($text) ? '…' : '');
+    }
+
+    /** Aliased document of the label (field-mapping-v3). */
+    public function documentAt(string $alias): ?array
+    {
+        return $this->lines->document($alias);
     }
 
     /** Shortest quote (letters and digits only) that may be matched without spaces. */
