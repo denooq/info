@@ -52,6 +52,13 @@ final class ReviewValidator
             if(array_diff($own,$containers)!==[])$this->error($address,'31','CONTAINER_UNKNOWN','Контейнера '.implode(', ',array_diff($own,$containers)).' нет в списке контейнеров поставки.');
             elseif(count($containers)>1&&$own===[])$this->warning($address,'31','CONTAINER_UNLINKED','Выберите контейнер товара.');
         }
+        // Graph 31 block 2: a kind of packaging is chosen and each ticked kind has its rows.
+        $kindTitles=['package'=>'Упаковка','pallet'=>'Поддон','tara'=>'Тара'];
+        foreach($draft['goods'] as $g){
+            $address=Draft::address('goods',$g['id'],'packageKinds');
+            if(($g['noPackage']??false)!==true&&(array)($g['packageKinds']??[])===[])$this->error($address,'31','PACKAGE_KIND_REQUIRED','Выберите вид упаковки.');
+            foreach((array)($g['packageKinds']??[]) as $kind)if(Graph31::packages($draft,$g['id'],$kind)===[])$this->error($address,'31','PACKAGE_KIND_EMPTY','«'.($kindTitles[$kind]??$kind).'»: добавьте упаковку: нажмите «+» или снимите отметку.');
+        }
         if(($draft['declaration']['packageCount']??null)===null)$this->error('declaration/_/packageCount','6','PACKAGE_REQUIRED','Укажите общее количество грузовых мест (0 — для груза навалом, насыпью или наливом).');
         $used=[];
         foreach($draft['goods'] as $g) {

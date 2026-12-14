@@ -70,7 +70,7 @@ export function ReviewPage(props:Props) {
   const fieldRow=(input:CompactGraphValue['inputs'][number])=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;};
   function controls(item:CompactGraphValue,goods?:Entity) {
     const inputs=shown(item,item.inputs,goods);
-    if(item.kind==='blocks'&&goods)return <GoodsBlocks item={item} goods={goods} lists={registry.catalogs.lists} busy={busy} render={fieldRow} renderRow={rowField} onChange={props.onChange} onEntity={entity}/>;
+    if(item.kind==='blocks'&&goods)return <GoodsBlocks item={item} goods={goods} busy={busy} issues={showValidationErrors?session.validation.errors:[]} render={fieldRow} renderRow={rowField} onChange={props.onChange} onEntity={entity}/>;
     if(item.graphId==='19')return <ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChange={props.onChange} onEntity={entity}/>;
     if(item.graphId==='41'&&goods&&goods.additionalUnitRequired===false&&!item.value)return null;
     if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} extra={<UnitChoice item={item} goods={goods} busy={busy} onChange={props.onChange}/>}/>;

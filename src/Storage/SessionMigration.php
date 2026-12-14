@@ -23,6 +23,7 @@ final class SessionMigration
             foreach($state['documents'] as &$doc){$doc['groupId']??=null;$doc['documentKind']??=null;$doc['classifierVersion']??=null;}unset($doc);
         }
         $state['draft']=self::withoutPackageGroups($state['draft']);
+        $state['draft']=self::withPackageKinds($state['draft']);
         $state['draft']=self::withVehicleTexts($state['draft']);
         $state['draft']=self::withoutPopupTexts($state['draft']);
         $state['draft']=self::withoutRemovedFields($state['draft']);
@@ -173,6 +174,16 @@ final class SessionMigration
         $draft['packages'] = $rows;
         unset($draft['declaration']['shipmentPackageIds'], $draft['declaration']['sourcePackageCount'], $draft['fieldStates']['declaration/_/shipmentPackageIds'], $draft['fieldStates']['declaration/_/sourcePackageCount']);
         foreach (array_keys($draft['fieldStates'] ?? []) as $address) if (str_starts_with($address, 'package/') && isset($groups[explode('/', $address)[1]])) unset($draft['fieldStates'][$address]);
+        return $draft;
+    }
+
+    /** Graph 31 block 2 keeps the chosen packaging kinds: the kinds of the package rows, otherwise «Без упаковки». */
+    public static function withPackageKinds(array $draft): array
+    {
+        if (($draft['goods'] ?? []) === []) return $draft;
+        $draft['fieldStates'] ??= [];
+        \Customs\Domain\Graph31::seedPackages($draft);
+        \Customs\Domain\Graph31::seedKinds($draft);
         return $draft;
     }
 

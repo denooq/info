@@ -25,6 +25,8 @@ try {
             file_put_contents($directory.'/documents/'.$id.'.pdf','fixture document bytes');
             file_put_contents($directory.'/ocr/source.json','{"fixture":"OCR retained"}');
             $state['documents'][$id]=['id'=>$id,'name'=>'invoice-fixture.pdf','mime'=>'application/pdf','size'=>22,'pages'=>1,'status'=>'recognized','extension'=>'pdf','storageName'=>$id.'.pdf','hash'=>hash('sha256','fixture document bytes')];
+            // Graph 31 block 2 with nothing about packaging in the documents: «Без упаковки» by default.
+            if(($body['noPackages']??false)===true)foreach($state['draft']['goods'] as $i=>$g){$state['draft']['goods'][$i]['packageKind']=null;$state['draft']['goods'][$i]['palletKind']=null;$state['draft']['goods'][$i]['packageQuantity']=1;}
             if(($body['emptyDocuments']??false)===true){$state['draft']['documents']=[];}
             if(($body['grossDistribution']??false)===true){$state['draft']['declaration']['grossMassTotal']='1000';foreach($state['draft']['goods'] as $i=>$g){$state['draft']['goods'][$i]['grossMass']=null;$state['draft']['goods'][$i]['netMass']=$i===0?'300':'600';unset($state['draft']['fieldStates']['goods/'.$g['id'].'/grossMass']);}}
             if(($body['failedFile']??false)===true){$failed=str_repeat('b',32);$state['documents'][$failed]=['id'=>$failed,'name'=>'scan-unreadable.pdf','mime'=>'application/pdf','size'=>22,'pages'=>1,'status'=>'error','error'=>['code'=>'MISTRAL_REQUEST','message'=>'Проверочная ошибка распознавания.'],'extension'=>'pdf','storageName'=>$failed.'.pdf','hash'=>hash('sha256','failed')];}

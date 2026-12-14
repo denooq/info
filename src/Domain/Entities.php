@@ -143,6 +143,8 @@ final class Entities
             unset($c);
             foreach ($d['fieldStates'] as $key=>$meta) foreach ($ids as $id) if (str_starts_with($key,'goods/'.$id.'/')) unset($d['fieldStates'][$key]);
             foreach ($this->registry->fields() as $f) if ($f['scope']==='goods') $d['fieldStates'][Draft::address('goods',$merged['id'],$f['key'])]=['status'=>'manual','candidateId'=>null,'evidenceIds'=>[],'conflict'=>false,'needsReview'=>false];
+            // Graph 31 block 2: the merged item takes its package rows again from its package names, and its kinds from them.
+            unset($d['fieldStates'][Draft::address('goods',$merged['id'],'packageKinds')], $d['goods'][array_key_last($d['goods'])]['_packagesSeeded']);
             foreach ($d['entityAliases'] as $key=>$id) if (in_array($id,$ids,true)) $d['entityAliases'][$key]=$merged['id'];
         } else throw new ApiError('ENTITY_ACTION','Неизвестное действие со строкой.');
         $state['draft']=DeclarationDate::defaults($state['draft'],time());

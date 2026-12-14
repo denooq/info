@@ -37,6 +37,8 @@ function completeDraftState(int $goodsCount=1): array
     foreach($draft['goods'] as $i=>&$g){
         $line='manual-line-'.($i+1);$draft['sourceLines'][$line]=['id'=>$line,'origin'=>'manual','quote'=>'Проверочная строка '.($i+1)];
         $g=array_replace($g,['description'=>'Проверочный товар '.($i+1),'commodityCode'=>'2915310000','originCountry'=>'CN','grossMass'=>'27860','netMass'=>'24480','invoiceValue'=>'37454.40','sourceLineIds'=>[$line],'packageKind'=>'PX','packageQuantity'=>$i===0?34:0,'preferenceFee'=>'ОО','preferenceDuty'=>'ОО','preferenceExcise'=>'ОО','preferenceVat'=>'ОО','previousProcedure'=>'00','movementFeature'=>'000','prohibitionCodes'=>['000'],'intellectualPropertyCode'=>'0','dutyRate'=>'5','vatRate'=>'16','groupConfirmed'=>true]);
+        // Graph 31 block 2: the packaging kind follows the package rows of the item, as after recognition.
+        unset($draft['fieldStates']['goods/'.$g['id'].'/packageKinds']);
     }unset($g);
     foreach($draft['documents'] as $i=>&$doc)$doc=array_replace($doc,['kind'=>$i===0?'04021':'03011','presentationCode'=>'0','dateRequired'=>true,'goodsIds'=>array_column($draft['goods'],'id')]);unset($doc);
     $draft['rates'][0]=array_replace($draft['rates'][0],['currency'=>'USD','value'=>'455.63','nominal'=>'1','date'=>'2026-10-28','source'=>'Проверочный курс, только для теста','confirmed'=>true]);

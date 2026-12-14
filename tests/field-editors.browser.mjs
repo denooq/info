@@ -124,7 +124,7 @@ test('graph 31 shows the blocks «Описание», «Упаковка», «К
   assert.ok(box.x>field.x&&box.x+box.width<=field.x+field.width+1,'The pencil sits inside the field');
   await pencil.click();
   await expect(graph.getByRole('group',{name:'Упаковка (графа 31)'})).toBeVisible();
-  await expect(graph.getByRole('button',{name:'+ Поддон'})).toBeVisible();
+  await expect(graph.getByRole('button',{name:'Добавить: Упаковка'})).toBeVisible();
 }));
 
 test('an empty graph 29 colours the transport tab orange',()=>withPage(async page=>{
@@ -152,3 +152,48 @@ test('the document values of a field inside a graph 31 block open right under th
   assert.ok(Math.abs(box.x+box.width-(input.x+input.width))<=2,'The panel ends with the field input');
   assert.ok(box.y>=input.y+input.height,'The panel is under the field');
 }));
+
+test('graph 31 packaging: «Без упаковки» by default; ticked kinds open sections; unticking a kind with rows asks first',()=>withPage(async page=>{
+  await openTab(page,'goods');
+  const graph=page.locator('#goods-block-goods-1 [id^="graph-31"]');
+  const value=graph.locator('input[aria-label="Упаковка (графа 31): значение"]');
+  await expect(value).toHaveValue('1 БЕЗ УПАКОВКИ');
+  await graph.getByRole('button',{name:'Изменить блок «Упаковка»'}).click();
+  const kinds=graph.locator('#packaging-kinds-goods-1');
+  await expect(kinds).toHaveText('Без упаковки');
+  await expect(graph.locator('.package-section')).toHaveCount(0);
+  await expect(graph.getByText('Частично занятые места')).toHaveCount(0);
+  // The list has a search and ticks; «Упаковка» and «Поддон» clear «Без упаковки».
+  await kinds.click();
+  const list=graph.getByRole('group',{name:'Вид упаковки'});
+  await expect(graph.getByRole('textbox',{name:'Поиск: Вид упаковки'})).toBeVisible();
+  await list.getByRole('checkbox',{name:'Упаковка'}).click();
+  await expect.poll(async()=>(await draft(page)).goods[0].packageKinds).toEqual(['package']);
+  await expect(list.getByRole('checkbox',{name:'Без упаковки'})).not.toBeChecked();
+  await list.getByRole('checkbox',{name:'Поддон'}).click();
+  await expect.poll(async()=>(await draft(page)).goods[0].packageKinds).toEqual(['package','pallet']);
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(kinds).toHaveText('УпаковкаПоддон');
+  await expect(graph.locator('.package-section')).toHaveCount(2);
+  await expect(graph.getByRole('region',{name:'Тара'})).toHaveCount(0);
+  // A ticked kind without rows is an error until «+» adds a row.
+  const pallet=graph.getByRole('region',{name:'Поддон'});
+  await expect(pallet).toContainText('Добавьте упаковку: нажмите «+» или снимите отметку.');
+  await pallet.getByRole('button',{name:'Добавить: Поддон'}).click();
+  await expect.poll(async()=>(await draft(page)).packages.filter(row=>row.kind==='pallet').length).toBe(1);
+  await expect(pallet.locator('.package-row')).toHaveCount(1);
+  // Unticking «Поддон» with a row asks; «Отмена» keeps it, OK deletes the row and closes the section.
+  await kinds.click();
+  page.once('dialog',dialog=>{assert.match(dialog.message(),/Поддон/);void dialog.dismiss();});
+  await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'}).click();
+  await expect(graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'})).toBeChecked();
+  assert.equal((await draft(page)).packages.filter(row=>row.kind==='pallet').length,1);
+  page.once('dialog',dialog=>void dialog.accept());
+  await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'}).click();
+  await expect.poll(async()=>(await draft(page)).packages.filter(row=>row.kind==='pallet').length).toBe(0);
+  await expect(graph.getByRole('region',{name:'Поддон'})).toHaveCount(0);
+  // «Без упаковки» again: the places and the words.
+  await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Без упаковки'}).click();
+  await expect(value).toHaveValue('1 БЕЗ УПАКОВКИ');
+},{goodsCount:1,noPackages:true}));

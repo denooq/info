@@ -80,6 +80,7 @@ final class GraphDefaults
         if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'grossMass',$draft['declaration']['grossMassTotal']??null,'linked',self::GROSS_RULE);
         // Graph 31 blocks 2 and 3: package rows from the names in the documents and the container load of each item.
         Graph31::seedPackages($draft);
+        Graph31::seedKinds($draft);
         Graph31::loads($draft);
         return $draft;
     }

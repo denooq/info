@@ -65,7 +65,7 @@ final class XmlProfiles
             // Graph 31 block 2: the package rows of the goods item (0 packaging, 1 tara, 2 pallets); without rows the code of the document name.
             $package=$x->add($item,'cacdo:CargoPackagePalletDetails');$x->add($package,'casdo:PackageAvailabilityCode',($g['noPackage']??false)===true?'0':'1');$x->add($package,'casdo:CargoQuantity',$g['packageQuantity']);
             $rows=\Customs\Domain\Graph31::packages($d,(string)$g['id']);
-            if($rows===[]&&($code=\Customs\Domain\Graph31::packageCode(is_string($g['packageKind']??null)?$g['packageKind']:null))!==null)$rows=[['kind'=>'package','code'=>$code,'quantity'=>$g['packageQuantity']]];
+            if($rows===[]&&($g['noPackage']??false)!==true&&($code=\Customs\Domain\Graph31::packageCode(is_string($g['packageKind']??null)?$g['packageKind']:null))!==null)$rows=[['kind'=>'package','code'=>$code,'quantity'=>$g['packageQuantity']]];
             foreach($rows as $row){if(!is_string($row['code']??null))continue;$p=$x->add($package,'cacdo:PackagePalletDetails');$x->add($p,'casdo:InformationKindCode',['package'=>'0','tara'=>'1','pallet'=>'2'][$row['kind']]??'0');$x->add($p,'csdo:PackageKindCode',$row['code'],['codeListId'=>'2013']);$x->optional($p,'csdo:PackageQuantity',$row['quantity']??null);}
             // Graph 31: the containers of the goods item (local profile element, no official XSD was provided).
             if((array)($g['containerNumbers']??[])!==[]){$containers=$x->add($item,'cacdo:ContainerDetails');foreach($g['containerNumbers'] as $number)$x->add($containers,'casdo:ContainerId',$number);}

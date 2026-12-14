@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {MultiSelect,type MultiOption} from './Controls';
 import type {CompactGraphValue,Entity,FieldChange,Session} from './types';
 
 type Input=CompactGraphValue['inputs'][number];
@@ -28,11 +29,14 @@ export function GraphPopupEditor({item,inputs,render,busy,extra}:{item:CompactGr
 }
 
 type CatalogEntry={code:string;label:string};
-const PACKAGE_KINDS:{kind:string;title:string;add:string}[]=[
-  {kind:'package',title:'Упаковка',add:'+ Упаковка'},
-  {kind:'pallet',title:'Поддоны',add:'+ Поддон'},
-  {kind:'tara',title:'Тара',add:'+ Тара'},
+const PACKAGE_KINDS:{kind:string;title:string}[]=[
+  {kind:'package',title:'Упаковка'},
+  {kind:'pallet',title:'Поддон'},
+  {kind:'tara',title:'Тара'},
 ];
+/** «Вид упаковки»: «Без упаковки» excludes the kinds. */
+const KIND_OPTIONS:MultiOption[]=[{value:'none',label:'Без упаковки',exclusive:true},...PACKAGE_KINDS.map(kind=>({value:kind.kind,label:kind.title}))];
+type Issue={address:string;code:string;message:string};
 
 /** Graph 19: 0 or 1 with its statement; inside, the container table of the shipment. */
 export function ContainerGraph({item,session,lists,busy,air,onChange,onEntity}:{item:CompactGraphValue;session:Session;lists:Record<string,CatalogEntry[]>;busy:boolean;air:boolean;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
@@ -67,7 +71,7 @@ function ContainerNumber({row,busy,onSave}:{row:Entity;busy:boolean;onSave:(valu
 }
 
 /** Graph 31: blocks «Описание», «Упаковка», «Контейнер» one under another, each a locked field with its own fields. */
-export function GoodsBlocks({item,goods,lists,busy,render,renderRow,onChange,onEntity}:{item:CompactGraphValue;goods:Entity;lists:Record<string,CatalogEntry[]>;busy:boolean;render:Render;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
+export function GoodsBlocks({item,goods,busy,issues,render,renderRow,onChange,onEntity}:{item:CompactGraphValue;goods:Entity;busy:boolean;issues:Issue[];render:Render;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
   const blocks=item.blocks??[];
   return <div className="goods-blocks-31">
     {blocks.map(block=><div className={`graph-block-31 block-${block.id}`} key={block.id}>
@@ -75,25 +79,59 @@ export function GoodsBlocks({item,goods,lists,busy,render,renderRow,onChange,onE
       {block.id==='container'
         ?<ContainerBlock block={block} goods={goods} busy={busy} onChange={onChange}/>
         :<LockedGraphField label={`${block.title} (графа 31)`} editLabel={`блок «${block.title}»`} value={block.value} busy={busy} openWhenEmpty={block.id==='description'}>
-          <div className="compact-controls">{block.inputs.map(render)}</div>
-          {block.id==='packaging'&&<PackageRows block={block} goods={goods} lists={lists} busy={busy} renderRow={renderRow} onEntity={onEntity}/>}
+          {block.id==='packaging'
+            ?<PackagingFields block={block} goods={goods} busy={busy} issues={issues} render={render} renderRow={renderRow} onChange={onChange} onEntity={onEntity}/>
+            :<div className="compact-controls">{block.inputs.map(render)}</div>}
         </LockedGraphField>}
     </div>)}
     {blocks.length===0&&<p className="muted">Нет блоков графы 31. Проверьте, что frontend и backend обновлены вместе.</p>}
   </div>;
 }
 
-function PackageRows({block,goods,busy,renderRow,onEntity}:{block:NonNullable<CompactGraphValue['blocks']>[number];goods:Entity;lists:Record<string,CatalogEntry[]>;busy:boolean;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onEntity:EntityAction}) {
+/**
+ * Block 2: «Количество мест», «Вид упаковки» (a list with ticks) and a section with «+» for each ticked kind.
+ * Unticking a kind that has rows asks first: its rows are deleted with it.
+ */
+function PackagingFields({block,goods,busy,issues,render,renderRow,onChange,onEntity}:{block:NonNullable<CompactGraphValue['blocks']>[number];goods:Entity;busy:boolean;issues:Issue[];render:Render;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
+  const [error,setError]=useState('');
   const rows=(block.packages??[]) as Entity[];
-  return <div className="package-rows">
-    {PACKAGE_KINDS.map(kind=>{const own=rows.filter(row=>row.kind===kind.kind);return <div className="package-kind" key={kind.kind}>
-      <div className="package-kind-head"><b>{kind.title}</b><button type="button" className="secondary" disabled={busy} onClick={()=>void onEntity({scope:'package',action:'add',goodsId:goods.id,kind:kind.kind})}>{kind.add}</button></div>
-      {own.map(row=><div className="package-row" key={row.id}>
-        {typeof row.sourceName==='string'&&row.sourceName!==''&&<span className="field-hint">В документе: {row.sourceName}</span>}
-        {renderRow('package.code',row)}{renderRow('package.quantity',row)}
-        <button type="button" className="icon-button" disabled={busy} aria-label={`Удалить: ${kind.title}`} onClick={()=>void onEntity({scope:'package',action:'remove',id:row.id})}>×</button>
-      </div>)}
-    </div>;})}
+  const kindsInput=block.inputs.find(input=>input.fieldId==='goods.packageKinds');
+  const kinds=Array.isArray(kindsInput?.value)?kindsInput.value as string[]:[];
+  const values=goods.noPackage===true?['none']:kinds;
+  const address=`goods/${goods.id}/packageKinds`;const id=`packaging-kinds-${goods.id}`;
+  const own=issues.filter(issue=>issue.address===address);
+  const required=own.filter(issue=>issue.code==='PACKAGE_KIND_REQUIRED');
+  async function choose(next:string[]){
+    const removed=PACKAGE_KINDS.filter(kind=>!next.includes(kind.kind)).flatMap(kind=>rows.filter(row=>row.kind===kind.kind).map(row=>`${kind.title}: ${String(row.code??'без кода')}${row.quantity!=null?` — ${String(row.quantity)}`:''}`));
+    if(removed.length>0&&!window.confirm(`Удалить строки упаковки?\n${removed.join('\n')}`))return;
+    setError('');try{await onChange({fieldId:'goods.packageKinds',entityId:goods.id,value:next});}catch(e){setError((e as Error).message);}
+  }
+  return <div className="packaging-fields">
+    <div className="compact-controls">{block.inputs.filter(input=>input.fieldId!=='goods.packageKinds').map(render)}</div>
+    <div className={`field-row${required.length>0||error?' has-error':''}`} data-address={address}>
+      <label className="field-label" htmlFor={id}>Вид упаковки<span className="required" aria-label="обязательное поле"> *</span><span className="field-location">ДТ 31</span></label>
+      <div className="field-control">
+        <div className="field-input"><MultiSelect id={id} label="Вид упаковки" values={values} options={KIND_OPTIONS} disabled={busy} invalid={required.length>0||!!error} describedBy={required.length>0||error?`${id}-error`:undefined} placeholder="Выберите вид упаковки" onChange={next=>void choose(next)}/></div>
+        {(required.length>0||error)&&<span className="field-error" id={`${id}-error`}>{error||required[0].message}</span>}
+      </div>
+    </div>
+    {PACKAGE_KINDS.filter(kind=>values.includes(kind.kind)).map(kind=>{
+      const list=rows.filter(row=>row.kind===kind.kind);
+      const empty=own.some(issue=>issue.code==='PACKAGE_KIND_EMPTY'&&issue.message.startsWith(`«${kind.title}»`));
+      return <section className={`package-section${empty?' has-error':''}`} key={kind.kind} aria-label={kind.title}>
+        <div className="package-section-head">
+          <button type="button" className="package-plus" disabled={busy} aria-label={`Добавить: ${kind.title}`} title="Добавить строку" onClick={()=>void onEntity({scope:'package',action:'add',goodsId:goods.id,kind:kind.kind})}>+</button>
+          <b>{kind.title}</b><span className="package-count">{list.length}</span>
+        </div>
+        {(list.length>0||empty)&&<div className="package-section-body">
+          {list.map(row=><div className="package-row" key={row.id}>
+            {renderRow('package.code',row)}{renderRow('package.quantity',row)}
+            <button type="button" className="icon-button" disabled={busy} aria-label={`Удалить: ${kind.title}`} onClick={()=>void onEntity({scope:'package',action:'remove',id:row.id})}>×</button>
+          </div>)}
+          {empty&&<span className="field-error">Добавьте упаковку: нажмите «+» или снимите отметку.</span>}
+        </div>}
+      </section>;
+    })}
   </div>;
 }
 

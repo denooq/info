@@ -89,6 +89,8 @@ final class Draft
             $numbers = (array) ($row['containerNumbers'] ?? []);
             foreach ((array) $value as $entry) if (!preg_match('/^(.+):([12])$/u', $entry, $m) || !in_array($m[1], $numbers, true)) throw new ApiError('CONTAINER_LOAD', 'Загрузка указывается для выбранного контейнера товара: 1 — полностью, 2 — частично.', 422);
         }
+        // Graph 31 block 2: the packaging kinds; unticking a kind drops its rows (the frontend asks first).
+        if ($fieldId === 'goods.packageKinds') { unset($row); $value = Graph31::chooseKinds($state['draft'], (string) $entityId, (array) $value); $row =& $this->entity($state['draft'], $field['scope'], $entityId); }
         $row[$field['key']] = $value;
         if ($fieldId === 'container.number' && $oldValue !== $value) { unset($row); Graph31::syncContainers($state['draft'], is_string($oldValue) ? $oldValue : null, $value); $row =& $this->entity($state['draft'], $field['scope'], $entityId); }
         if ($fieldId === 'document.kind') {

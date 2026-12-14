@@ -1063,6 +1063,7 @@
                 "goods.palletKind",
                 "goods.palletQuantity",
                 "goods.noPackage",
+                "goods.packageKinds",
                 "package.code",
                 "package.quantity",
                 "goods.groupConfirmed",
