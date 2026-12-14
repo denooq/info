@@ -49,9 +49,9 @@ test('request carries the full text of every recognized document and all targets
     truth(!str_contains($json, '![img-'), 'Image placeholders are dropped');
     foreach ($ocr['documents'] as $document) {
         if ($document['status'] !== 'recognized') continue;
-        foreach ($document['pages'] as $page) truth(str_contains($json, json_encode(MappingRequestBuilder::cleanText($page['text']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'Full page text of ' . $document['fileName']);
+        foreach ($document['pages'] as $page) truth(str_contains($json, json_encode(\Customs\FieldMapping\DocumentLines::numbered($page['text']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'Full page text of ' . $document['fileName']);
     }
-    truth(str_contains($builder->system(), 'field-mapping-v2'), 'Prompt version');
+    truth(str_contains($builder->system(), 'field-mapping-v3'), 'Prompt version');
 });
 
 test('targets split into declaration, parties and goods groups with their own tasks', function (): void {
@@ -63,9 +63,9 @@ test('targets split into declaration, parties and goods groups with their own ta
     same(['documentRecords', 'candidates'], MappingRequestBuilder::groupTasks('declaration'));
 });
 
-test('prompt v2 carries the field description rules and keeps the parties rule', function (): void {
+test('prompt v3 carries the field description rules and keeps the parties rule', function (): void {
     $system = (new MappingRequestBuilder())->system();
-    same('field-mapping-v2', MappingRequestBuilder::PROMPT_VERSION);
+    same('field-mapping-v3', MappingRequestBuilder::PROMPT_VERSION);
     foreach (['transportLeg', 'Chargeable Weight', 'Flight No.', '"trailer": true', 'страну банка продавца', 'валюта цены договора', 'Для импорта лица 9 и 14 — это покупатель/импортёр', 'первого участка перевозки'] as $rule) {
         truth(str_contains($system, $rule), 'Missing prompt rule: ' . $rule);
     }

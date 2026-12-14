@@ -236,6 +236,6 @@ test('the mapping request asks for the shipment containers and the container of 
     $targets = array_column((new Customs\FieldMapping\FieldCatalog())->targets(), null, 'field');
     same('goods', $targets['goods.containerNumbers']['scope']);
     same('19', $targets['declaration.containerNumbers']['graphId']);
-    $prompt = (string) file_get_contents(dirname(__DIR__, 2).'/resources/prompts/field-mapping.v2.txt');
+    $prompt = (string) file_get_contents(Customs\FieldMapping\MappingRequestBuilder::PROMPT);
     truth(str_contains($prompt, 'goods.containerNumbers') && str_contains($prompt, 'контейнером не являются'));
 });

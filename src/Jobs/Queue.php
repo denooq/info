@@ -43,7 +43,7 @@ final class Queue
         $parts = [$kind, $this->config->get('ocr_model')];
         if ($kind !== 'ocr') {
             $parts[] = $state['registryVersion'];
-            $parts[] = [$this->config->get('mapping_provider'), $this->config->get('field_mapping_model'), \Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION, hash_file('sha256', dirname(__DIR__, 2) . '/resources/prompts/field-mapping.v1.txt')];
+            $parts[] = [$this->config->get('mapping_provider'), $this->config->get('field_mapping_model'), \Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION, hash_file('sha256', \Customs\FieldMapping\MappingRequestBuilder::PROMPT)];
             foreach (['graph-bindings.v2.json', 'graphs.sources.v2.json', 'graph-priorities.v3.json', 'fields.v1.json'] as $registry) $parts[] = hash_file('sha256', dirname(__DIR__, 2) . '/resources/registry/' . $registry);
             $parts[] = (new \Customs\Domain\TnvedCatalogue())->version();
             $parts[] = \Customs\Domain\TariffDefaults::VERSION;

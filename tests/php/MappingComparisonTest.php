@@ -59,3 +59,16 @@ test('comparison reports match, mismatch and missing per expectation', function 
     same('missing', comparisonRow($comparison, 'graph 44 11004 number')['result']);
     truth(str_contains((new MappingComparison())->format($comparison), 'match='), 'Summary line expected');
 });
+
+test('baseline diff of two mapping.json reports lost, changed and gained values with required regressions', function (): void {
+    $field = static fn(string $graph, string $id, ?string $value, ?string $normalized = null): array => ['graphId' => $graph, 'field' => $id, 'line' => null, 'selected' => $value === null ? null : ['value' => $value, 'normalized' => $normalized], 'candidates' => $value === null ? [] : [['verified' => true, 'rejectReason' => null]]];
+    $record = static fn(string $number): array => ['fileName' => '04021-инвойс.pdf', 'code' => '04021', 'number' => ['value' => $number, 'status' => $number === 'н/д' ? 'default' : 'found'], 'date' => ['value' => '2026-11-16', 'status' => 'found']];
+    $old = ['fields' => [$field('2', 'party.name', 'GEOFIX LLP'), $field('11', 'declaration.tradingCountry', 'China', 'CN'), $field('22', 'declaration.invoiceCurrency', 'юань', 'CNY')], 'goods' => [['status' => 'found']], 'documentRecords' => [$record('SD20261122')], 'usage' => ['completion_tokens' => 23707]];
+    $new = ['fields' => [$field('2', 'party.name', 'GEOFIX  LLP'), $field('11', 'declaration.tradingCountry', 'Germany', 'DE'), $field('22', 'declaration.invoiceCurrency', null), $field('26', 'transport.mode', 'AIR', '40')], 'goods' => [['status' => 'found']], 'documentRecords' => [$record('н/д')], 'usage' => ['completion_tokens' => 8000]];
+    $diff = (new MappingComparison())->diff($old, $new, ['declaration.invoiceCurrency']);
+    same(['lost' => 1, 'changed' => 2, 'gained' => 1, 'requiredRegressions' => 2], array_intersect_key($diff['summary'], array_flip(['lost', 'changed', 'gained', 'requiredRegressions'])));
+    same(['changed', 'CN', 'DE'], [comparisonRow($diff, '11|declaration.tradingCountry|')['result'], comparisonRow($diff, '11|declaration.tradingCountry|')['before'], comparisonRow($diff, '11|declaration.tradingCountry|')['after']]);
+    truth(comparisonRow($diff, '22|declaration.invoiceCurrency|')['required'], 'Required field marked');
+    same([3, 3, 23707, 8000], [$diff['summary']['foundBefore'], $diff['summary']['foundAfter'], $diff['summary']['completionTokensBefore'], $diff['summary']['completionTokensAfter']]);
+    truth(!in_array('2|party.name|', array_column($diff['rows'], 'key'), true), 'Whitespace-only difference is not a change');
+});

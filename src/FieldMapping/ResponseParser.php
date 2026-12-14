@@ -43,10 +43,16 @@ final class ResponseParser
         $quote = self::scalar($entry['quote'] ?? null);
         $fileName = self::scalar($entry['fileName'] ?? null);
         $documentCode = self::scalar($entry['documentCode'] ?? null);
-        foreach (['graphId' => $graphId, 'field' => $field, 'value' => $value, 'quote' => $quote] as $name => $item) {
+        foreach (['graphId' => $graphId, 'field' => $field, 'value' => $value] as $name => $item) {
             if ($item === null || trim($item) === '') return 'missing_' . $name;
         }
-        if ($fileName === null && $documentCode === null) return 'missing_document';
+        // field-mapping-v3 answers with a line label instead of the document and the quote.
+        $at = self::at($entry);
+        if ($at === false) return 'invalid_at';
+        if ($at === null) {
+            if ($quote === null || trim($quote) === '') return 'missing_at';
+            if ($fileName === null && $documentCode === null) return 'missing_document';
+        }
         $line = $entry['line'] ?? null;
         if ($line !== null && !self::isPositiveInt($line)) return 'invalid_line';
         return [
@@ -57,8 +63,9 @@ final class ResponseParser
             'normalized' => self::nullableText($entry['normalized'] ?? null),
             'documentCode' => $documentCode === null ? null : trim($documentCode),
             'fileName' => $fileName === null ? null : trim($fileName),
-            'page' => self::isPositiveInt($entry['page'] ?? null) ? (int) $entry['page'] : null,
-            'quote' => $quote,
+            'page' => $at['page'] ?? (self::isPositiveInt($entry['page'] ?? null) ? (int) $entry['page'] : null),
+            'quote' => $at === null ? $quote : null,
+            'at' => $at,
             'trailer' => ($entry['trailer'] ?? false) === true || ($entry['trailer'] ?? null) === 'true',
             'unitCount' => is_numeric($entry['unitCount'] ?? null) && (float) $entry['unitCount'] > 0 ? (string) $entry['unitCount'] : null,
         ];
@@ -71,23 +78,33 @@ final class ResponseParser
         $quote = self::scalar($entry['quote'] ?? null);
         if (!self::isPositiveInt($line)) return 'invalid_line';
         if ($description === null || trim($description) === '') return 'missing_description';
-        if ($quote === null || trim($quote) === '') return 'missing_quote';
+        $at = self::at($entry);
+        if ($at === false) return 'invalid_at';
+        if ($at === null && ($quote === null || trim($quote) === '')) return 'missing_quote';
         return [
             'line' => (int) $line,
             'description' => trim($description),
             'documentCode' => self::nullableText($entry['documentCode'] ?? null),
             'fileName' => self::nullableText($entry['fileName'] ?? null),
-            'page' => self::isPositiveInt($entry['page'] ?? null) ? (int) $entry['page'] : null,
-            'quote' => $quote,
+            'page' => $at['page'] ?? (self::isPositiveInt($entry['page'] ?? null) ? (int) $entry['page'] : null),
+            'quote' => $at === null ? $quote : null,
+            'at' => $at,
         ];
     }
 
     private function documentRecord(array $entry): array|string
     {
         $fileName = self::scalar($entry['fileName'] ?? null);
-        if ($fileName === null || trim($fileName) === '') return 'missing_fileName';
+        $document = self::nullableText($entry['document'] ?? null);
+        if ($document !== null && !preg_match('/^d\d+$/iD', $document)) return 'invalid_document';
+        if ($document === null && ($fileName === null || trim($fileName) === '')) return 'missing_fileName';
+        $numberAt = self::at($entry, 'numberAt');
+        $dateAt = self::at($entry, 'dateAt');
         return [
-            'fileName' => trim($fileName),
+            'fileName' => $fileName === null || trim($fileName) === '' ? null : trim($fileName),
+            'document' => $document === null ? null : strtolower($document),
+            'numberAt' => $numberAt === false ? null : $numberAt,
+            'dateAt' => $dateAt === false ? null : $dateAt,
             'number' => self::nullableText($entry['number'] ?? null),
             'numberQuote' => self::nullableText($entry['numberQuote'] ?? null),
             'date' => self::nullableText($entry['date'] ?? null),
@@ -104,6 +121,14 @@ final class ResponseParser
         if ($text === null) return null;
         $text = strtolower($text);
         return in_array($text, MappingAssembler::TRANSPORT_LEGS, true) ? $text : 'unknown';
+    }
+
+    /** Parsed line label; null when absent, false when present but not a label. */
+    private static function at(array $entry, string $key = 'at'): array|false|null
+    {
+        $label = $entry[$key] ?? null;
+        if ($label === null || (is_string($label) && trim($label) === '')) return null;
+        return DocumentLines::parse($label) ?? false;
     }
 
     private static function scalar(mixed $value): ?string

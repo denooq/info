@@ -26,6 +26,7 @@ final class MappingAssembler
     public function assemble(array $ocr, array $model, string $today): array
     {
         $verifier = new QuoteVerifier($ocr);
+        $model['documentRecords'] = self::withFileNames($model['documentRecords'] ?? [], $verifier);
         $presentCodes = [];
         foreach ($ocr['documents'] ?? [] as $document) if (($document['status'] ?? null) === 'recognized' && is_string($document['documentCode'] ?? null)) $presentCodes[] = $document['documentCode'];
         $presentCodes = array_values(array_unique($presentCodes));
@@ -44,7 +45,9 @@ final class MappingAssembler
             $key = $candidate['graphId'] . '|' . $candidate['field'];
             $target = $targets[$key] ?? null;
             if ($target === null) { $unmatched[] = [...$candidate, 'rejectReason' => 'unknown_field']; continue; }
-            $check = $verifier->verify($candidate['fileName'], $candidate['documentCode'], $candidate['page'], $candidate['quote'], $candidate['value'], $target['type']);
+            $check = ($candidate['at'] ?? null) !== null
+                ? $verifier->verifyAt($candidate['at'], $candidate['value'], $target['type'])
+                : $verifier->verify($candidate['fileName'], $candidate['documentCode'], $candidate['page'], $candidate['quote'], $candidate['value'], $target['type']);
             $line = self::byLine($target) ? $candidate['line'] : null;
             $entry = [
                 'value' => self::compact($candidate['value']),
@@ -52,7 +55,7 @@ final class MappingAssembler
                 'documentCode' => $check['documentCode'],
                 'fileName' => $check['fileName'],
                 'page' => $check['page'],
-                'quote' => $candidate['quote'],
+                'quote' => $check['quote'] ?? $candidate['quote'],
                 'verified' => $check['verified'],
                 'rejectReason' => $check['reason'],
                 'pageCorrected' => $check['pageCorrected'],
@@ -139,14 +142,16 @@ final class MappingAssembler
         $result = [];
         $seen = [];
         foreach ($goodsLines as $line) {
-            $invoice = $verifier->document($line['fileName'], $line['documentCode'] ?? self::INVOICE);
-            if ($invoice === null && count($verifier->documentsWithCode(self::INVOICE)) === 1) $invoice = $verifier->documentsWithCode(self::INVOICE)[0];
+            $at = $line['at'] ?? null;
+            $invoice = $at !== null ? $verifier->documentAt($at['document']) : $verifier->document($line['fileName'], $line['documentCode'] ?? self::INVOICE);
+            if ($invoice === null && $at === null && count($verifier->documentsWithCode(self::INVOICE)) === 1) $invoice = $verifier->documentsWithCode(self::INVOICE)[0];
             $entry = ['line' => $line['line'], 'description' => self::compact($line['description']), 'documentCode' => $invoice['documentCode'] ?? $line['documentCode'], 'fileName' => $invoice['fileName'] ?? $line['fileName'], 'page' => $line['page'], 'quote' => $line['quote'], 'status' => 'found', 'reason' => null];
             if ($invoice === null || $invoice['documentCode'] !== self::INVOICE) { $entry['status'] = 'rejected'; $entry['reason'] = 'not_invoice'; }
             elseif (preg_match('/^\s*(итого|всего|total|sum)\b/iu', $line['description'])) { $entry['status'] = 'rejected'; $entry['reason'] = 'total_row'; }
             elseif (isset($seen[$line['line']])) { $entry['status'] = 'rejected'; $entry['reason'] = 'duplicate_line'; }
             else {
-                $check = $verifier->verify($invoice['fileName'], self::INVOICE, $line['page'], $line['quote'], null);
+                $check = $at !== null ? $verifier->verifyAt($at, null) : $verifier->verify($invoice['fileName'], self::INVOICE, $line['page'], $line['quote'], null);
+                if ($at !== null) $entry['quote'] = $check['quote'];
                 if (!$check['verified']) { $entry['status'] = 'rejected'; $entry['reason'] = $check['reason']; }
                 else $entry['page'] = $check['page'];
             }
@@ -172,16 +177,21 @@ final class MappingAssembler
             if ($record !== null && $document['status'] === 'recognized') {
                 if ($record['number'] !== null) {
                     $quote = $record['numberQuote'] ?? $record['number'];
-                    $check = $verifier->verify($document['fileName'], $code, $record['page'], $quote, $record['number']);
+                    $check = ($record['numberAt'] ?? null) !== null ? self::inDocument($verifier->verifyAt($record['numberAt'], $record['number']), $document) : $verifier->verify($document['fileName'], $code, $record['page'], $quote, $record['number']);
+                    $quote = $check['quote'] ?? $quote;
                     $number = $check['verified']
                         ? ['value' => self::compact($record['number']), 'status' => 'found', 'quote' => $quote, 'page' => $check['page'], 'reason' => null]
                         : [...$number, 'reason' => $check['reason']];
                 }
                 if ($record['date'] !== null) {
                     $valid = \DateTimeImmutable::createFromFormat('!Y-m-d', $record['date']);
-                    $check = $record['dateQuote'] === null ? ['verified' => false, 'reason' => 'quote_not_found', 'page' => null] : $verifier->verify($document['fileName'], $code, $record['page'], $record['dateQuote'], null);
+                    $check = match (true) {
+                        ($record['dateAt'] ?? null) !== null => self::dateAt($verifier, $record['dateAt'], $record['date'], $document),
+                        $record['dateQuote'] === null => ['verified' => false, 'reason' => 'quote_not_found', 'page' => null],
+                        default => $verifier->verify($document['fileName'], $code, $record['page'], $record['dateQuote'], null),
+                    };
                     if ($valid === false || $valid->format('Y-m-d') !== $record['date']) $date = [...$date, 'reason' => 'invalid_date'];
-                    elseif ($check['verified']) $date = ['value' => $record['date'], 'status' => 'found', 'quote' => $record['dateQuote'], 'page' => $check['page'], 'reason' => null];
+                    elseif ($check['verified']) $date = ['value' => $record['date'], 'status' => 'found', 'quote' => $check['quote'] ?? $record['dateQuote'], 'page' => $check['page'], 'reason' => null];
                     else $date = [...$date, 'reason' => $check['reason']];
                 }
             }
@@ -189,6 +199,33 @@ final class MappingAssembler
             $result[] = ['documentId' => $document['documentId'], 'fileId' => $document['fileId'] ?? $document['documentId'], 'fileName' => $document['fileName'], 'code' => $code, 'name' => $kind['name'] ?? $document['documentName'] ?? null, 'number' => $number, 'date' => $date, 'transportLeg' => self::isTransport(is_string($code) ? $code : null) ? ($record['transportLeg'] ?? 'unknown') : null];
         }
         return $result;
+    }
+
+    /** field-mapping-v3 names the document of a graph 44 record by its alias: resolve it to the file name. */
+    private static function withFileNames(array $records, QuoteVerifier $verifier): array
+    {
+        foreach ($records as &$record) {
+            if (($record['fileName'] ?? null) !== null || ($record['document'] ?? null) === null) continue;
+            $record['fileName'] = $verifier->documentAt($record['document'])['fileName'] ?? null;
+        }
+        unset($record);
+        return array_values(array_filter($records, static fn(array $record): bool => ($record['fileName'] ?? null) !== null));
+    }
+
+    /** A graph 44 label must point into the record's own document. */
+    private static function inDocument(array $check, array $document): array
+    {
+        if ($check['fileName'] === null || QuoteVerifier::normalize($check['fileName']) === QuoteVerifier::normalize($document['fileName'])) return $check;
+        return [...$check, 'verified' => false, 'reason' => 'other_document'];
+    }
+
+    /** The date line must carry the year of the date (four digits, or two in «16.11.26»). */
+    private static function dateAt(QuoteVerifier $verifier, array $at, string $date, array $document): array
+    {
+        $check = self::inDocument($verifier->verifyAt($at, substr($date, 0, 4)), $document);
+        if ($check['verified'] || $check['reason'] === 'other_document' || $check['reason'] === 'line_not_found') return $check;
+        $short = self::inDocument($verifier->verifyAt($at, substr($date, 2, 2)), $document);
+        return $short['verified'] ? $short : $check;
     }
 
     /** Goods fields are filled per invoice line; a shipment field of a goods graph (containers, mass totals) once. */

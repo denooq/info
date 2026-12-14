@@ -11,8 +11,8 @@ use Customs\Domain\Registry;
  */
 final class MappingRequestBuilder
 {
-    public const PROMPT_VERSION = 'field-mapping-v2';
-    private const PROMPT = __DIR__ . '/../../resources/prompts/field-mapping.v2.txt';
+    public const PROMPT_VERSION = 'field-mapping-v3';
+    public const PROMPT = __DIR__ . '/../../resources/prompts/field-mapping.v3.txt';
 
     /** Request groups used when the whole set does not fit the context limit. */
     public const GROUPS = ['declaration', 'parties', 'goods'];
@@ -73,17 +73,20 @@ final class MappingRequestBuilder
         return $result;
     }
 
-    /** Recognized documents with page text; image placeholders carry no information and are dropped. */
+    /**
+     * Recognized documents under their aliases with numbered page lines: the model answers with a label
+     * «d2.p1.L14» instead of copying a quote. Image placeholders carry no information and are dropped.
+     */
     public function documents(array $ocr): array
     {
         $documents = [];
-        foreach ($ocr['documents'] ?? [] as $document) {
-            if (($document['status'] ?? null) !== 'recognized' || ($document['pages'] ?? []) === []) continue;
+        foreach ((new DocumentLines($ocr))->documents() as $alias => $document) {
             $documents[] = [
+                'id' => $alias,
                 'documentCode' => $document['documentCode'],
                 'documentName' => $document['documentName'],
                 'fileName' => $document['fileName'],
-                'pages' => array_map(static fn(array $page): array => ['page' => $page['page'], 'text' => self::cleanText($page['text'])], $document['pages']),
+                'pages' => array_map(static fn(array $page): array => ['page' => $page['page'], 'lines' => DocumentLines::numbered((string) $page['text'])], $document['pages']),
             ];
         }
         return $documents;

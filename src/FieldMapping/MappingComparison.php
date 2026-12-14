@@ -21,6 +21,92 @@ final class MappingComparison
         return ['summary' => $summary, 'rows' => $rows];
     }
 
+    /**
+     * Compares a new mapping.json with a baseline of the same documents: found fields, changed selections
+     * (required fields marked), graph 44 records, goods lines and rejected candidates by reason.
+     *
+     * @param list<string> $required field ids that are always required
+     */
+    public function diff(array $old, array $new, array $required = []): array
+    {
+        $oldFields = self::selections($old);
+        $newFields = self::selections($new);
+        $rows = [];
+        foreach (array_unique([...array_keys($oldFields), ...array_keys($newFields)]) as $key) {
+            $before = $oldFields[$key] ?? null;
+            $after = $newFields[$key] ?? null;
+            if ($before !== null && $after !== null && self::normalize($before) === self::normalize($after)) continue;
+            $result = $before === null ? 'gained' : ($after === null ? 'lost' : 'changed');
+            $field = explode('|', $key)[1];
+            $rows[] = ['key' => $key, 'result' => $result, 'required' => in_array($field, $required, true), 'before' => $before, 'after' => $after];
+        }
+        foreach (self::records($old) as $key => $before) {
+            $after = self::records($new)[$key] ?? null;
+            if ($after === $before) continue;
+            $rows[] = ['key' => $key, 'result' => $after === null ? 'lost' : 'changed', 'required' => true, 'before' => $before, 'after' => $after];
+        }
+        $summary = [
+            'foundBefore' => count($oldFields), 'foundAfter' => count($newFields),
+            'goodsBefore' => count(array_filter($old['goods'] ?? [], static fn(array $g): bool => ($g['status'] ?? null) === 'found')),
+            'goodsAfter' => count(array_filter($new['goods'] ?? [], static fn(array $g): bool => ($g['status'] ?? null) === 'found')),
+            'rejectedBefore' => self::rejected($old), 'rejectedAfter' => self::rejected($new),
+            'completionTokensBefore' => $old['usage']['completion_tokens'] ?? null, 'completionTokensAfter' => $new['usage']['completion_tokens'] ?? null,
+            'lost' => 0, 'changed' => 0, 'gained' => 0, 'requiredRegressions' => 0,
+        ];
+        foreach ($rows as $row) {
+            $summary[$row['result']]++;
+            if ($row['required'] && $row['result'] !== 'gained') $summary['requiredRegressions']++;
+        }
+        return ['summary' => $summary, 'rows' => $rows];
+    }
+
+    public function formatDiff(array $diff): string
+    {
+        $lines = [];
+        foreach ($diff['rows'] as $row) $lines[] = sprintf('%-8s %s%-45s before=%s after=%s', strtoupper($row['result']), $row['required'] ? '*' : ' ', $row['key'], $row['before'] ?? '-', $row['after'] ?? '-');
+        $s = $diff['summary'];
+        $lines[] = sprintf('found %d -> %d; goods %d -> %d; lost=%d changed=%d gained=%d required regressions=%d; completion tokens %s -> %s',
+            $s['foundBefore'], $s['foundAfter'], $s['goodsBefore'], $s['goodsAfter'], $s['lost'], $s['changed'], $s['gained'], $s['requiredRegressions'], $s['completionTokensBefore'] ?? '?', $s['completionTokensAfter'] ?? '?');
+        $lines[] = 'rejected before ' . json_encode($s['rejectedBefore']) . ' after ' . json_encode($s['rejectedAfter']);
+        return implode("\n", $lines) . "\n";
+    }
+
+    /** @return array<string, string> "graph|field|line" => selected value */
+    private static function selections(array $mapping): array
+    {
+        $result = [];
+        foreach ($mapping['fields'] ?? [] as $field) {
+            $selected = $field['selected'] ?? null;
+            if (!is_array($selected) || ($field['field'] ?? null) === null) continue;
+            $result[$field['graphId'] . '|' . $field['field'] . '|' . ($field['line'] ?? '')] = (string) ($selected['normalized'] ?? $selected['value'] ?? '');
+        }
+        return $result;
+    }
+
+    /** @return array<string, string> "44|code|part" => found value or "default" */
+    private static function records(array $mapping): array
+    {
+        $result = [];
+        foreach ($mapping['documentRecords'] ?? [] as $record) foreach (['number', 'date'] as $part) {
+            $item = $record[$part] ?? [];
+            $result['44|' . ($record['code'] ?? '?') . '|' . $part . '|' . ($record['fileName'] ?? '')] = ($item['status'] ?? null) === 'found' ? (string) $item['value'] : 'default';
+        }
+        return $result;
+    }
+
+    /** @return array<string, int> reject reason => count over all candidates */
+    private static function rejected(array $mapping): array
+    {
+        $result = [];
+        foreach ($mapping['fields'] ?? [] as $field) foreach ($field['candidates'] ?? [] as $candidate) {
+            if (($candidate['verified'] ?? true) !== false) continue;
+            $reason = (string) ($candidate['rejectReason'] ?? 'unknown');
+            $result[$reason] = ($result[$reason] ?? 0) + 1;
+        }
+        ksort($result);
+        return $result;
+    }
+
     public function format(array $comparison): string
     {
         $lines = [];
