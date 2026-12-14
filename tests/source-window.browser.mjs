@@ -9,7 +9,7 @@ test('an empty field with a rejected AI candidate is not marked "В поле" an
  try{
   const context=await browser.newContext({viewport:{width:1440,height:960}});
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
-  const page=await context.newPage();await page.goto('http://127.0.0.1:8080');await page.locator('#graph-2').waitFor();await openTab(page,'transport');
+  const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');await page.locator('#graph-2').waitFor();await openTab(page,'transport');
   const row=page.locator('[data-address="declaration/_/dispatchCountry"]');await row.scrollIntoViewIfNeeded();
   await row.getByRole('button',{name:'Источники значения'}).click();
   const panel=page.getByRole('dialog',{name:'Источники значения'});

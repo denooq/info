@@ -89,7 +89,7 @@ test('compact review uses one desktop column, single values without choice butto
       assert.ok(path.startsWith(root + sep));
       return route.fulfill({ contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html', body: await readFile(path) });
     });
-    await page.goto('http://compact-review.test/');
+    await page.goto('http://compact-review.test/#dt40');
     await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
     // Parties: graph rows stacked in one column inside their blocks.
     const layout = await page.locator('.review-page .graph-row').evaluateAll(rows => rows.slice(0, 2).map(row => row.getBoundingClientRect()).map(r => ({ top: r.top, left: r.left, height: r.height })));

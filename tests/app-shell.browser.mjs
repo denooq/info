@@ -23,7 +23,16 @@ test('menu collapses, only documents open before recognition and the preloader b
     await page.getByRole('button',{name:'Развернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Открыть',exact:true}).click();
     await expect(page.getByRole('button',{name:'Развернуть меню'})).toBeVisible();
-    await expect(page.getByRole('heading',{level:1})).toHaveText(/^Декларация ДТ40 · черновик от \d{2}\.\d{2}\.\d{4}$/);
+    const draftTitle=/^Декларация ДТ40 · черновик от \d{2}\.\d{2}\.\d{4}$/;
+    await expect(page.getByRole('heading',{level:1})).toHaveText(draftTitle);
+    // The draft lives at #dt40: a reload keeps it, the site root shows the declarations again, "Back" returns to the draft.
+    assert.equal(new URL(page.url()).hash,'#dt40');
+    await page.reload();await expect(page.getByRole('heading',{level:1})).toHaveText(draftTitle);
+    await page.goto(base);await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
+    await page.goBack();await expect(page.getByRole('heading',{level:1})).toHaveText(draftTitle);
+    await page.getByRole('button',{name:'Развернуть меню'}).click();await page.getByRole('button',{name:'Декларация',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();assert.equal(new URL(page.url()).hash,'');
+    await page.getByRole('button',{name:'Открыть',exact:true}).click();await expect(page.getByRole('heading',{level:1})).toHaveText(draftTitle);
     const tabs=page.getByRole('tablist',{name:'Этапы ДТ40'});
     await expect(tabs.getByRole('tab')).toHaveText(['Документы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
     await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
@@ -50,7 +59,7 @@ test('a tab with an error is orange and keeps the result tab closed',async()=>{
   try {
     const context=await browser.newContext({viewport:{width:1440,height:900}});
     await context.addCookies([{name:'customs_session',value:fixture.token,url:base,httpOnly:true,sameSite:'Strict'}]);
-    const page=await context.newPage();await page.goto(base);
+    const page=await context.newPage();await page.goto(base+'/#dt40');
     await expect(page.getByRole('tab',{name:'Участники'})).toBeEnabled();
     await expect(page.getByRole('tab',{name:'Товары'})).toHaveAttribute('data-state','wait');
     await expect(page.getByRole('tab',{name:'Расчёт и печать'})).toBeDisabled();

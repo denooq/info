@@ -31,7 +31,7 @@ test('TN VED field shows automatic reference provenance and independent ambiguou
       assert.ok(path.startsWith(root + sep));
       return route.fulfill({ contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html', body: await readFile(path) });
     });
-    await page.goto('http://tnved.test/');
+    await page.goto('http://tnved.test/#dt40');
     const first = page.locator('[data-address="goods/goods-1/commodityCode"]');
     const second = page.locator('[data-address="goods/goods-2/commodityCode"]');
     await expect(first.locator('input')).toHaveValue('2915310000');

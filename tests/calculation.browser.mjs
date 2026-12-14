@@ -9,7 +9,7 @@ test('calculation review rejects inconsistent overrides and recalculates after a
  try{
   const context=await browser.newContext({viewport:{width:1440,height:960}});
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
-  const page=await context.newPage();await page.goto('http://127.0.0.1:8080');
+  const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');
   await page.locator('[data-address="goods/goods-1/grossMass"]').getByRole('button',{name:'27860 кг'}).click();
   await expect(page.getByRole('button',{name:'Рассчитать',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'Рассчитать',exact:true}).click();

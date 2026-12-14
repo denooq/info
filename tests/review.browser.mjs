@@ -9,7 +9,7 @@ test('review candidates preserve sources, manual input clears selection, mandato
  try{
   const context=await browser.newContext({viewport:{width:1440,height:960}});
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
-  const page=await context.newPage();await page.goto('http://127.0.0.1:8080');
+  const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');
   await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
   const row=page.locator('[data-address="goods/goods-1/grossMass"]');
   const button=row.getByRole('button',{name:'27860 кг',exact:true});await button.focus();

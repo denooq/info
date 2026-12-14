@@ -8,7 +8,7 @@ test('four-step bundle creates PDF and two XML, repeated downloads stay identica
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const context=await browser.newContext({viewport:{width:1440,height:960}});await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
-  const page=await context.newPage();await page.goto('http://127.0.0.1:8080');
+  const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');
   await page.locator('[data-address="goods/goods-1/grossMass"]').getByRole('button',{name:'27860 кг'}).click();await expect(page.getByRole('button',{name:'Рассчитать',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Рассчитать',exact:true}).click();
   await page.getByRole('heading',{name:'Проверьте расчёт',exact:true}).waitFor();await page.getByRole('button',{name:'Создать',exact:true}).click();
   await page.getByRole('heading',{name:'Формируем файлы декларации',exact:true}).waitFor();

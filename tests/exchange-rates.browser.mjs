@@ -26,7 +26,7 @@ test('review auto-loads NBK rates, preserves nominal and manual edits, reloads f
       const root=resolve('public/assets-app');const path=pathname==='/'?resolve(root,'index.html'):resolve(root,'.'+pathname.replace(/^\/assets-app/,''));assert.ok(path.startsWith(root+sep));
       return route.fulfill({contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':'text/html',body:await readFile(path)});
     });
-    await page.goto('http://exchange-rates.test/');const panel=page.getByRole('complementary',{name:'Курсы Национального Банка'});
+    await page.goto('http://exchange-rates.test/#dt40');const panel=page.getByRole('complementary',{name:'Курсы Национального Банка'});
     await expect(panel).toContainText('28.10.2026');await expect(page.locator('#section-rate .entity-block')).toHaveCount(2);
     const field=(id,key)=>page.locator(`[data-address="rate/${id}/${key}"]`);
     let won=state.draft.rates.find(r=>r.currency==='KRW');let usd=state.draft.rates.find(r=>r.currency==='USD');

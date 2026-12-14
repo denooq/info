@@ -36,7 +36,7 @@ test('blur saves do not swallow add clicks; all review sections work and session
       const root=resolve('public/assets-app');const path=pathname==='/'?resolve(root,'index.html'):resolve(root,'.'+pathname.replace(/^\/assets-app/,''));
       assert.ok(path.startsWith(root+sep));return route.fulfill({contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':'text/html',body:await readFile(path)});
     });
-    await page.goto('http://review-actions.test/');
+    await page.goto('http://review-actions.test/#dt40');
     const name=page.locator('[data-address="party/party-seller/name"] input');
     await name.fill('Название после ручной правки');
     // Click directly from the edited input, without an extra blur or second click.

@@ -15,7 +15,7 @@ async function open(args){
 test('calculation page shows a calculated result as read-only text blocks with one rate line per currency',async()=>{
  const {browser,page}=await open([]);
  try{
-  await page.goto('http://127.0.0.1:8080');await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
+  await page.goto('http://127.0.0.1:8080/#dt40');await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
   await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
   await expect(page.locator('#section-party')).toHaveCount(0);await expect(page.getByText('Продавец и покупатель для ДТС')).toHaveCount(0);
   const rates=page.locator('#section-rate');await expect(rates.getByRole('heading',{name:'Курсы валют'})).toBeVisible();await expect(rates.locator('.kv').filter({hasText:'USD'})).toContainText('455,63 KZT на 28.10.2026, вручную');
@@ -37,7 +37,7 @@ test('without a bank quote calculation explains the failure and the rate is ente
  const {browser,page}=await open(['--without-rates']);
  try{
   await page.route('**/api/rates',route=>route.fulfill({status:503,json:{error:{code:'NBK_UNAVAILABLE',message:'НБРК временно недоступен.'}}}));
-  await page.goto('http://127.0.0.1:8080');await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
+  await page.goto('http://127.0.0.1:8080/#dt40');await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
   await expect(page.locator('#section-rate .kv').filter({hasText:'USD'})).toContainText('нет курса на дату декларации');
   await expect(page.locator('.calculation-page [role="alert"]')).toBeVisible();await expect(page.locator('.calculation-page input')).toHaveCount(0);
   await openTab(page,'costs');
