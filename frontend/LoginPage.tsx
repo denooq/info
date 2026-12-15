@@ -27,7 +27,7 @@ export function LoginPage({auth,notice,onLogin}:Props) {
       ?<form className="login-form" onSubmit={submit}>
         <label>Логин<input name="login" aria-label="Логин" autoComplete="username" value={login} onChange={e=>setLogin(e.target.value)} required disabled={busy}/></label>
         <label>Пароль<span className="password-field"><input name="password" aria-label="Пароль" type={shown?'text':'password'} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/>
-          <button type="button" className="password-toggle" aria-label={shown?'Скрыть пароль':'Показать пароль'} aria-pressed={shown} onClick={()=>setShown(value=>!value)}>{shown?'Скрыть':'Показать'}</button></span></label>
+          <button type="button" className="password-toggle" aria-label={shown?'Скрыть пароль':'Показать пароль'} title={shown?'Скрыть пароль':'Показать пароль'} aria-pressed={shown} onClick={()=>setShown(value=>!value)}><EyeIcon crossed={shown}/></button></span></label>
         <button type="submit" className="primary" disabled={busy}>Войти</button>
       </form>
       :<div className="login-form">
@@ -36,4 +36,10 @@ export function LoginPage({auth,notice,onLogin}:Props) {
       </div>}
     <button type="button" className="login-switch" aria-pressed={admin} disabled={busy} onClick={toggle}>{admin?'Войти с помощью ЭЦП':'Для администратора'}</button>
   </section></div>;
+}
+
+/** Eye inside the password field; crossed out while the password is shown. */
+function EyeIcon({crossed}:{crossed:boolean}) {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>{crossed&&<path d="M4 4l16 16"/>}</svg>;
 }
