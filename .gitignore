@@ -10,3 +10,4 @@
 /config/local.php
 /sesssion.json
 *.log
+/config/allowed_users.txt

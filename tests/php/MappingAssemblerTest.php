@@ -108,7 +108,8 @@ test('without an invoice goods fields are not_found(no_invoice) while declaratio
 test('GET /api/session/mapping.json returns the owner\'s mapping; /api/session carries only the summary', function (): void {
     $config = new Customs\Config(['runtime_dir' => sys_get_temp_dir() . '/customs-test-' . bin2hex(random_bytes(8))]);
     $store = new Customs\Storage\SessionStore($config);
-    $session = $store->create();
+    $login = loginFixture($config);
+    $session = ownedSession($store, $login);
     $id = $session['state']['id'];
     $application = new Customs\Http\Application($config, $store);
     $previous = $_COOKIE['customs_session'] ?? null;
@@ -126,10 +127,11 @@ test('GET /api/session/mapping.json returns the owner\'s mapping; /api/session c
         truth(($view['fieldMapping']['summary']['found'] ?? 0) > 10, 'Summary counts');
         $json = json_encode($view, JSON_UNESCAPED_UNICODE);
         truth(!str_contains($json, 'Наименование 名称') && !str_contains($json, 'Tole bi street'), 'No quotes or document text in /api/session');
-        $_COOKIE['customs_session'] = $store->create()['token'];
+        $_COOKIE['customs_session'] = ownedSession($store, $login)['token'];
         same('pending', $application->handle('GET', '/api/session/mapping.json')['status']);
     } finally {
         if ($previous === null) unset($_COOKIE['customs_session']); else $_COOKIE['customs_session'] = $previous;
+        unset($_COOKIE['customs_auth']);
     }
 });
 

@@ -376,7 +376,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
   .app-layout { flex-direction: column; }
   .side-menu, .side-menu.collapsed { width: 100%; flex: 0 0 auto; height: auto; position: static; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid #e6e6e6; }
   .side-menu.collapsed .menu-user, .menu-user { width: auto; padding: 8px 12px; border-bottom: 0; background: transparent; }
-  .side-menu:not(.collapsed) { flex-wrap: wrap; }
+  .side-menu, .side-menu.collapsed { flex-wrap: wrap; }
   .side-menu:not(.collapsed) .menu-user { width: 100%; }
   .menu-rail { flex-direction: row; padding: 0; }
   .menu-toggle.expand { margin: 0 12px 0 auto; }
@@ -609,3 +609,22 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .container-table td{padding:4px;vertical-align:top}
 .container-table input,.container-table select{width:100%;height:32px}
 .container-table .icon-button{height:32px;width:32px;flex-basis:32px;font-size:18px}
+
+/* Login page (auth-eds-admin-login): one card in the middle of the page, in the colours of the app. */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+.login-card { width: 100%; max-width: 440px; background: #fff; border: 1px solid #e6e6e6; padding: 40px 40px 32px; display: flex; flex-direction: column; align-items: stretch; }
+.login-logo { width: 64px; height: 64px; border-radius: 50%; background: #dfe7fe; color: #245cf2; display: flex; align-items: center; justify-content: center; align-self: center; }
+.login-product { margin: 14px 0 4px; text-align: center; color: #929292; font-size: 13px; }
+.login-card h1 { font-size: 28px; text-align: center; margin: 0 0 24px; }
+.login-card .notice { margin: 0 0 18px; }
+.login-form { display: flex; flex-direction: column; gap: 16px; }
+.login-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #475467; }
+.login-form input { height: 44px; border: 1px solid #d6d6d6; padding: 0 12px; font-size: 15px; width: 100%; }
+.password-field { display: flex; }
+.password-field input { flex: 1; min-width: 0; border-right: 0; }
+.password-toggle { border: 1px solid #d6d6d6; background: #fafafa; color: #475467; padding: 0 12px; font-size: 13px; }
+.login-hint { margin: 0; color: #929292; font-size: 13px; line-height: 1.5; text-align: center; }
+.login-switch { margin-top: 20px; border: 0; background: none; color: #245cf2; font-size: 14px; padding: 6px; align-self: center; }
+.login-switch:hover:not(:disabled) { text-decoration: underline; }
+.menu-user-text { min-width: 0; flex: 1; }
+.menu-user-text b, .menu-user-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

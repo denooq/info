@@ -16,6 +16,7 @@ if (($argv[1] ?? '') === '--isolated') {
 }
 
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
+require __DIR__ . '/support/FakeEdsVerifier.php';
 
 $testFailures = 0;
 $testCount = 0;
@@ -50,6 +51,31 @@ function sessionFixture(?Closure $clock = null, array $overrides = []): Customs\
 {
     return new Customs\Storage\SessionStore(new Customs\Config(array_replace(['runtime_dir' => sys_get_temp_dir() . '/customs-test-' . bin2hex(random_bytes(8))], $overrides)), $clock);
 }
+/** Logs in as the administrator for HTTP-level tests: sets the login cookie and returns the login state. */
+function loginFixture(Customs\Config $config, ?Closure $clock = null): array
+{
+    $login = (new Customs\Auth\AuthSessionStore($config, $clock))->login(null, ['method' => 'password', 'role' => 'admin', 'login' => 'admin']);
+    $_COOKIE['customs_auth'] = $login['token'];
+    return $login['state'];
+}
+/** Runs $action with the given cookies and request headers, restoring globals afterwards. */
+function withRequest(array $cookies, array $server, callable $action): mixed
+{
+    [$previousCookies, $previousServer] = [$_COOKIE, $_SERVER];
+    $_COOKIE = $cookies; $_SERVER = array_replace($_SERVER, $server);
+    try { return $action(); } finally { $_COOKIE = $previousCookies; $_SERVER = $previousServer; }
+}
+/** A document session owned by $login, as POST /api/session creates it. */
+function ownedSession(Customs\Storage\SessionStore $store, array $login): array
+{
+    return $store->create($login['id'], $login['expiresAt']);
+}
+/** Unix time of a Kazakhstan wall-clock moment. */
+function kzTime(string $local): int
+{
+    return (new DateTimeImmutable($local, new DateTimeZone(Customs\Auth\AuthSessionStore::TIMEZONE)))->getTimestamp();
+}
+
 function sourceFixture(string $quote = '27860'): array
 {
     return ['documentId' => str_repeat('a',32), 'page' => 1, 'blockId' => 'p1-b0', 'sheet' => null, 'cell' => null, 'quote' => $quote];

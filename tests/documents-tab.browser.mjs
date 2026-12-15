@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 
 test('a document added from the classifier waits for its file and "Распознать" opens the other tabs',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
+    const page=await newPage(browser,{viewport:{width:1366,height:900}});await page.goto(server.base);
     await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true})});});
     await page.reload();await page.locator('.documents-table').waitFor();
@@ -33,7 +34,7 @@ test('a document added from the classifier waits for its file and "Распоз�
 test('an unrecognized file is reported at the bottom and leaving the documents needs a confirmation',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
+    const page=await newPage(browser,{viewport:{width:1366,height:900}});await page.goto(server.base);
     await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true,failedFile:true})});});
     await page.reload();await page.locator('.documents-table').waitFor();
@@ -56,7 +57,7 @@ test('an unrecognized file is reported at the bottom and leaving the documents n
 test('"Сбросить сессию" in the menu asks first and then starts an empty declaration',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);
+    const page=await newPage(browser,{viewport:{width:1366,height:900}});await page.goto(server.base);
     await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true})});});
     await page.reload();await page.locator('.documents-table').waitFor();

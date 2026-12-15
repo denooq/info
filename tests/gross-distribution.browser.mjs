@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 import {openTab} from './support/tabs.mjs';
@@ -10,7 +11,7 @@ const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).jso
 test('graph 35: the waybill gross is split by net mass only after «Распределить»',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page);
     await openTab(page,'goods');
     const notice=page.locator('.gross-distribution');
     await expect(notice).toContainText('333.333 / 666.667');

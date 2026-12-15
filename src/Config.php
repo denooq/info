@@ -32,6 +32,7 @@ final class Config
             'job_attempts' => 3,
             'secure_cookie' => true,
         ], $overrides);
+        $this->values['auth'] = self::authSettings($overrides['auth'] ?? []);
         foreach (['session_ttl','max_files','max_file_bytes','max_session_bytes','max_pages','max_unpacked_bytes','max_runtime_bytes','http_timeout','job_lease_seconds','job_attempts','field_mapping_context_bytes','field_mapping_timeout'] as $key) {
             if (!is_int($this->values[$key]) || $this->values[$key] < 1) {
                 throw new ApiError('CONFIG_INVALID', 'Неверный положительный параметр конфигурации: ' . $key, 503);
@@ -92,6 +93,59 @@ final class Config
     {
         $lease = $this->values['job_lease_seconds'];
         return $kind === 'mapping' ? max($lease, $this->values['field_mapping_timeout'] + 60) : $lease;
+    }
+
+    /** Login settings: administrator, allowed EDS users, EDS verifier and attempt limits. */
+    public function auth(): array { return $this->values['auth']; }
+
+    private static function authSettings(mixed $auth): array
+    {
+        if (!is_array($auth)) throw new ApiError('CONFIG_INVALID', 'Секция auth должна быть массивом.', 503);
+        $defaults = [
+            'admin' => null,
+            'allowed_users_file' => dirname(__DIR__) . '/config/allowed_users.txt',
+            'eds' => [
+                'enabled' => false,
+                'environment' => 'production',
+                'php_binary' => PHP_BINARY,
+                'php_extension_dir' => null,
+                'library_dir' => null,
+                'library' => 'libkalkancryptwr-64.so.2.0.12',
+                'timeout' => 15,
+            ],
+            'throttle' => ['max_failures' => 5, 'window' => 900, 'lock' => 900],
+        ];
+        foreach (['eds', 'throttle'] as $group) {
+            if (isset($auth[$group]) && !is_array($auth[$group])) throw new ApiError('CONFIG_INVALID', 'Секция auth.' . $group . ' должна быть массивом.', 503);
+        }
+        $settings = $defaults;
+        if (array_key_exists('admin', $auth)) $settings['admin'] = $auth['admin'];
+        if (array_key_exists('allowed_users_file', $auth)) $settings['allowed_users_file'] = $auth['allowed_users_file'];
+        $settings['eds'] = array_replace($defaults['eds'], $auth['eds'] ?? []);
+        $settings['throttle'] = array_replace($defaults['throttle'], $auth['throttle'] ?? []);
+
+        $admin = $settings['admin'];
+        if ($admin !== null && (!is_array($admin) || !is_string($admin['login'] ?? null) || trim($admin['login']) === ''
+            || !is_string($admin['password_hash'] ?? null) || password_get_info($admin['password_hash'])['algo'] === null)) {
+            throw new ApiError('CONFIG_INVALID', 'auth.admin должен содержать login и password_hash (password_hash()).', 503);
+        }
+        if (!is_string($settings['allowed_users_file']) || $settings['allowed_users_file'] === '' || str_contains($settings['allowed_users_file'], "\0")) {
+            throw new ApiError('CONFIG_INVALID', 'Неверный путь auth.allowed_users_file.', 503);
+        }
+        $eds = $settings['eds'];
+        if (!is_bool($eds['enabled'])) throw new ApiError('CONFIG_INVALID', 'auth.eds.enabled должен быть true или false.', 503);
+        if (!in_array($eds['environment'], ['production', 'test'], true)) throw new ApiError('CONFIG_INVALID', 'auth.eds.environment: production или test.', 503);
+        foreach (['php_binary', 'php_extension_dir', 'library_dir', 'library'] as $key) {
+            if ($eds[$key] !== null && (!is_string($eds[$key]) || $eds[$key] === '' || str_contains($eds[$key], "\0"))) {
+                throw new ApiError('CONFIG_INVALID', 'Неверный параметр auth.eds.' . $key . '.', 503);
+            }
+        }
+        if (!is_string($eds['library']) || !preg_match('/^[A-Za-z0-9._-]+$/D', $eds['library'])) throw new ApiError('CONFIG_INVALID', 'auth.eds.library — имя файла библиотеки.', 503);
+        if (!is_int($eds['timeout']) || $eds['timeout'] < 1 || $eds['timeout'] > 120) throw new ApiError('CONFIG_INVALID', 'auth.eds.timeout — от 1 до 120 секунд.', 503);
+        foreach (['max_failures', 'window', 'lock'] as $key) {
+            if (!is_int($settings['throttle'][$key]) || $settings['throttle'][$key] < 1) throw new ApiError('CONFIG_INVALID', 'Неверный параметр auth.throttle.' . $key . '.', 503);
+        }
+        return $settings;
     }
 
     public function clientLimits(): array

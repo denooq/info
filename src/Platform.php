@@ -34,6 +34,7 @@ final class Platform
             @unlink($probe);
             @unlink($renamed);
         }
+        $eds = self::eds($config, $errors);
         return [
             'ok' => $errors === [],
             'errors' => $errors,
@@ -45,8 +46,25 @@ final class Platform
                 'max_execution_time' => ini_get('max_execution_time'),
             ],
             'mistral_key_configured' => $config->get('mistral_api_key') !== '',
+            'eds' => $eds,
             'outbound_https' => 'not-tested',
             'scheduler' => 'verify-in-Plesk',
         ];
+    }
+
+    /** EDS login: proc_open, FFI in the separate verification process, the library and the NUC roots (KC_Init only). */
+    private static function eds(Config $config, array &$errors): array
+    {
+        $settings = $config->auth()['eds'];
+        if (!$settings['enabled']) return ['enabled' => false];
+        $result = ['enabled' => true, 'environment' => $settings['environment'], 'proc_open' => function_exists('proc_open'), 'library' => 'not-tested'];
+        if (!$result['proc_open']) { $errors[] = ['code' => 'EDS_PROC_OPEN']; return $result; }
+        try {
+            $result['library'] = 'OK, корней НУЦ: ' . (new Auth\KalkanEdsVerifier($config))->probe();
+        } catch (Auth\EdsFailure $failure) {
+            $result['library'] = $failure->getMessage();
+            $errors[] = ['code' => 'EDS_LIBRARY'];
+        }
+        return $result;
     }
 }

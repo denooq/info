@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import { chromium, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
@@ -8,7 +9,7 @@ import { resolve, sep } from 'node:path';
 test('recognition keeps polling after one file fails and shows completed files immediately', async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true, timeout: 10000 });
   try {
-    const page = await browser.newPage();
+    const page = await newPage(browser);
     await page.clock.install();
     let polls = 0;
     const failure = { code: 'MISTRAL_REQUEST', message: 'Файл требует проверки.' };

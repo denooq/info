@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 import {readFile} from 'node:fs/promises';
@@ -8,7 +9,7 @@ import {join} from 'node:path';
 test('one upload field takes several files or a dropped bundle and splits them right away',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({viewport:{width:1366,height:900}});let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
+    const page=await newPage(browser,{viewport:{width:1366,height:900}});let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
     await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();
     await expect(page.getByRole('tablist',{name:'Этапы ДТ40'}).getByRole('tab')).toHaveText(['Документы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
     await expect(page.getByText('Документов пока нет. Загрузите файлы или добавьте документ из справочника.',{exact:true})).toBeVisible();
@@ -30,7 +31,7 @@ test('one upload field takes several files or a dropped bundle and splits them r
 test('several chosen files are uploaded as one set and recognized once',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({viewport:{width:1366,height:900}});let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
+    const page=await newPage(browser,{viewport:{width:1366,height:900}});let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
     await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();
     const pendingChooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Выбрать документы',exact:true}).click();
     const chooser=await pendingChooser;assert.equal(chooser.isMultiple(),true);
@@ -46,7 +47,7 @@ test('several chosen files are uploaded as one set and recognized once',async()=
 test('documents tab lists documents, edits number and date, deletes a document and adds one with its file',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({viewport:{width:1366,height:900}});await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
+    const page=await newPage(browser,{viewport:{width:1366,height:900}});await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true})});});await page.reload();
     await page.locator('.documents-table').waitFor();
     await expect(page.getByRole('tab',{selected:true})).toHaveText('Документы');

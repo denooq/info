@@ -9,12 +9,27 @@ use Customs\Storage\SessionStore;
 final class Application
 {
     private SessionStore $store;
-    public function __construct(private readonly Config $config, ?SessionStore $store = null, private readonly ?\Customs\Rates\NationalBankClient $bank = null)
+    private ?AuthController $auth = null;
+
+    public function __construct(private readonly Config $config, ?SessionStore $store = null, private readonly ?\Customs\Rates\NationalBankClient $bank = null, private readonly ?\Customs\Auth\EdsVerifier $edsVerifier = null)
     {
         $this->store = $store ?? new SessionStore($config);
     }
 
     public function handle(string $method, string $path): array|Download|PdfResponse
+    {
+        if (str_starts_with($path, '/api/auth/')) return $this->auth()->handle($method, $path);
+        // Everything below needs a login; /api/health and the page itself are served before Application.
+        $login = $this->auth()->requireLogin($method, $path);
+        return $this->handleWork($method, $path, $login);
+    }
+
+    private function auth(): AuthController
+    {
+        return $this->auth ??= new AuthController($this->config, $this->store, $this->edsVerifier);
+    }
+
+    private function handleWork(string $method, string $path, array $login): array|Download|PdfResponse
     {
         if ($method === 'GET' && $path === '/api/registry') {
             return ['fields' => (new \Customs\Domain\Registry())->data(), 'catalogs' => \Customs\Domain\Registry::resource('catalogs'), 'rules' => $this->resource('rules'), 'graphs'=>(new \Customs\Domain\GraphRegistry())->data(), 'editors'=>(new \Customs\Domain\GraphEditors())->data()];
@@ -31,11 +46,12 @@ final class Application
             return (new \Customs\Domain\TnvedCatalogue())->searchCatalog($query,$offset,$limit);
         }
         if ($method === 'POST' && $path === '/api/session') {
-            $session = $this->store->create();
+            $this->auth()->requireLoginCsrf($login);
+            $session = $this->store->create($login['id'], $login['expiresAt']);
             $this->sessionCookie($session['token'], $session['state']['expiresAt']);
             return $this->store->publicView($session['state']);
         }
-        $state = $this->store->fromToken($_COOKIE['customs_session'] ?? null);
+        $state = $this->store->fromTokenOwnedBy($_COOKIE['customs_session'] ?? null, $login['id']);
         if ($method !== 'GET') $this->csrf($state);
         if(in_array($path,['/api/confirm','/api/create','/api/generate'],true)||str_starts_with($path,'/api/download/'))throw new ApiError('EXPORT_DISABLED','Формирование PDF и XML отключено в профиле подготовки 54 граф.',409);
         if ($method === 'GET' && $path === '/api/session') {
@@ -178,6 +194,7 @@ final class Application
 
     private function sessionCookie(string $token, int $expiresAt): void
     {
+        if (PHP_SAPI === 'cli') return;
         setcookie('customs_session', $token, ['expires'=>$expiresAt,'path'=>'/','secure'=>(bool)$this->config->get('secure_cookie'),'httponly'=>true,'samesite'=>'Strict']);
     }
 

@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 test('upload page accepts several documents and removes only the selected one', async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    const page = await newPage(browser,{ viewport: { width: 1440, height: 960 } });
     await page.goto('http://127.0.0.1:8080/');
     await page.getByRole('button', { name: 'Открыть', exact: true }).click();
     await page.getByRole('button', { name: 'Выбрать документы', exact: true }).waitFor();

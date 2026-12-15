@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 import {calculateButton} from './support/tabs.mjs';
@@ -23,7 +24,7 @@ async function poll(page){await page.clock.runFor(2600);}
 test('manual batch shows file progress, survives refresh, waits for mapping and navigates even for an immediate cache hit',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage();let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
+    const page=await newPage(browser);let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
     await page.goto(server.base);await open(page);await page.clock.install();await attach(page);
     await expect(preloader(page)).toContainText('0 из 2');await expect.poll(()=>starts).toBe(1);
     await expect(page.getByRole('button',{name:'Выбрать документы',exact:true})).toBeDisabled();
@@ -46,7 +47,7 @@ test('manual batch shows file progress, survives refresh, waits for mapping and 
 for(const outcome of ['partial-error','all-error','mapping-error'])test(`terminal ${outcome} opens manual review with diagnostics and retains the calculation gate`,async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage();await page.goto(server.base);await open(page);await page.clock.install();await attach(page);
+    const page=await newPage(browser);await page.goto(server.base);await open(page);await page.clock.install();await attach(page);
     if(outcome==='partial-error') {
       await stage(page,'mapping-partial');await poll(page);await expect(preloader(page)).toContainText('Документы распознаны');await expect(preloader(page)).toContainText('ошибок распознавания: 1');
     }
@@ -65,7 +66,7 @@ for(const outcome of ['partial-error','all-error','mapping-error'])test(`termina
 test('connection recovery preserves the batch and a late poll cannot replace its completed result',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});let release;
   try {
-    const page=await browser.newPage();let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
+    const page=await newPage(browser);let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
     await page.goto(server.base);await open(page);await page.clock.install();await attach(page);
     await page.route('**/api/session',r=>r.abort('failed'),{times:1});await poll(page);await expect(page.locator('.session-connection')).toBeVisible();await expect(preloader(page)).toBeVisible();assert.equal(starts,1);
     const held=new Promise(r=>{release=r;});let captured;const capturedResponse=new Promise(r=>{captured=r;});

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {authCookie,newContext,newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 
 const base='http://127.0.0.1:8080';
@@ -8,9 +9,9 @@ const base='http://127.0.0.1:8080';
 test('menu collapses, only documents open before recognition and the preloader blocks the upload',async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true});
   try {
-    const page=await browser.newPage({viewport:{width:1440,height:900}});await page.goto(base);
+    const page=await newPage(browser,{viewport:{width:1440,height:900}});await page.goto(base);
     await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();
-    await expect(page.getByText('Пользователь',{exact:true})).toBeVisible();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
+    await expect(page.getByText('admin',{exact:true})).toBeVisible();await expect(page.getByText('Администратор',{exact:true})).toBeVisible();
     // Five more declaration kinds are in progress: disabled in the menu and on the screen, three tiles of one size per row.
     for(const code of ['ЭК 10','ТТ 80','ИМ 70','ИМ 53','ИМ 78']){
       await expect(page.getByRole('button',{name:`${code} — в работе`,exact:true})).toBeDisabled();
@@ -19,8 +20,8 @@ test('menu collapses, only documents open before recognition and the preloader b
     const tiles=await page.locator('.declaration-tile').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()).map(r=>({top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height)})));
     assert.equal(tiles.length,6);assert.equal(new Set(tiles.map(t=>`${t.width}x${t.height}`)).size,1);assert.equal(new Set(tiles.map(t=>t.top)).size,2);
     await expect(page.locator('.declaration-tile.planned .in-progress')).toHaveCount(5);await expect(page.locator('.menu-sub.planned .in-progress')).toHaveCount(5);
-    await page.getByRole('button',{name:'Свернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toHaveCount(0);
-    await page.getByRole('button',{name:'Развернуть меню'}).click();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Свернуть меню'}).click();await expect(page.getByText('Администратор',{exact:true})).toHaveCount(0);
+    await page.getByRole('button',{name:'Развернуть меню'}).click();await expect(page.getByText('Администратор',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Открыть',exact:true}).click();
     await expect(page.getByRole('button',{name:'Развернуть меню'})).toBeVisible();
     const draftTitle=/^Декларация ДТ40 · черновик от \d{2}\.\d{2}\.\d{4}$/;
@@ -28,7 +29,7 @@ test('menu collapses, only documents open before recognition and the preloader b
     // The draft lives at #dt40: a reload keeps it, the site root shows the declarations again, "Back" returns to the draft.
     assert.equal(new URL(page.url()).hash,'#dt40');
     await page.reload();await expect(page.getByRole('heading',{level:1})).toHaveText(draftTitle);
-    await page.goto(base);await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();await expect(page.getByText('Личный кабинет',{exact:true})).toBeVisible();
+    await page.goto(base);await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();await expect(page.getByText('Администратор',{exact:true})).toBeVisible();
     await page.goBack();await expect(page.getByRole('heading',{level:1})).toHaveText(draftTitle);
     await page.getByRole('button',{name:'Развернуть меню'}).click();await page.getByRole('button',{name:'Декларация',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();assert.equal(new URL(page.url()).hash,'');
@@ -57,8 +58,8 @@ test('a tab with an error is orange and keeps the result tab closed',async()=>{
   const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
   const browser=await chromium.launch({channel:'msedge',headless:true});
   try {
-    const context=await browser.newContext({viewport:{width:1440,height:900}});
-    await context.addCookies([{name:'customs_session',value:fixture.token,url:base,httpOnly:true,sameSite:'Strict'}]);
+    const context=await newContext(browser,{viewport:{width:1440,height:900}});
+    await context.addCookies([{name:'customs_session',value:fixture.token,url:base,httpOnly:true,sameSite:'Strict'},authCookie(fixture.authToken)]);
     const page=await context.newPage();await page.goto(base+'/#dt40');
     await expect(page.getByRole('tab',{name:'Участники'})).toBeEnabled();
     await expect(page.getByRole('tab',{name:'Товары'})).toHaveAttribute('data-state','wait');

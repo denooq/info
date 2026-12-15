@@ -1,0 +1,3 @@
+*
+!tests/eds/iconvshim.c
+!resources/eds/ca/test/*.pem
