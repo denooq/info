@@ -620,9 +620,12 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .login-form { display: flex; flex-direction: column; gap: 16px; }
 .login-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #475467; }
 .login-form input { height: 44px; border: 1px solid #d6d6d6; padding: 0 12px; font-size: 15px; width: 100%; }
-.password-field { display: flex; }
-.password-field input { flex: 1; min-width: 0; border-right: 0; }
-.password-toggle { border: 1px solid #d6d6d6; background: #fafafa; color: #475467; padding: 0 12px; font-size: 13px; }
+.password-field { position: relative; display: block; }
+.login-form .password-field input { padding-right: 46px; }
+.password-toggle { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; color: #929292; display: flex; align-items: center; justify-content: center; }
+.password-toggle:hover { color: #245cf2; }
+.password-toggle:focus-visible { outline-offset: -4px; }
+.password-field input::-ms-reveal, .password-field input::-ms-clear { display: none; }
 .login-hint { margin: 0; color: #929292; font-size: 13px; line-height: 1.5; text-align: center; }
 .login-switch { margin-top: 20px; border: 0; background: none; color: #245cf2; font-size: 14px; padding: 6px; align-self: center; }
 .login-switch:hover:not(:disabled) { text-decoration: underline; }
