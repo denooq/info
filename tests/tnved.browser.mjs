@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import { chromium, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +12,7 @@ test('TN VED field shows automatic reference provenance and independent ambiguou
   const catalogs = JSON.parse(await readFile('resources/registry/catalogs.v1.json', 'utf8'));
   const browser = await chromium.launch({ channel: 'msedge', headless: true, timeout: 10000 });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    const page = await newPage(browser,{ viewport: { width: 1440, height: 960 } });
     await page.route('http://tnved.test/**', async route => {
       const pathname = new URL(route.request().url()).pathname;
       if (pathname === '/api/session') return route.fulfill({ json: state });

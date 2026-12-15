@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ApiError, request } from './api';
+import { ApiError, authToken, onAuthLost, rememberAuth, request, type AuthState } from './api';
+import { LoginPage } from './LoginPage';
 import { DocumentsTab } from './DocumentsTab';
 import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
@@ -12,7 +13,7 @@ import {rateRequestKey,ratesComplete} from './ExchangeRates';
 import {failedFiles,recognitionKey,recognitionProgress,recognitionDetails,retryNote,UNRECOGNIZED_CONFIRM} from './recognition';
 import './style.css';
 
-function App() {
+function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   const [session,setSession]=useState<Session|null>(null); const current=useRef<Session|null>(null);
   const [ratesLoading,setRatesLoading]=useState(false);const [ratesError,setRatesError]=useState('');const lastRateRequest=useRef<string|null>(null);
   const [busy,setBusy]=useState(false); const blocking=useRef(0); const tail=useRef<Promise<unknown>>(Promise.resolve());
@@ -48,7 +49,7 @@ function App() {
     catch(error) {
       if(current.current){connectionError(error);return;}
       if(error instanceof ApiError && [401,410].includes(error.status)) {
-        try {update(await request<Session>('/api/session',{method:'POST'}));}
+        try {update(await request<Session>('/api/session',{method:'POST'},authToken()));}
         catch(createError){setFatal((createError as Error).message);}
       } else setFatal((error as Error).message);
     }
@@ -106,7 +107,7 @@ function App() {
   }
   async function newSession() {
     startBlocking();
-    try {await tail.current;recognitionTarget.current=null;continueAfterRecognition.current=false;recognitionOverlay.current=null;setAwaitingRecognition(false);update(await request<Session>('/api/session',{method:'POST'}));setConnection(null);setErrors([]);setUploadFailures([]);setPage('documents');}
+    try {await tail.current;recognitionTarget.current=null;continueAfterRecognition.current=false;recognitionOverlay.current=null;setAwaitingRecognition(false);update(await request<Session>('/api/session',{method:'POST'},authToken()));setConnection(null);setErrors([]);setUploadFailures([]);setPage('documents');}
     catch(error){setErrors([(error as Error).message]);}finally{stopBlocking();}
   }
   /** Files without a kind are split and classified automatically; the documents tab attaches one file with a chosen kind. */
@@ -221,7 +222,7 @@ function App() {
     </div></>;
   const connectionBanner=connection?<div className="notice error session-connection" role="alert"><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</div>:null;
   return <><div className={`app-layout${menuCollapsed?' menu-collapsed':''}`} inert={!!shownOverlay}>
-    <SideMenu collapsed={menuCollapsed} view={view??'dt40'} onToggle={()=>setMenuCollapsed(value=>!value)} onDeclarations={openDeclarations} onDt40={openDt40} onReset={session?()=>{openDt40();void newSession();}:undefined} resetDisabled={busy}/>
+    <SideMenu user={auth} onLogout={onLogout} collapsed={menuCollapsed} view={view??'dt40'} onToggle={()=>setMenuCollapsed(value=>!value)} onDeclarations={openDeclarations} onDt40={openDt40} onReset={session?()=>{openDt40();void newSession();}:undefined} resetDisabled={busy}/>
     <main>
       {connection&&!shownOverlay&&connectionBanner}
       {content}
@@ -246,4 +247,30 @@ function defaultPage(session:Session|null):Page {
   return 'documents';
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const EXPIRED_NOTICE='Сессия завершена. Войдите снова.';
+
+/** Login first: without a login the app shows the login page; a lost login anywhere brings it back. */
+function Root() {
+  const [auth,setAuth]=useState<AuthState|null>(null);const [notice,setNotice]=useState('');const [failure,setFailure]=useState('');
+  const accept=useCallback((state:AuthState)=>{rememberAuth(state);setAuth(state);},[]);
+  const load=useCallback(async()=>{
+    setFailure('');
+    try{const me=await request<AuthState>('/api/auth/me');if(me.expired)setNotice(EXPIRED_NOTICE);accept(me);}
+    catch(error){setFailure((error as Error).message);}
+  },[accept]);
+  useEffect(()=>{
+    onAuthLost(code=>{setNotice(code==='AUTH_EXPIRED'?EXPIRED_NOTICE:'');void load();});
+    void load();return()=>onAuthLost(null);
+  },[load]);
+  async function logout() {
+    try{await request('/api/auth/logout',{method:'POST',body:JSON.stringify({})},authToken());}catch{/* The login page comes back either way. */}
+    setNotice('');if(window.location.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search);
+    await load();
+  }
+  if(failure&&!auth)return <main><div className="notice error" role="alert"><p>{failure}</p><button className="primary" onClick={()=>void load()}>Повторить подключение</button></div></main>;
+  if(!auth)return <main><p className="loading" role="status">Проверяем вход…</p></main>;
+  if(!auth.authenticated)return <LoginPage auth={auth} notice={notice} onLogin={state=>{setNotice('');accept(state);}}/>;
+  return <App key={auth.csrfToken} auth={auth} onLogout={()=>void logout()}/>;
+}
+
+createRoot(document.getElementById('root')!).render(<Root />);

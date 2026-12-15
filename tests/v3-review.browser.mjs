@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import { chromium, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -14,7 +15,7 @@ test('second page shows the v3-filled draft and graph 44 as compact code (name) 
   const edits = [];
   const browser = await chromium.launch({ channel: 'msedge', headless: true, timeout: 10000 });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    const page = await newPage(browser,{ viewport: { width: 1440, height: 960 } });
     await page.route('http://v3-review.test/**', async route => {
       const pathname = new URL(route.request().url()).pathname;
       if (pathname === '/api/registry') return route.fulfill({ json: { fields, catalogs, graphs, editors } });

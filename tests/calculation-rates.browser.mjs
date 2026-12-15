@@ -1,14 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {authCookie,newContext,newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {openTab,pickSource,toCalculation} from './support/tabs.mjs';
 
 async function open(args){
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-calculation-session.php',...args],{encoding:'utf8'}));
  const browser=await chromium.launch({channel:'msedge',headless:true});
- const context=await browser.newContext({viewport:{width:1440,height:960}});
- await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
+ const context=await newContext(browser,{viewport:{width:1440,height:960}});
+ await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'},authCookie(fixture.authToken)]);
  return {browser,page:await context.newPage()};
 }
 

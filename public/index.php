@@ -14,7 +14,7 @@ try {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
-    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'");
+    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' wss://127.0.0.1:13579; frame-ancestors 'none'; base-uri 'self'");
     if (preg_match('#^/(?:\.(?!well-known)|config|src|vendor|resources|reference|openspec|tests|bin|runtime)(?:/|$)#i', rawurldecode($path ?? '/'))) {
         throw new ApiError('NOT_FOUND', 'Ресурс не найден.', 404);
     }

@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 import {openTab} from './support/tabs.mjs';
@@ -8,7 +9,7 @@ async function seed(page,body={goodsCount:1}){await page.goto('/');await page.ge
 const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft);
 async function withPage(run,body){
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
-  try{const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,body);await run(page);assert.deepEqual(errors,[]);}
+  try{const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,body);await run(page);assert.deepEqual(errors,[]);}
   finally{await browser.close();await server.stop();}
 }
 

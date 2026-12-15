@@ -2,7 +2,7 @@
 declare(strict_types=1);
 test('public classifier endpoint returns literal paginated official data before session creation',function():void {
     $config=new Customs\Config(['runtime_dir'=>sys_get_temp_dir().'/customs-classifier-api-'.bin2hex(random_bytes(6))]);
-    $app=new Customs\Http\Application($config);$previous=$_GET;
+    $app=new Customs\Http\Application($config);$previous=$_GET;loginFixture($config);
     try {
         $_GET=['q'=>'04021','limit'=>'2'];$reply=$app->handle('GET','/api/classifiers/documents');same(1,$reply['total']);same('04021',$reply['items'][0]['code']);
         $_GET=['q'=>'CMR'];same(0,$app->handle('GET','/api/classifiers/documents')['total']);

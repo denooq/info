@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 import {openTab} from './support/tabs.mjs';
@@ -10,7 +11,7 @@ const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).jso
 test('graph tabs: blocks per tab, graphs 9/14 follow graph 8, goods blocks with confirmed delete, costs and payments tables',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,2);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,2);
     // Parties: agreed blocks; graphs 9 and 14 offer "the same as graph 8" or another person.
     await expect(page.locator('#tab-parties')).toHaveAttribute('aria-selected','true');
     assert.deepEqual(await page.locator('.review-page .graph-block h2').allTextContents(),['Отправитель и получатель','Лица по декларации']);

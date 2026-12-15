@@ -23,7 +23,11 @@ final class SessionStore
 
     public function now(): int { return $this->clock === null ? time() : ($this->clock)(); }
 
-    public function create(): array
+    /**
+     * A document session belongs to the login that created it ($ownerId) and never outlives it ($ownerExpiresAt).
+     * Workers and CLI fixtures may create unowned sessions; HTTP serves only sessions of the current login.
+     */
+    public function create(?string $ownerId = null, ?int $ownerExpiresAt = null): array
     {
         $token = bin2hex(random_bytes(32));
         $id = hash('sha256', $token);
@@ -34,7 +38,8 @@ final class SessionStore
         }
         $now = $this->now();
         $state = [
-            'id' => $id, 'createdAt' => $now, 'expiresAt' => $now + $this->config->get('session_ttl'),
+            'id' => $id, 'createdAt' => $now, 'expiresAt' => self::capped($now + $this->config->get('session_ttl'), $ownerExpiresAt),
+            'ownerId' => $ownerId, 'ownerExpiresAt' => $ownerExpiresAt,
             'dataRevision' => 0, 'phase' => 'uploading', 'csrfToken' => bin2hex(random_bytes(24)),
             'documents' => [], 'candidates' => [], 'evidence' => [], 'jobs' => [],
             'draft' => (new \Customs\Domain\Draft(new \Customs\Domain\Registry()))->empty($now),
@@ -70,10 +75,10 @@ final class SessionStore
             }
             $changed = $change($state);
             if (!is_array($changed)) throw new \LogicException('Mutation must return session state');
-            foreach (['id','createdAt','expiresAt','csrfToken'] as $immutable) $changed[$immutable] = $state[$immutable];
+            foreach (['id','createdAt','expiresAt','csrfToken','ownerId','ownerExpiresAt'] as $immutable) $changed[$immutable] = $state[$immutable] ?? null;
             if ($this->now() >= $state['expiresAt']) throw new ApiError('SESSION_EXPIRED', 'Срок сессии истёк. Загрузите документы заново.', 410);
             // Only an authenticated user action renews the idle timeout. Workers and polling do not.
-            if ($userActivity) $changed['expiresAt'] = max($state['expiresAt'], $this->now() + $this->config->get('session_ttl'));
+            if ($userActivity) $changed['expiresAt'] = max($state['expiresAt'], self::capped($this->now() + $this->config->get('session_ttl'), $state['ownerExpiresAt'] ?? null));
             if ($dataChange) {
                 $changed['dataRevision'] = $state['dataRevision'] + 1;
                 $changed['calculation'] = null;
@@ -87,6 +92,21 @@ final class SessionStore
             $this->writeState($this->directory($id), $changed);
             return $changed;
         } finally { flock($handle, LOCK_UN); fclose($handle); }
+    }
+
+    private static function capped(int $expiresAt, ?int $ownerExpiresAt): int
+    {
+        return $ownerExpiresAt === null ? $expiresAt : min($expiresAt, $ownerExpiresAt);
+    }
+
+    /** The session behind a cookie, served only to the login that owns it; a foreign session looks absent. */
+    public function fromTokenOwnedBy(?string $token, string $ownerId): array
+    {
+        $state = $this->fromToken($token);
+        if (!is_string($state['ownerId'] ?? null) || !hash_equals($state['ownerId'], $ownerId)) {
+            throw new ApiError('SESSION_REQUIRED', 'Сессия документов не найдена. Начните новую сессию.', 401);
+        }
+        return $state;
     }
 
     public function directory(string $id): string
@@ -205,7 +225,28 @@ final class SessionStore
         return ['removed'=>$removed,'errors'=>$errors];
     }
 
-    public function cleanupExpired(): array
+    /**
+     * Removes expired sessions. With $activeOwners, sessions whose login has ended (owner not in the list) go too.
+     * @param list<string>|null $activeOwners
+     */
+    public function cleanupExpired(?array $activeOwners = null): array
+    {
+        $active = $activeOwners === null ? null : array_flip($activeOwners);
+        return $this->removeWhere(function (?array $state, string $directory) use ($active): bool {
+            if (is_array($state) && isset($state['expiresAt']) && $this->now() >= $state['expiresAt']) return true;
+            if (!is_array($state) || !isset($state['expiresAt'])) return $this->now() >= filemtime($directory) + $this->config->get('session_ttl');
+            return $active !== null && is_string($state['ownerId'] ?? null) && !isset($active[$state['ownerId']]);
+        });
+    }
+
+    /** Logout: every document session of this login is deleted now, not at its expiry. */
+    public function deleteOwnedBy(string $ownerId): array
+    {
+        return $this->removeWhere(fn(?array $state): bool => is_array($state) && is_string($state['ownerId'] ?? null) && hash_equals($state['ownerId'], $ownerId), true);
+    }
+
+    /** @param callable(?array, string): bool $shouldDelete */
+    private function removeWhere(callable $shouldDelete, bool $wait = false): array
     {
         $removed = 0; $errors = 0;
         $sessionsRoot = realpath($this->root . '/sessions');
@@ -216,15 +257,12 @@ final class SessionStore
             if ($resolved === false || $sessionsRoot === false || !Config::inside($resolved, $sessionsRoot)) continue;
             $lockPath = $this->root . '/locks/' . $id . '.lock';
             $handle = @fopen($lockPath, 'c+b');
-            if ($handle === false || !flock($handle, LOCK_EX | LOCK_NB)) { if (is_resource($handle)) fclose($handle); continue; }
+            if ($handle === false || !flock($handle, $wait ? LOCK_EX : LOCK_EX | LOCK_NB)) { if (is_resource($handle)) fclose($handle); continue; }
             $deleted = false;
             try {
                 $statePath = $directory . '/state.json';
                 $state = is_file($statePath) ? json_decode(file_get_contents($statePath), true) : null;
-                $expired = is_array($state) && isset($state['expiresAt'])
-                    ? $this->now() >= $state['expiresAt']
-                    : $this->now() >= filemtime($directory) + $this->config->get('session_ttl');
-                if (!$expired) continue;
+                if (!$shouldDelete(is_array($state) ? $state : null, $directory)) continue;
                 // Validate the absolute target and each child; never follow symlinks.
                 $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
                 foreach ($iterator as $entry) {

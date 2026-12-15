@@ -6,6 +6,15 @@ $runtime=getenv('CUSTOMS_TEST_RUNTIME');
 if(!$runtime){http_response_code(404);exit;}
 $config=new Customs\Config(['runtime_dir'=>$runtime,'session_ttl'=>120,'secure_cookie'=>false]);
 $store=new Customs\Storage\SessionStore($config,fn():int=>(int)file_get_contents($runtime.'/clock'));
+// The gate is covered by the PHP tests; here every request uses one administrator login of this runtime.
+// Cookies do not depend on the port, so a login cookie of the server on 8080 may arrive too: it is replaced.
+{
+    $tokenFile=$runtime.'/auth-token';
+    if(!is_file($tokenFile)){$login=(new Customs\Auth\AuthSessionStore($config,fn():int=>$store->now()))->login(null,['method'=>'password','role'=>'admin','login'=>'admin']);file_put_contents($tokenFile,json_encode(['token'=>$login['token'],'csrfToken'=>$login['state']['csrfToken']],JSON_THROW_ON_ERROR));}
+    $login=json_decode(file_get_contents($tokenFile),true,flags:JSON_THROW_ON_ERROR);$_COOKIE['customs_auth']=$login['token'];
+    // A new document session is protected by the login token; the HTTP tests start one without it.
+    if($_SERVER['REQUEST_METHOD']==='POST'&&parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)==='/api/session'&&!isset($_SERVER['HTTP_X_CSRF_TOKEN']))$_SERVER['HTTP_X_CSRF_TOKEN']=$login['csrfToken'];
+}
 $assetPath=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
 if($_SERVER['REQUEST_METHOD']==='GET'&&($assetPath==='/'||str_starts_with($assetPath,'/assets-app/'))) {
     $base=realpath(dirname(__DIR__,2).'/public/assets-app');$path=realpath($assetPath==='/'?$base.'/index.html':dirname(__DIR__,2).'/public'.$assetPath);

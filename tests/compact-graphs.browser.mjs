@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 import {calculateButton,openTab,pickSource,toCalculation} from './support/tabs.mjs';
@@ -10,7 +11,7 @@ const text=(page,graph)=>page.locator(`${graph} .graph-text-editor textarea`);
 test('empty and unmatched goods and legacy source metadata do not crash review',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try {
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',error=>errors.push(error.message));await seed(page,1);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',error=>errors.push(error.message));await seed(page,1);
     await openTab(page,'goods');await page.getByRole('button',{name:'+ Добавить товар',exact:true}).click();
     const blocks=page.locator('article.goods-block');await expect(blocks).toHaveCount(2);await expect(blocks.last()).toHaveAttribute('aria-label','Товар 2');
     const id=(await blocks.last().getAttribute('id')).replace('goods-block-','');
@@ -32,7 +33,7 @@ test('empty and unmatched goods and legacy source metadata do not crash review',
 test('graph rows keep one column at desktop mobile and enlarged zoom; sources open by click only',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});await seed(page);
     async function geometry(){const boxes=await page.locator('.graph-block > .graph-row, .goods-block > .graph-row').evaluateAll(rows=>rows.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));assert.ok(boxes.length>3);assert.ok(Math.max(...boxes.map(b=>b[2]))-Math.min(...boxes.map(b=>b[2]))<1);for(let i=1;i<boxes.length;i++)assert.ok(boxes[i][1]>=boxes[i-1][1]+boxes[i-1][3]-1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
     await geometry();await expect(page.locator('#graph-2 .graph-number')).toHaveText('Графа 2');await expect(page.locator('#graph-2 .graph-note')).toHaveText('он же продавец для ДТС');
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/candidates',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({count:1})});});await page.reload();
@@ -55,7 +56,7 @@ test('graph rows keep one column at desktop mobile and enlarged zoom; sources op
 test('compact review uses one descriptive editor and controlled operands with a complete mandatory gate',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,5);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,5);
     await expect(page.locator('#graph-2 textarea')).toHaveCount(1);await expect(page.locator('#graph-2 input, #graph-2 select')).toHaveCount(0);
     const sender=text(page,'#graph-2');await sender.fill('Ручной отправитель и полный адрес');await sender.blur();await page.reload();await expect(text(page,'#graph-2')).toHaveValue('Ручной отправитель и полный адрес');
     await openTab(page,'costs');
@@ -83,7 +84,7 @@ test('compact review uses one descriptive editor and controlled operands with a 
 test('calculation shows statutory values without manual rate fields and rejects forged rates',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
     await toCalculation(page);await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
     await expect(page.locator('#section-statutory')).toContainText('6 МРП = 25 950,00 KZT');await expect(page.locator('.ib .kv').filter({hasText:'НДС 5060'}).first()).toContainText('16 % от');
     await expect(page.locator('[data-address$="/vatRate"], [data-address$="/feeBase"], [data-address$="/feeAdditional"], [data-address$="/dutyRate"], [data-address$="/dutyFormula"]')).toHaveCount(0);
@@ -97,7 +98,7 @@ test('calculation shows statutory values without manual rate fields and rejects 
 test('review calculation and return keep one revision and reject an invalid new price',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
     const sender=text(page,'#graph-2');await sender.fill('Сохранённый полный отправитель');await sender.blur();await toCalculation(page);
     await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
     const before=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).calculation.hash);
@@ -115,7 +116,7 @@ test('review calculation and return keep one revision and reject an invalid new 
 test('failed and delayed saves preserve neighbouring text and unsaved goods input',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});await seed(page,2);
     await openTab(page,'goods');await page.route('**/api/draft',route=>route.fulfill({status:401,json:{error:{code:'SESSION_REQUIRED',message:'Проверка текущей сессии'}}}),{times:1});
     const openDescription=async()=>{const button=page.locator('#graph-31').getByRole('button',{name:'Изменить блок «Описание»'});if(await button.count())await button.click();};
     const description=page.locator('#graph-31 [data-address$="/description"] textarea');await openDescription();

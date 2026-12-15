@@ -14,7 +14,7 @@ function printRouteCall(Customs\Http\Application $app, string $token, string $me
 
 test('GET /api/print/declaration needs the current calculation and returns an inline PDF; export stays disabled', function(): void {
     $config=new Config(['runtime_dir'=>sys_get_temp_dir().'/customs-test-'.bin2hex(random_bytes(8))]);
-    $store=new SessionStore($config);$session=$store->create();$id=$session['state']['id'];$token=$session['token'];
+    $store=new SessionStore($config);$session=ownedSession($store,loginFixture($config));$id=$session['state']['id'];$token=$session['token'];
     $app=new Customs\Http\Application($config,$store);$fixture=completeDraftState();
     $store->mutate($id,null,function(array $s)use($fixture):array{$s['draft']=$fixture['draft'];$s['phase']='calculation';return $s;},false);
     errorCode('CALC_STALE',fn()=>printRouteCall($app,$token,'GET','/api/print/declaration'));

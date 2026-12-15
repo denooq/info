@@ -1,11 +1,12 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {TABS,type Tab,type TabState} from './tabs';
 import {formatElapsed} from './recognition';
+import type {AuthState} from './api';
 
 export type View='declarations'|'dt40';
 export type Overlay={label:string;details?:string;note?:string;startedAt:number};
 
-type MenuProps={collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=>void;onDt40:()=>void;onReset?:()=>void;resetDisabled?:boolean};
+type MenuProps={user:AuthState;onLogout:()=>void;collapsed:boolean;view:View;onToggle:()=>void;onDeclarations:()=>void;onDt40:()=>void;onReset?:()=>void;resetDisabled?:boolean};
 
 /** Declaration kinds that are planned but not built yet: shown in the menu and on the declarations screen as "В работе". */
 export const PLANNED_KINDS=[
@@ -26,6 +27,7 @@ const ICONS:Record<string,ReactNode>={
   temporary:<><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></>,
   zone:<><path d="M2.5 2.5h11v11h-11z" strokeDasharray="2 1.5"/><path d="M5.5 8h5M8 5.5v5"/></>,
   reset:<><path d="M3 8a5 5 0 1 0 1.5-3.5"/><path d="M3 2v3h3"/></>,
+  logout:<><path d="M6 2.5H2.5v11H6"/><path d="M6 8h8M11 5l3 3-3 3"/></>,
 };
 export function MenuIcon({name}:{name:string}) {
   return <svg className="menu-svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
@@ -34,22 +36,31 @@ export function MenuIcon({name}:{name:string}) {
 export const RESET_CONFIRM='Сбросить сессию? Загруженные документы и все введённые данные будут удалены, начнётся новая декларация.';
 
 /** Left menu: user block on top, "Декларация" with the nested "ДТ40", "Сбросить сессию"; collapses into a narrow rail. */
-export function SideMenu({collapsed,view,onToggle,onDeclarations,onDt40,onReset,resetDisabled}:MenuProps) {
+export function SideMenu({user,onLogout,collapsed,view,onToggle,onDeclarations,onDt40,onReset,resetDisabled}:MenuProps) {
   const reset=()=>{if(onReset&&window.confirm(RESET_CONFIRM))onReset();};
+  const {name,caption}=userLines(user);
   return <aside className={`side-menu${collapsed?' collapsed':''}`} aria-label="Меню">
-    <div className="menu-user"><span className="avatar" aria-hidden="true">П</span>{!collapsed&&<div><b>Пользователь</b><small>Личный кабинет</small></div>}
+    <div className="menu-user"><span className="avatar" aria-hidden="true" title={collapsed?`${name} · ${caption}`:undefined}>{name.charAt(0).toUpperCase()}</span>{!collapsed&&<div className="menu-user-text"><b>{name}</b><small>{caption}</small></div>}
       {!collapsed&&<button type="button" className="menu-toggle" aria-label="Свернуть меню" onClick={onToggle}>‹</button>}</div>
     {collapsed
       ?<nav className="menu-rail" aria-label="Разделы"><button type="button" className={`rail-item${view==='dt40'?' active':''}`} aria-label="ДТ40" title="ДТ40" onClick={onDt40}><MenuIcon name="import"/></button>
-        {onReset&&<button type="button" className="rail-item rail-reset" aria-label="Сбросить сессию" title="Сбросить сессию" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/></button>}</nav>
+        {onReset&&<button type="button" className="rail-item rail-reset" aria-label="Сбросить сессию" title="Сбросить сессию" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/></button>}
+        <button type="button" className="rail-item rail-logout" aria-label="Выйти" title="Выйти" onClick={onLogout}><MenuIcon name="logout"/></button></nav>
       :<nav className="menu-items" aria-label="Разделы"><p className="menu-label">Документы</p>
         <button type="button" className={`menu-item${view==='declarations'?' current':''}`} aria-current={view==='declarations'?'page':undefined} onClick={onDeclarations}><MenuIcon name="declaration"/>Декларация</button>
         <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}><MenuIcon name="import"/>ДТ40</button>
         {PLANNED_KINDS.map(kind=><button key={kind.code} type="button" className="menu-sub planned" disabled aria-label={`${kind.code} — в работе`}><MenuIcon name={kind.icon}/>{kind.code}<span className="in-progress">В работе</span></button>)}
         {onReset&&<><p className="menu-label">Сессия</p>
-        <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/>Сбросить сессию</button></>}</nav>}
+        <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/>Сбросить сессию</button></>}
+        <button type="button" className="menu-item menu-logout" onClick={onLogout}><MenuIcon name="logout"/>Выйти</button></nav>}
     {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}>›</button>}
   </aside>;
+}
+
+/** Header lines of the user block: full name and organization for EDS, login and "Администратор" for the administrator. */
+export function userLines(user:AuthState):{name:string;caption:string} {
+  if(user.method==='eds')return {name:user.fullName||'Пользователь',caption:user.organization||''};
+  return {name:user.login||'admin',caption:'Администратор'};
 }
 
 /** Screen of declaration kinds: DT40 opens, the other kinds are in progress; three tiles of one size per row. */

@@ -22,4 +22,21 @@ return [
     'job_lease_seconds' => 360, // Must exceed http_timeout; mapping jobs get at least field_mapping_timeout + 60 s.
     'job_attempts' => 3,
     'secure_cookie' => true, // false only for local HTTP development.
+    'auth' => [
+        // Example administrator admin / admin. This hash is accepted only from 127.0.0.1 / ::1;
+        // on a server set your own: php -r "echo password_hash('...', PASSWORD_DEFAULT), PHP_EOL;"
+        'admin' => ['login' => 'admin', 'password_hash' => '$2y$10$VZJN6Qnc.xXJXAMB7KDTpeMTsw5/qbE8lfvM2IrJ1F2bYF8d98xxa'],
+        // Lines "BIN;IIN" (12 digits each). No file means nobody can log in with EDS.
+        'allowed_users_file' => __DIR__ . '/allowed_users.txt',
+        'eds' => [
+            'enabled' => false, // true once the KalkanCrypt libraries are uploaded (docs/auth.md).
+            'environment' => 'production', // production | test: which NUC root certificates are trusted.
+            'php_binary' => '/opt/alt/php83/usr/bin/php',
+            'php_extension_dir' => '/opt/alt/php83/usr/lib64/php/modules',
+            'library_dir' => '/var/www/vhosts/example.kz/private/kalkan',
+            'library' => 'libkalkancryptwr-64.so.2.0.12',
+            'timeout' => 15,
+        ],
+        'throttle' => ['max_failures' => 5, 'window' => 900, 'lock' => 900],
+    ],
 ];

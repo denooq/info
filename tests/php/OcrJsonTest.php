@@ -108,7 +108,8 @@ test('ocr.json lists every file with code, name, full page text, tables, blank p
 
 test('GET /api/session/ocr.json returns the owner\'s OCR text; other sessions and /api/session never expose it', function () use ($corpus): void {
     [$config, $store, $id] = ocrJsonSession();
-    $session = $store->create();
+    $login = loginFixture($config);
+    $session = ownedSession($store, $login);
     $id = $session['state']['id'];
     $documentId = ocrJsonUpload($config, $store, $id, $corpus . '/04021-ИНВОЙС.pdf', '04021-ИНВОЙС.pdf', '04021');
     $application = new Customs\Http\Application($config, $store);
@@ -126,12 +127,13 @@ test('GET /api/session/ocr.json returns the owner\'s OCR text; other sessions an
         try { $view = $application->handle('GET', '/api/session'); } finally { error_reporting($reporting); }
         truth(!str_contains(json_encode($view, JSON_UNESCAPED_UNICODE), 'SECRET-LINE'), '/api/session must not contain OCR text');
 
-        $_COOKIE['customs_session'] = $store->create()['token'];
+        $_COOKIE['customs_session'] = ownedSession($store, $login)['token'];
         same([], $application->handle('GET', '/api/session/ocr.json')['documents']);
         unset($_COOKIE['customs_session']);
         errorCode('SESSION_REQUIRED', fn() => $application->handle('GET', '/api/session/ocr.json'));
     } finally {
         if ($previous === null) unset($_COOKIE['customs_session']); else $_COOKIE['customs_session'] = $previous;
+        unset($_COOKIE['customs_auth']);
     }
 });
 

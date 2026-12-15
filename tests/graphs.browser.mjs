@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
 import {calculateButton,openTab,pickSource} from './support/tabs.mjs';
@@ -7,7 +8,7 @@ import {calculateButton,openTab,pickSource} from './support/tabs.mjs';
 test('the source panel offers only alternatives and an authentication failure retains edited inputs',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({viewport:{width:1440,height:960}});await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
+    const page=await newPage(browser,{viewport:{width:1440,height:960}});await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
     async function fixture(count){await page.evaluate(async n=>{let s=await(await fetch('/api/session')).json();if(s.phase==='uploading')s=await(await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:'{}'})).json();await fetch('/fixture/candidates',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({count:n})});},count);await page.reload();await page.locator('#graph-2').waitFor();await openTab(page,'goods');}
     const mass=page.locator('[data-address="goods/goods-1/grossMass"]');const panel=page.getByRole('dialog',{name:'Источники значения'});
     await fixture(1);await expect(mass.locator('textarea')).toHaveValue('27860');await mass.getByRole('button',{name:'Источники значения'}).click();await expect(panel).toContainText('В поле');await expect(panel.getByRole('button',{name:'Изменить'})).toHaveCount(0);await panel.getByRole('button',{name:'Закрыть'}).click();await expect(panel).toHaveCount(0);
@@ -22,7 +23,7 @@ test('the source panel offers only alternatives and an authentication failure re
 test('graphs are split over tabs, graph 8 warning, five goods and a third calculation page',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
-    const page=await browser.newPage({viewport:{width:1440,height:960}});const runtimeErrors=[];page.on('pageerror',e=>runtimeErrors.push(e.message));await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
+    const page=await newPage(browser,{viewport:{width:1440,height:960}});const runtimeErrors=[];page.on('pageerror',e=>runtimeErrors.push(e.message));await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();
     const seeded=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return(await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({goodsCount:5})})).json();});assert.equal(seeded.reviewValidation.valid,true,JSON.stringify(seeded.reviewValidation));
     await page.reload();await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
     const shown=async()=>page.locator('.review-page [data-graph-id]').evaluateAll(rows=>rows.map(row=>row.dataset.graphId));

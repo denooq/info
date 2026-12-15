@@ -1,14 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {authCookie,newContext,newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 
 test('review candidates preserve sources, manual input clears selection, mandatory fields block API and UI',async()=>{
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:1440,height:960}});
-  await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'}]);
+  const context=await newContext(browser,{viewport:{width:1440,height:960}});
+  await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'},authCookie(fixture.authToken)]);
   const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');
   await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
   const row=page.locator('[data-address="goods/goods-1/grossMass"]');

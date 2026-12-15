@@ -49,3 +49,9 @@ function completeDraftState(int $goodsCount=1): array
     unset($goods);
     return (new Customs\Domain\StatutoryRules())->apply($state);
 }
+
+/** An administrator login for browser tests; document sessions of a fixture belong to it. */
+function fixtureLogin(Customs\Config $config): array
+{
+    return (new Customs\Auth\AuthSessionStore($config))->login(null, ['method' => 'password', 'role' => 'admin', 'login' => 'admin']);
+}
