@@ -15,7 +15,7 @@ test('two and five goods preserve exact fee allocation, shared places and indepe
         $s=completeDraftState($count);$s['draft']['declaration']['feeAdditional']='10';$s['draft']['keden']=[];
         $calc=(new Customs\Domain\Calculator())->calculate($s);same($count,$calc['goodsCount']);same(34,$calc['packageCount']);same($fee,$calc['totals']['fee']);same([],$calc['graphB']);
         $sum=Brick\Math\BigDecimal::zero();foreach($calc['items'] as $item)$sum=$sum->plus($item['fee']);truth($sum->isEqualTo($fee));
-        $s['draft']['declaration']['paymentFactsAvailable']=true;$s['draft']['payments']=[['id'=>'paid','code'=>'2010','amount'=>'123.60','source'=>'Подтверждённая уплата','documentNumber'=>'P-1','date'=>'2026-10-28']];
+        $s['draft']['facts']['paid']=['value'=>'yes','source'=>'user','evidenceIds'=>[]];$s['draft']['payments']=[['id'=>'paid','code'=>'2010','amount'=>'123.60','source'=>'Подтверждённая уплата','documentNumber'=>'P-1','date'=>'2026-10-28']];
         $paid=(new Customs\Domain\Calculator())->calculate($s);same('124',$paid['graphB'][2010]);truth($paid['totals']['duty']!==$paid['actualPaid'][2010]);
     }
 });

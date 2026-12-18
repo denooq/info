@@ -16,6 +16,8 @@ export type Session = {
   graphProjection?:{version:string;profile:string;dataRevision:number;editors?:CompactGraphValue[];graphs:{id:string;parentGraph:string|null;status:string;displayValue:unknown;entries:{fieldId:string;entityId:string|null;address:string;value:Value;status:string;required:boolean;placeholder:string|null;evidenceIds:string[]}[]}[]};
   migrationNotices?:{id:string;message:string;changes:{address:string;previous:Value;current:Value}[];sources:Record<string,string>}[];
   reviewValidation?:Session['validation'];calculationValidation?:Session['validation'];
+  /** «Вопросы» tab and the access to the tabs, both computed by the server (Facts). */
+  questions?:Question[];access?:TabAccess;
   exchangeRates?:{date:string;url:string;status:string;error:{code:string;message:string}|null;missingCurrencies:string[];protectedManual:string[];retrievedAt:number|null};
   draft: { declaration: Record<string, Value>; keden: Record<string, Value>; parties: Entity[]; goods: Entity[]; transports: Entity[]; documents: Entity[]; costs: Entity[]; rates: Entity[]; payments: Entity[]; containers?: Entity[]; packages?: Entity[]; sourceLines: Record<string, { id: string; quote?: string; origin: string; evidenceId?: string }>; fieldStates: Record<string, FieldState>;statutoryRules?:StatutorySnapshot;invalidInputs?:Record<string,{raw:string;message:string}> };
   documents: { id: string; name: string; mime: string; size: number; pages: number; status: string; groupId?:string|null;documentKind?:string|null;classifierVersion?:string|null;error?: { code: string; message: string } | null }[];
@@ -35,3 +37,7 @@ export type Field = { id: string; key: string; scope: string; label: string; typ
 export type Graph = {id:string;title:string;parentGraph:string|null;scope:string;fieldBindings:string[];fillMode:string;calculationStage:string;emptyState:string;requiredWhen:boolean;entityRole?:string;countryNameFrom?:string};
 export type Registry = { fields: { fields: Field[]; scopes: Record<string, { collection: string | null }>; requiredDocuments?:{kind:string;label:string;name:string}[] }; catalogs: { lists: Record<string, { code: string; label: string }[]>; fieldCatalogs: Record<string, string> };graphs?:{version:string;graphs:Graph[]};editors?:{version:string;graphs:{graphId:string;editorKind:string;visibleInputs:string[];hint?:string}[]} };
 export type FieldChange = { fieldId: string; entityId: string | null; value?: Value; candidateId?: string; requiredDocumentKind?:string;recordKind?:string;recordId?:string;recordFileId?:string;graphId?:string;mirror?:boolean };
+
+/** A question of the «Вопросы» tab (UI-12): answers, dependent graphs, the answer and its source. */
+export type Question={key:string;fact:string;group:'declaration'|'goods'|'dts';goodsId:string|null;question:string;number?:string;options:{value:string;label:string}[];graphs:string[];value:string|null;source:'document'|'user'|'default'|null;evidenceIds:string[];available:boolean;excludes:Record<string,string[]>};
+export type TabAccess={questions:'locked'|'wait'|'ok';graphs:'open'|'locked';reason:string|null};

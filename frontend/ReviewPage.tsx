@@ -5,22 +5,26 @@ import {GraphTextEditor} from './GraphTextEditor';
 import {TnvedSearch} from './TnvedSearch';
 import {SourcePopover} from './SourcePopover';
 import {SourceButton,type SourceRow} from './Controls';
-import {focusReviewIssue} from './ReviewValidation';
+import {focusReviewIssue,ValidationNotifications} from './ReviewValidation';
 import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
 import {ContainerGraph,GoodsBlocks,GraphPopupEditor} from './GraphBlocks';
 import {CostsTable,DeclarationParameters,GoodsParameters,PaymentsBlock} from './CalculationInputs';
 import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
 import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry,Session} from './types';
+import {Notification} from './Notification';
+import {useConfirm} from './Modal';
+import {useGraphEditorBuffer} from './GraphEditorBuffer';
+import {FactAnswer} from './QuestionsTab';
 
 const transportFailureLabels={timeout:'истекло время ожидания ответа',dns:'не удалось найти адрес сервера',connect:'не удалось установить соединение',tls:'ошибка защищённого соединения',send:'не удалось отправить запрос',receive:'ответ не получен',network:'сетевая ошибка'} as const;
 
 export type DataTab='parties'|'transport'|'goods'|'costs';
-type Props={session:Session;registry:Registry;tab:DataTab;busy:boolean;onChange:(c:FieldChange)=>Promise<void>;onEntity:(b:Record<string,unknown>)=>Promise<void>;onTab:(tab:Tab)=>void;onCalculate:()=>void;onRates:()=>void;onManualRate:(currency:string,value:string,reason:string)=>Promise<void>;onRetryMapping:()=>void;ratesLoading:boolean;ratesError:string;errors:string[]};
+type Props={session:Session;registry:Registry;tab:DataTab;busy:boolean;onQuestion:(key:string)=>void;onChange:(c:FieldChange)=>Promise<void>;onChanges:(c:FieldChange[])=>Promise<void>;onEntity:(b:Record<string,unknown>)=>Promise<void>;onTab:(tab:Tab)=>void;onCalculate:()=>void;onRates:()=>void;onManualRate:(currency:string,value:string,reason:string)=>Promise<void>;onRetryMapping:()=>void;ratesLoading:boolean;ratesError:string;errors:string[]};
 
 /** One data tab of DT40: the graphs of the agreed blocks as rows; goods are listed as blocks one under another. */
 export function ReviewPage(props:Props) {
-  const {session:original,registry,busy,tab}=props;const [error,setError]=useState('');const [otherPerson,setOtherPerson]=useState<string[]>([]);
+  const {session:original,registry,busy,tab}=props;const [error,setError]=useState('');const [otherPerson,setOtherPerson]=useState<string[]>([]);const [modal,confirm]=useConfirm();
   const validation=mergeValidation(original.reviewValidation??original.validation,original.calculationValidation);const session={...original,validation};
   const failedMappingJob=session.jobs.find(job=>job.kind==='mapping'&&job.status==='failed');
   const mappingJobError=!!failedMappingJob&&!!session.error&&failedMappingJob.error?.code===session.error.code&&failedMappingJob.error.message===session.error.message;
@@ -71,10 +75,12 @@ export function ReviewPage(props:Props) {
   function controls(item:CompactGraphValue,goods?:Entity) {
     const inputs=shown(item,item.inputs,goods);
     if(item.kind==='blocks'&&goods)return <GoodsBlocks item={item} goods={goods} busy={busy} issues={showValidationErrors?session.validation.errors:[]} render={fieldRow} renderRow={rowField} onChange={props.onChange} onEntity={entity}/>;
-    if(item.graphId==='19')return <ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChange={props.onChange} onEntity={entity}/>;
+    // Graphs 19 and 39 show the answer of their question and a link to it instead of an own switch (DT-Facts, section 7).
+    if(item.graphId==='39'&&goods)return <FactAnswer session={session} factKey={`quota:${goods.id}`} label="Нужна квота:" onOpen={props.onQuestion}/>;
+    if(item.graphId==='19')return <><FactAnswer session={session} factKey="container" label="Пересечение границы:" onOpen={props.onQuestion}/><ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChange={props.onChange} onEntity={entity}/></>;
     if(item.graphId==='41'&&goods&&goods.additionalUnitRequired===false&&!item.value)return null;
-    if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} extra={<UnitChoice item={item} goods={goods} busy={busy} onChange={props.onChange}/>}/>;
-    if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy}/>;
+    if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} onSave={props.onChanges} extra={<UnitChoice item={item} goods={goods} busy={busy}/>}/>;
+    if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges}/>;
     if(inputs.length===0)return null;
     return <div className={`compact-controls ${inputs.length===1?'single':''}`}>{inputs.map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;})}</div>;
   }
@@ -120,28 +126,29 @@ export function ReviewPage(props:Props) {
   const blockingCount=tabErrors.filter(e=>e.severity!=='warning').length;const warningCount=tabErrors.length-blockingCount;
   const position=DATA_TABS.indexOf(tab);const previous=position>0?DATA_TABS[position-1]:'documents';const next=position<DATA_TABS.length-1?DATA_TABS[position+1]:null;
   const label=(id:Tab)=>TABS.find(item=>item.id===id)?.label??id;
-  return <div className="review-page" data-tab={tab}><h2 className="visually-hidden">Проверьте данные декларации</h2>
-    {(error||(!mappingError&&(props.errors.length>0||!!session.error)))&&<div className="notice error" role="alert">{error||props.errors.join(' ')||session.error?.message}</div>}
-    {mappingError&&<div className="notice error mapping-failure" role="alert"><div><strong>{mappingStopped?'Сопоставление документов остановилось.':'Сопоставление завершилось с ошибками.'}</strong> {mappingError.message}<p>Распознанный текст сохранён; повторная загрузка документов не нужна.</p>{terminalMappingFailures.length>0&&<><p>Обработано окон: {session.mappingWindowProgress?.completed??'—'}; вызовов AI: {session.mappingWindowProgress?.calls??'—'}; исправлений: {session.mappingWindowProgress?.repairs??'—'}; окон с ошибками: {terminalMappingFailures.length}.</p><details className="mapping-failure-details"><summary>Причины по окнам ({terminalMappingFailures.length})</summary><ul>{terminalMappingFailures.map((failure,index)=><li key={`${failure.window??index}-${failure.code}`}>Окно {failure.window===undefined?index+1:failure.window+1}: {failure.code}{mappingFailureReason(failure)?` — ${mappingFailureReason(failure)}`:''}</li>)}</ul></details></>}{mappingError.details?.transportCode&&<p>Сетевой сбой: {transportFailureLabels[mappingError.details.transportCode]}{mappingError.details.transportErrno!==undefined?` (код cURL ${mappingError.details.transportErrno})`:''}{mappingError.details.transportElapsedMs!==undefined?`; прошло ${mappingError.details.transportElapsedMs} мс`:''}{mappingError.details.transportConnectMs!==undefined?`; соединение ${mappingError.details.transportConnectMs} мс`:''}.</p>}{mappingError.details?.providerStatus!==undefined&&<p>Ответ Mistral: HTTP {mappingError.details.providerStatus}{mappingError.details.providerCode?`, код ${mappingError.details.providerCode}`:''}{mappingError.details.providerType?`, ${mappingError.details.providerType}`:''}{mappingError.details.mappingModel?` · модель ${mappingError.details.mappingModel}`:''}.</p>}{mappingError.details?.providerParam&&<p>Параметр: {mappingError.details.providerParam}.</p>}{mappingError.details?.providerMessage&&<p>Причина Mistral: {mappingError.details.providerMessage}</p>}{mappingError.details?.requestBytes!==undefined&&<p>Размер запроса: {mappingError.details.requestBytes.toLocaleString('ru-RU')} байт{mappingError.details.effectiveContextBytes!==undefined?`; лимит окна ${mappingError.details.effectiveContextBytes.toLocaleString('ru-RU')} байт`:''}{mappingError.details.windowIndex!==undefined?`; окно ${mappingError.details.windowIndex+1}`:''}.</p>}{mappingError.details?.fallbackCount!==undefined&&<p>Уменьшений размера окна: {mappingError.details.fallbackCount}/3.</p>}{mappingError.details?.measuredBytes!==undefined&&mappingError.details.limitBytes!==undefined&&<p>Размер запроса: {mappingError.details.measuredBytes.toLocaleString('ru-RU')} байт; лимит: {mappingError.details.limitBytes.toLocaleString('ru-RU')} байт.</p>}{mappingError.details?.requiredWindows!==undefined&&mappingError.details.limitWindows!==undefined&&<p>Нужно окон: {mappingError.details.requiredWindows}; доступно: {mappingError.details.limitWindows}.</p>}</div>{mappingError.code!=='MAPPING_OCR_CACHE_REQUIRED'&&<button className="secondary" disabled={busy||mappingRunning} onClick={props.onRetryMapping}>Повторить сопоставление</button>}</div>}
-    {mappingRunning&&<div className="notice mapping-progress" role="status">{(session.mappingWindowProgress?.contextFallbacks??0)>0?`Продолжаем сопоставление меньшими окнами (${session.mappingWindowProgress?.contextFallbacks}/3, лимит ${session.mappingWindowProgress?.effectiveContextBytes?.toLocaleString('ru-RU')} байт)…`:'Сопоставляем распознанные документы…'} Обработано окон: {session.mappingWindowProgress?.completed??0}.</div>}
-    {session.migrationNotices?.map(notice=><details className="notice compact-migration" key={notice.id}><summary>{notice.message}</summary>{notice.changes.map(c=><p key={c.address}>{c.address}: {String(c.previous??'—')} → {String(c.current??'не определено')}</p>)}</details>)}
-    {session.documents.some(d=>d.status==='error')&&<p className="notice">Часть документов не распознана. Заполните оставшиеся графы вручную или повторите эти файлы на странице документов.</p>}
+  return <div className="review-page" data-tab={tab}><h2 className="visually-hidden">Проверьте данные декларации</h2>{modal}
+    {(error||(!mappingError&&(props.errors.length>0||!!session.error)))&&<Notification kind="error" id={`review|${error||props.errors.join(' ')||session.error?.message}`}>{error||props.errors.join(' ')||session.error?.message}</Notification>}
+    {mappingError&&<Notification kind="error" className="mapping-failure" id={`mapping|${mappingError.code}|${mappingError.message}`}><div><strong>{mappingStopped?'Сопоставление документов остановилось.':'Сопоставление завершилось с ошибками.'}</strong> {mappingError.message}<p>Распознанный текст сохранён; повторная загрузка документов не нужна.</p>{terminalMappingFailures.length>0&&<><p>Обработано окон: {session.mappingWindowProgress?.completed??'—'}; вызовов AI: {session.mappingWindowProgress?.calls??'—'}; исправлений: {session.mappingWindowProgress?.repairs??'—'}; окон с ошибками: {terminalMappingFailures.length}.</p><details className="mapping-failure-details"><summary>Причины по окнам ({terminalMappingFailures.length})</summary><ul>{terminalMappingFailures.map((failure,index)=><li key={`${failure.window??index}-${failure.code}`}>Окно {failure.window===undefined?index+1:failure.window+1}: {failure.code}{mappingFailureReason(failure)?` — ${mappingFailureReason(failure)}`:''}</li>)}</ul></details></>}{mappingError.details?.transportCode&&<p>Сетевой сбой: {transportFailureLabels[mappingError.details.transportCode]}{mappingError.details.transportErrno!==undefined?` (код cURL ${mappingError.details.transportErrno})`:''}{mappingError.details.transportElapsedMs!==undefined?`; прошло ${mappingError.details.transportElapsedMs} мс`:''}{mappingError.details.transportConnectMs!==undefined?`; соединение ${mappingError.details.transportConnectMs} мс`:''}.</p>}{mappingError.details?.providerStatus!==undefined&&<p>Ответ Mistral: HTTP {mappingError.details.providerStatus}{mappingError.details.providerCode?`, код ${mappingError.details.providerCode}`:''}{mappingError.details.providerType?`, ${mappingError.details.providerType}`:''}{mappingError.details.mappingModel?` · модель ${mappingError.details.mappingModel}`:''}.</p>}{mappingError.details?.providerParam&&<p>Параметр: {mappingError.details.providerParam}.</p>}{mappingError.details?.providerMessage&&<p>Причина Mistral: {mappingError.details.providerMessage}</p>}{mappingError.details?.requestBytes!==undefined&&<p>Размер запроса: {mappingError.details.requestBytes.toLocaleString('ru-RU')} байт{mappingError.details.effectiveContextBytes!==undefined?`; лимит окна ${mappingError.details.effectiveContextBytes.toLocaleString('ru-RU')} байт`:''}{mappingError.details.windowIndex!==undefined?`; окно ${mappingError.details.windowIndex+1}`:''}.</p>}{mappingError.details?.fallbackCount!==undefined&&<p>Уменьшений размера окна: {mappingError.details.fallbackCount}/3.</p>}{mappingError.details?.measuredBytes!==undefined&&mappingError.details.limitBytes!==undefined&&<p>Размер запроса: {mappingError.details.measuredBytes.toLocaleString('ru-RU')} байт; лимит: {mappingError.details.limitBytes.toLocaleString('ru-RU')} байт.</p>}{mappingError.details?.requiredWindows!==undefined&&mappingError.details.limitWindows!==undefined&&<p>Нужно окон: {mappingError.details.requiredWindows}; доступно: {mappingError.details.limitWindows}.</p>}</div>{mappingError.code!=='MAPPING_OCR_CACHE_REQUIRED'&&<button className="secondary" disabled={busy||mappingRunning} onClick={props.onRetryMapping}>Повторить сопоставление</button>}</Notification>}
+    {mappingRunning&&<Notification kind="info" className="mapping-progress" id="mapping-progress">{(session.mappingWindowProgress?.contextFallbacks??0)>0?`Продолжаем сопоставление меньшими окнами (${session.mappingWindowProgress?.contextFallbacks}/3, лимит ${session.mappingWindowProgress?.effectiveContextBytes?.toLocaleString('ru-RU')} байт)…`:'Сопоставляем распознанные документы…'} Обработано окон: {session.mappingWindowProgress?.completed??0}.</Notification>}
+    {session.migrationNotices?.map(notice=><Notification kind="info" className="compact-migration" key={notice.id} id={`migration|${notice.id}`}><details><summary>{notice.message}</summary>{notice.changes.map(c=><p key={c.address}>{c.address}: {String(c.previous??'—')} → {String(c.current??'не определено')}</p>)}</details></Notification>)}
+    {session.documents.some(d=>d.status==='error')&&<Notification kind="warning" id="documents-not-recognized">Часть документов не распознана. Заполните оставшиеся графы вручную или повторите эти файлы на странице документов.</Notification>}
+    {showValidationErrors&&<ValidationNotifications issues={tabErrors} session={session} registry={registry}/>}
     {tab==='parties'&&TAB_BLOCKS.parties.map(b=>block(b.title,b.graphs.flatMap(id=>graph(id)??[])))}
     {tab==='transport'&&TAB_BLOCKS.transport.map(b=>block(b.title,b.graphs.flatMap(id=>graph(id)??[])))}
     {tab==='goods'&&<div className="goods-blocks">
       <div className="goods-toolbar"><span className="muted">Товаров: {session.draft.goods.length}</span><button type="button" className="primary" disabled={busy} onClick={()=>void entity({scope:'goods',action:'add'})}>+ Добавить товар</button></div>
-      {grossProposal&&<div className="notice warning gross-distribution" role="status"><span>{grossProposal.message}</span><button type="button" disabled={busy} onClick={()=>void entity({scope:'goods',action:'distribute-gross'})}>Распределить</button></div>}
+      {grossProposal&&<Notification kind="warning" className="gross-distribution" id={`gross|${grossProposal.message}`}><span>{grossProposal.message}</span><button type="button" className="secondary" disabled={busy} onClick={()=>void entity({scope:'goods',action:'distribute-gross'})}>Распределить</button></Notification>}
       {session.draft.goods.map((goods,index)=><article className="goods-block" key={goods.id} id={`goods-block-${goods.id}`} aria-label={`Товар ${index+1}`}>
         <header className="goods-head"><b>Товар {index+1}</b><span className="goods-head-description">{String(goods.description??'Без описания')}</span><span className="goods-head-code">{goods.commodityCode?`ТН ВЭД ${String(goods.commodityCode)}`:'код не указан'}</span>
-          <button type="button" className="icon-button" disabled={busy||session.draft.goods.length<2} aria-label={`Удалить товар ${index+1}`} onClick={()=>{if(window.confirm(`Удалить товар ${index+1}? Его графы будут удалены.`))void entity({scope:'goods',action:'remove',id:goods.id});}}>×</button></header>
+          <button type="button" className="icon-button" disabled={busy||session.draft.goods.length<2} aria-label={`Удалить товар ${index+1}`} onClick={()=>void (async()=>{if(await confirm({title:`Удалить товар ${index+1}?`,body:'Графы этого товара будут удалены.',confirm:'Удалить',danger:true}))void entity({scope:'goods',action:'remove',id:goods.id});})()}>×</button></header>
         {GOODS_GRAPHS.flatMap(id=>graph(id,goods,index)??[])}
         <GoodsParameters session={session} registry={registry} busy={busy} goods={goods} showValidationErrors={showValidationErrors} onChange={props.onChange}/>
       </article>)}
     </div>}
     {tab==='costs'&&<>
       {TAB_BLOCKS.costs.map(b=>block(b.title,b.graphs.flatMap(id=>graph(id)??[])))}
-      {block('Таможенная стоимость',<><CostsTable session={session} registry={registry} busy={busy} showValidationErrors={showValidationErrors} onChange={props.onChange} onEntity={entity}/><DeclarationParameters session={session} registry={registry} busy={busy} showValidationErrors={showValidationErrors} onChange={props.onChange}/><DtsQuestionnaire session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/></>,<button type="button" className="secondary" disabled={busy} onClick={()=>void entity({scope:'cost',action:'add'})}>+ Добавить расход</button>)}
-      {block('Уплата · графа B',<PaymentsBlock session={session} registry={registry} busy={busy} showValidationErrors={showValidationErrors} onChange={props.onChange} onEntity={entity}/>)}
+      {block('Таможенная стоимость',<><CostsTable session={session} registry={registry} busy={busy} showValidationErrors={showValidationErrors} onChange={props.onChange} onEntity={entity}/><DeclarationParameters session={session} registry={registry} busy={busy} showValidationErrors={showValidationErrors} onChange={props.onChange}/></>,<button type="button" className="secondary" disabled={busy} onClick={()=>void entity({scope:'cost',action:'add'})}>+ Добавить расход</button>)}
+      {block('Уплата',<PaymentsBlock onQuestion={props.onQuestion} session={session} registry={registry} busy={busy} showValidationErrors={showValidationErrors} onChange={props.onChange} onEntity={entity}/>)}
     </>}
     <div className="review-footer"><div>{tabErrors.length>0&&<><strong>{blockingCount>0?`Ошибок на вкладке: ${blockingCount}`:''}{blockingCount>0&&warningCount>0?' · ':''}{warningCount>0?`предупреждений: ${warningCount}`:''}</strong>{firstIssue&&<button className="text-button" onClick={()=>focusReviewIssue(firstIssue,session,registry)}>{firstIssue.severity==='warning'?'Перейти к первому предупреждению':'Перейти к первой ошибке'}</button>}</>}</div>
       <div className="footer-buttons"><button className="secondary" disabled={busy} onClick={()=>props.onTab(previous)}>← {label(previous)}</button>
@@ -166,20 +173,7 @@ function SameAsChoice({item,busy,onChange,other,onOther}:{item:CompactGraphValue
   const [error,setError]=useState('');const same=mirrored(item)&&!other;
   async function choose(value:string){setError('');if(value==='other'){onOther(true);return;}onOther(false);if(mirrored(item))return;try{await onChange({fieldId:'graph.text',graphId:item.graphId,entityId:null,mirror:true});}catch(e){setError((e as Error).message);}}
   return <div className="same-as-choice"><select aria-label={`Графа ${item.graphId}: лицо`} value={same?'same':'other'} disabled={busy} onChange={e=>void choose(e.target.value)}><option value="same">Совпадает с получателем (графа 8)</option><option value="other">Другое лицо</option></select>
-    {same&&<p className="graph-mirror-value">{item.value??'Графа 8 ещё не заполнена'}</p>}{error&&<span className="field-error" role="alert">{error}</span>}</div>;
-}
-
-const DTS_KEYS=['dtsRelatedParties','dtsRelationInfluence','dtsCloseToTestValue','dtsBuyerRestrictions','dtsSaleConditions','dtsRoyalties','dtsResaleProceeds'];
-const DTS_FOLLOW_UPS=['dtsRelationInfluence','dtsCloseToTestValue'];
-
-/** DTS questionnaire 7a-9b: answers default to "No"; 7b and 7c open only after "Yes" in 7a. */
-function DtsQuestionnaire({session,registry,busy,onChange,showValidationErrors}:{session:Session;registry:Registry;busy:boolean;onChange:(c:FieldChange)=>Promise<void>;showValidationErrors:boolean}) {
-  const fields=DTS_KEYS.map(key=>registry.fields.fields.find(f=>f.id===`declaration.${key}`)).filter((f):f is NonNullable<typeof f>=>!!f);
-  if(fields.length===0)return null;
-  const related=session.draft.declaration.dtsRelatedParties===true;
-  return <section className="form-section dts-questionnaire" id="section-dts" aria-labelledby="dts-heading"><h2 id="dts-heading">ДТС: опросник</h2><p className="muted">По умолчанию на все вопросы ответ «Нет». Измените ответ, если условие выполняется.</p>
-    <div className="fields-grid">{fields.map(f=><FieldRow key={f.id} field={f} row={session.draft.declaration} entityId={null} session={session} registry={registry} busy={busy||(DTS_FOLLOW_UPS.includes(f.key)&&!related)} onChange={onChange} showValidationErrors={showValidationErrors}/>)}</div>
-  </section>;
+    {same&&<p className="graph-mirror-value">{item.value??'Графа 8 ещё не заполнена'}</p>}{error&&<Notification kind="error" id={`graph14|${error}`}>{error}</Notification>}</div>;
 }
 
 export function documentsWord(count:number):string {
@@ -200,8 +194,11 @@ export function mergeValidation(review:Validation,calculation:Validation|undefin
 }
 
 /** Graph 41: another unit allowed by the TN VED code is chosen in the source window, without extra captions. */
-function UnitChoice({item,goods,busy,onChange}:{item:CompactGraphValue;goods:Entity;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {
+/** Graph 41 unit inside the pencil editor: the choice joins the editor set and is saved with «Сохранить». */
+function UnitChoice({item,goods,busy}:{item:CompactGraphValue;goods:Entity;busy:boolean}) {
+  const buffer=useGraphEditorBuffer();
   if(item.choices.length===0)return null;
-  const rows:SourceRow[]=[{key:'current',document:'Текущая единица',value:(item.value??'').replace(/^[^/]*\//,''),current:true},...item.choices.map(choice=>({key:choice.id,document:'Допустимая единица ТН ВЭД',value:choice.label??choice.value,current:false,onPick:()=>void onChange({fieldId:'goods.additionalUnit',entityId:goods.id,value:choice.unit??''})}))];
+  const address=`goods/${goods.id}/additionalUnit`;const chosen=buffer?.value(address);
+  const rows:SourceRow[]=[{key:'current',document:chosen?'Выбранная единица':'Текущая единица',value:chosen?String(item.choices.find(c=>c.unit===chosen.value)?.label??chosen.value):(item.value??'').replace(/^[^/]*\//,''),current:true},...item.choices.map(choice=>({key:choice.id,document:'Допустимая единица ТН ВЭД',value:choice.label??choice.value,current:false,onPick:()=>buffer?.put(address,{fieldId:'goods.additionalUnit',entityId:goods.id,value:choice.unit??''},choice.unit??'')}))];
   return <div className="unit-choice"><SourceButton rows={rows} disabled={busy} label="Другая единица графы 41"/></div>;
 }

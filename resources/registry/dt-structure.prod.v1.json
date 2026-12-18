@@ -1,0 +1,563 @@
+{
+ "version": 1,
+ "source": "customs-platform docs/forms/dt/DT-Structure.md @ e287c18",
+ "note": "Copy of the prod tab map (tab, block, UI type per graph). Refresh from the prod table; tests/tab-map.test.mjs compares the MVP with it.",
+ "rows": [
+  {
+   "graphs": [
+    "1"
+   ],
+   "tab": "Шапка страницы",
+   "block": "—",
+   "name": "Декларация",
+   "level": "шапка",
+   "ui": "UI-02",
+   "file": "fields/00-header/DT-01.md"
+  },
+  {
+   "graphs": [
+    "7"
+   ],
+   "tab": "Шапка страницы",
+   "block": "—",
+   "name": "Справочный номер",
+   "level": "шапка",
+   "ui": "UI-05",
+   "file": "fields/00-header/DT-07.md"
+  },
+  {
+   "graphs": [
+    "44"
+   ],
+   "tab": "Документы",
+   "block": "—",
+   "name": "Дополнительная информация. Представленные документы",
+   "level": "партия и товары",
+   "ui": "UI-07",
+   "file": "fields/01-documents/DT-44.md"
+  },
+  {
+   "graphs": [
+    "4"
+   ],
+   "tab": "Документы",
+   "block": "—",
+   "name": "Отгрузочные спецификации",
+   "level": "шапка",
+   "ui": "UI-08",
+   "file": "fields/01-documents/DT-04.md"
+  },
+  {
+   "key": "Словарь фактов",
+   "tab": "Вопросы",
+   "block": "По декларации; по товару N; таможенная стоимость",
+   "name": "Вопросы о фактах, которых нет в документах, и опросник ДТС",
+   "level": "ДТ и товары",
+   "ui": "UI-12",
+   "file": "DT-Facts.md#7-вкладка-вопросы"
+  },
+  {
+   "graphs": [
+    "2"
+   ],
+   "tab": "Участники",
+   "block": "Отправитель и получатель",
+   "name": "Отправитель / Экспортёр",
+   "level": "шапка",
+   "ui": "UI-01",
+   "file": "fields/02-participants/01-sender-recipient/DT-02.md"
+  },
+  {
+   "graphs": [
+    "8"
+   ],
+   "tab": "Участники",
+   "block": "Отправитель и получатель",
+   "name": "Получатель",
+   "level": "шапка",
+   "ui": "UI-01",
+   "file": "fields/02-participants/01-sender-recipient/DT-08.md"
+  },
+  {
+   "graphs": [
+    "9"
+   ],
+   "tab": "Участники",
+   "block": "Лица по декларации",
+   "name": "Лицо, ответственное за финансовое урегулирование",
+   "level": "шапка",
+   "ui": "UI-01",
+   "file": "fields/02-participants/02-declaration-parties/DT-09.md"
+  },
+  {
+   "graphs": [
+    "14"
+   ],
+   "tab": "Участники",
+   "block": "Лица по декларации",
+   "name": "Декларант",
+   "level": "шапка",
+   "ui": "UI-01",
+   "file": "fields/02-participants/02-declaration-parties/DT-14.md"
+  },
+  {
+   "graphs": [
+    "15",
+    "15a",
+    "15b"
+   ],
+   "tab": "Перевозка",
+   "block": "Страны",
+   "name": "Страна отправления и её код",
+   "level": "шапка",
+   "ui": "UI-02",
+   "file": "fields/03-transport/01-countries/DT-15-15a-15b.md"
+  },
+  {
+   "graphs": [
+    "16"
+   ],
+   "tab": "Перевозка",
+   "block": "Страны",
+   "name": "Страна происхождения",
+   "level": "шапка",
+   "ui": "UI-08",
+   "file": "fields/03-transport/01-countries/DT-16.md"
+  },
+  {
+   "graphs": [
+    "17",
+    "17a",
+    "17b"
+   ],
+   "tab": "Перевозка",
+   "block": "Страны",
+   "name": "Страна назначения и её код",
+   "level": "шапка",
+   "ui": "UI-02",
+   "file": "fields/03-transport/01-countries/DT-17-17a-17b.md"
+  },
+  {
+   "graphs": [
+    "18",
+    "26"
+   ],
+   "tab": "Перевозка",
+   "block": "Транспорт",
+   "name": "Транспорт при отправлении / прибытии и вид транспорта внутри страны",
+   "level": "шапка",
+   "ui": "UI-06",
+   "file": "fields/03-transport/02-vehicles/DT-18-26.md"
+  },
+  {
+   "graphs": [
+    "21",
+    "25"
+   ],
+   "tab": "Перевозка",
+   "block": "Транспорт",
+   "name": "Активный транспорт на границе и вид транспорта на границе",
+   "level": "шапка",
+   "ui": "UI-06",
+   "file": "fields/03-transport/02-vehicles/DT-21-25.md"
+  },
+  {
+   "graphs": [
+    "19"
+   ],
+   "tab": "Перевозка",
+   "block": "Транспорт",
+   "name": "Контейнер",
+   "level": "шапка",
+   "ui": "UI-05",
+   "file": "fields/03-transport/02-vehicles/DT-19.md"
+  },
+  {
+   "graphs": [
+    "29"
+   ],
+   "tab": "Перевозка",
+   "block": "Место и грузовые места",
+   "name": "Орган въезда / выезда",
+   "level": "шапка",
+   "ui": "UI-02",
+   "file": "fields/03-transport/03-location-packages/DT-29.md"
+  },
+  {
+   "graphs": [
+    "30"
+   ],
+   "tab": "Перевозка",
+   "block": "Место и грузовые места",
+   "name": "Местонахождение товаров",
+   "level": "шапка",
+   "ui": "UI-04",
+   "file": "fields/03-transport/03-location-packages/DT-30.md"
+  },
+  {
+   "graphs": [
+    "6"
+   ],
+   "tab": "Перевозка",
+   "block": "Место и грузовые места",
+   "name": "Всего мест",
+   "level": "шапка",
+   "ui": "UI-01",
+   "file": "fields/03-transport/03-location-packages/DT-06.md"
+  },
+  {
+   "graphs": [
+    "31"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Грузовые места и описание товаров",
+   "level": "товар",
+   "ui": "UI-03",
+   "file": "fields/04-goods/DT-31.md"
+  },
+  {
+   "graphs": [
+    "33",
+    "41"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Код товара и дополнительные единицы",
+   "level": "товар",
+   "ui": "UI-11",
+   "file": "fields/04-goods/DT-33-41.md"
+  },
+  {
+   "graphs": [
+    "34"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Код страны происхождения",
+   "level": "товар",
+   "ui": "UI-02",
+   "file": "fields/04-goods/DT-34.md"
+  },
+  {
+   "graphs": [
+    "35",
+    "38"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Вес брутто и вес нетто",
+   "level": "товар",
+   "ui": "UI-04",
+   "file": "fields/04-goods/DT-35-38.md"
+  },
+  {
+   "graphs": [
+    "36"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Преференция",
+   "level": "товар",
+   "ui": "UI-03",
+   "file": "fields/04-goods/DT-36.md"
+  },
+  {
+   "graphs": [
+    "37"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Процедура",
+   "level": "товар",
+   "ui": "UI-03",
+   "file": "fields/04-goods/DT-37.md"
+  },
+  {
+   "graphs": [
+    "40"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Общая декларация / Предшествующий документ",
+   "level": "товар",
+   "ui": "UI-06",
+   "file": "fields/04-goods/DT-40.md"
+  },
+  {
+   "graphs": [
+    "39"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Квота",
+   "level": "товар",
+   "ui": "UI-05",
+   "file": "fields/04-goods/DT-39.md"
+  },
+  {
+   "graphs": [
+    "42"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Цена товара",
+   "level": "товар",
+   "ui": "UI-01",
+   "file": "fields/04-goods/DT-42.md"
+  },
+  {
+   "graphs": [
+    "43"
+   ],
+   "tab": "Товары",
+   "block": "Товар N",
+   "name": "Код МОС",
+   "level": "товар",
+   "ui": "UI-08",
+   "file": "fields/04-goods/DT-43.md"
+  },
+  {
+   "graphs": [
+    "54"
+   ],
+   "tab": "Стоимость и платежи",
+   "block": "Сделка",
+   "name": "Место и дата",
+   "level": "шапка",
+   "ui": "UI-04",
+   "file": "fields/05-cost-payments/01-deal/DT-54.md"
+  },
+  {
+   "graphs": [
+    "22",
+    "23"
+   ],
+   "tab": "Стоимость и платежи",
+   "block": "Сделка",
+   "name": "Валюта, общая сумма по счёту и курс",
+   "level": "шапка",
+   "ui": "UI-04",
+   "file": "fields/05-cost-payments/01-deal/DT-22-23.md"
+  },
+  {
+   "graphs": [
+    "20"
+   ],
+   "tab": "Стоимость и платежи",
+   "block": "Сделка",
+   "name": "Условия поставки",
+   "level": "шапка",
+   "ui": "UI-03",
+   "file": "fields/05-cost-payments/01-deal/DT-20.md"
+  },
+  {
+   "graphs": [
+    "24"
+   ],
+   "tab": "Стоимость и платежи",
+   "block": "Сделка",
+   "name": "Характер сделки",
+   "level": "шапка",
+   "ui": "UI-03",
+   "file": "fields/05-cost-payments/01-deal/DT-24.md"
+  },
+  {
+   "graphs": [
+    "11"
+   ],
+   "tab": "Стоимость и платежи",
+   "block": "Сделка",
+   "name": "Торгующая страна",
+   "level": "шапка",
+   "ui": "UI-02",
+   "file": "fields/05-cost-payments/01-deal/DT-11.md"
+  },
+  {
+   "key": "Расходы и вычеты",
+   "tab": "Стоимость и платежи",
+   "block": "Таможенная стоимость",
+   "name": "Расходы и вычеты",
+   "level": "партия и товары",
+   "ui": "UI-07",
+   "file": "fields/05-cost-payments/02-customs-value/DT-Expenses.md"
+  },
+  {
+   "key": "Декларация таможенной стоимости",
+   "tab": "Стоимость и платежи",
+   "block": "Таможенная стоимость",
+   "name": "Декларация таможенной стоимости",
+   "level": "партия и товары",
+   "ui": "UI-07",
+   "file": "fields/05-cost-payments/02-customs-value/DT-DTS.md"
+  },
+  {
+   "graphs": [
+    "B",
+    "48"
+   ],
+   "tab": "Стоимость и платежи",
+   "block": "Уплата",
+   "name": "Подробности подсчёта и отсрочка платежей",
+   "level": "шапка",
+   "ui": "UI-07",
+   "file": "fields/05-cost-payments/03-payment/DT-B-48.md"
+  },
+  {
+   "graphs": [
+    "12",
+    "45",
+    "46"
+   ],
+   "tab": "Расчёт и печать",
+   "block": "—",
+   "name": "Общая таможенная, таможенная и статистическая стоимость",
+   "level": "шапка (12), товар (45 и 46)",
+   "ui": "UI-09",
+   "file": "fields/06-calculation-print/DT-12-45-46.md"
+  },
+  {
+   "graphs": [
+    "47"
+   ],
+   "tab": "Расчёт и печать",
+   "block": "—",
+   "name": "Исчисление платежей",
+   "level": "товар",
+   "ui": "UI-09",
+   "file": "fields/06-calculation-print/DT-47.md"
+  },
+  {
+   "graphs": [
+    "3"
+   ],
+   "tab": "Не показываются, вычисляются",
+   "block": "—",
+   "name": "Формы",
+   "level": "лист",
+   "ui": "UI-10",
+   "file": "fields/07-calculated/DT-03.md"
+  },
+  {
+   "graphs": [
+    "5"
+   ],
+   "tab": "Не показываются, вычисляются",
+   "block": "—",
+   "name": "Всего товаров",
+   "level": "шапка",
+   "ui": "UI-10",
+   "file": "fields/07-calculated/DT-05.md"
+  },
+  {
+   "graphs": [
+    "32"
+   ],
+   "tab": "Не показываются, вычисляются",
+   "block": "—",
+   "name": "Товар",
+   "level": "товар",
+   "ui": "UI-10",
+   "file": "fields/07-calculated/DT-32.md"
+  },
+  {
+   "graphs": [
+    "10"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Страна первого назначения / последнего отправления",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-10.md"
+  },
+  {
+   "graphs": [
+    "13"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Резерв бланка",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-13.md"
+  },
+  {
+   "graphs": [
+    "27"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Место погрузки / разгрузки",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-27.md"
+  },
+  {
+   "graphs": [
+    "28"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Финансовые и банковские сведения",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-28.md"
+  },
+  {
+   "graphs": [
+    "49"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Реквизиты склада",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-49.md"
+  },
+  {
+   "graphs": [
+    "50"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Принципал",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-50.md"
+  },
+  {
+   "graphs": [
+    "51"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Предполагаемые органы транзита (и страна)",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-51.md"
+  },
+  {
+   "graphs": [
+    "52"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Гарантия недействительна для",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-52.md"
+  },
+  {
+   "graphs": [
+    "53"
+   ],
+   "tab": "Не показываются, в РК не заполняются",
+   "block": "—",
+   "name": "Орган (и страна) назначения",
+   "level": "не применяется",
+   "ui": "UI-10",
+   "file": "fields/08-not-applicable/DT-53.md"
+  }
+ ]
+}

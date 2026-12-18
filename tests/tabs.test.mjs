@@ -12,6 +12,8 @@ test('errors map to the tab that shows their graph or address',()=>{
   assert.equal(tabOfError({address:'cost/cost-1/direction'}),'costs');
   assert.equal(tabOfError({address:'document/doc-1/number'}),'documents');
   assert.equal(tabOfError({address:'graph/23/_',graphId:'23'}),'costs');
+  assert.equal(tabOfError({address:'fact/quota:goods-1',graphId:'FACTS'}),'questions');
+  assert.equal(tabOfError({address:'declaration/_/dtsRelationInfluence',graphId:'DTS'}),'questions');
 });
 
 test('an empty or conflicting graph colours its tab without a validation error',()=>{
@@ -24,13 +26,13 @@ test('before recognition only documents can be opened',()=>{
   for(const phase of ['uploading','recognizing','documents']){
     const states=tabStates({phase,calculation:null,dataRevision:1},valid);
     assert.equal(states.documents,'wait');
-    for(const tab of ['parties','transport','goods','costs','result'])assert.equal(states[tab],'locked',`${phase} ${tab}`);
+    for(const tab of ['questions','parties','transport','goods','costs','result'])assert.equal(states[tab],'locked',`${phase} ${tab}`);
   }
 });
 
 test('a missing graph 30 colours transport and locks the result',()=>{
   const states=tabStates({phase:'reviewing',calculation:null,dataRevision:3},invalid([{address:'declaration/_/deliveryPlace',code:'REQUIRED',message:'',graphId:'30',severity:'blocking'}]));
-  assert.deepEqual(states,{documents:'ok',parties:'ok',transport:'wait',goods:'ok',costs:'ok',result:'locked'});
+  assert.deepEqual(states,{documents:'ok',questions:'ok',parties:'ok',transport:'wait',goods:'ok',costs:'ok',result:'locked'});
 });
 
 test('a warning colours its tab but not the result; a current calculation makes the result green',()=>{
@@ -39,4 +41,12 @@ test('a warning colours its tab but not the result; a current calculation makes 
   assert.equal(states.parties,'wait');assert.equal(states.result,'ok');
   assert.equal(tabStates({phase:'calculated',calculation:{dataRevision:5},dataRevision:5},valid).parties,'ok');
   assert.equal(tabStates({phase:'reviewing',calculation:{dataRevision:4},dataRevision:5},valid).result,'wait');
+});
+
+test('«Вопросы» opens after the documents; the graph tabs open together once the server unlocks them',()=>{
+  const locked=tabStates({phase:'reviewing',calculation:null,dataRevision:2,access:{questions:'wait',graphs:'locked',reason:'Ответьте на вопросы на вкладке «Вопросы»'}},valid);
+  assert.deepEqual([locked.questions,locked.parties,locked.transport,locked.goods,locked.costs,locked.result],['wait','locked','locked','locked','locked','locked']);
+  // A question that appears later: «Вопросы» waits, the graph tabs stay open.
+  const later=tabStates({phase:'reviewing',calculation:null,dataRevision:2,access:{questions:'wait',graphs:'open',reason:null}},valid);
+  assert.deepEqual([later.questions,later.parties,later.costs],['wait','ok','ok']);
 });

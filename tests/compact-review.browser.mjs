@@ -137,7 +137,9 @@ test('compact review uses one desktop column, single values without choice butto
     await page.reload(); await openTab(page, 'costs');
     await expect(rateRows.filter({ has: usdRate })).toContainText('Курс НБРК не получен'); await expect(usdRate).not.toHaveAttribute('readonly', '');
     const reason = page.getByLabel('Обоснование курса USD');
-    await usdRate.fill('450.123'); await reason.focus(); await reason.blur(); await expect(page.locator('#graph-23 [role="alert"]')).toContainText('Укажите обоснование');
+    await usdRate.fill('450.123'); await reason.focus(); await reason.blur(); await expect(page.locator('#notifications [role="alert"]')).toContainText('Укажите обоснование');
+    // A click on a field message moves the focus to the field (design system, Notification).
+    await usdRate.focus(); await page.locator('#notifications [role="alert"]').filter({ hasText: 'Укажите обоснование' }).locator('.notification-body').click(); await expect(reason).toBeFocused();
     await reason.fill('НБРК недоступен'); await reason.blur(); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную при сбое НБРК'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
     // Goods: gross mass alternatives are offered in the source panel, by click only.
     await openTab(page, 'goods');

@@ -1,7 +1,10 @@
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {MultiSelect,type MultiOption} from './Controls';
 import {useConfirm} from './Modal';
-import type {CompactGraphValue,Entity,FieldChange,Session} from './types';
+import type {CompactGraphValue,Entity,FieldChange,Session,Value} from './types';
+import {FieldError,Notification} from './Notification';
+import {GraphEditorContext,type GraphEditorBuffer} from './GraphEditorBuffer';
+import {RepeatingGroup} from './RepeatingGroup';
 
 type Input=CompactGraphValue['inputs'][number];
 type Render=(input:Input)=>React.ReactNode;
@@ -24,9 +27,39 @@ export function LockedGraphField({label,editLabel,value,placeholder,busy,childre
   </div>;
 }
 
-/** Graphs 20, 24, 30, 36, 37: the graph text is composed from the fields of its window. */
-export function GraphPopupEditor({item,inputs,render,busy,extra}:{item:CompactGraphValue;inputs:Input[];render:Render;busy:boolean;extra?:React.ReactNode}) {
-  return <LockedGraphField label={`Графа ${item.graphId}`} editLabel={`графу ${item.graphId}`} value={item.value} busy={busy}><div className="compact-controls">{inputs.map(render)}</div>{extra}</LockedGraphField>;
+/**
+ * GraphEditor (pencil) of a composite graph (UI-03): the row shows the graph text; the pencil opens its fields.
+ * Edits are kept until «Сохранить», which sends the whole set in one request; «Отмена» drops them and nothing changes.
+ */
+export function GraphEditor({label,editLabel,value,busy,onSave,children}:{label:string;editLabel:string;value:string|null;busy:boolean;onSave:(changes:FieldChange[])=>Promise<void>;children:React.ReactNode}) {
+  const [open,setOpen]=useState(false);const [pending,setPending]=useState<Record<string,{change:FieldChange;value:Value}>>({});
+  const [error,setError]=useState('');const [saving,setSaving]=useState(false);
+  const buffer=useMemo<GraphEditorBuffer>(()=>({value:address=>pending[address]?{value:pending[address].value}:undefined,put:(address,change,next)=>setPending(current=>({...current,[address]:{change,value:next}}))}),[pending]);
+  const close=()=>{setPending({});setError('');setOpen(false);};
+  async function save(){
+    const changes=Object.values(pending).map(entry=>entry.change);
+    if(changes.length===0){close();return;}
+    setSaving(true);setError('');
+    try{await onSave(changes);close();}catch(e){setError((e as Error).message);}finally{setSaving(false);}
+  }
+  return <div className="locked-field graph-editor">
+    <div className="locked-field-value">
+      <input className="graph-readonly" readOnly aria-label={`${label}: значение`} value={value??''} placeholder="не заполнена" title={value??undefined}/>
+      <button type="button" className={`pencil${open?' active':''}`} disabled={busy||open} aria-expanded={open} aria-label={`Изменить ${editLabel}`} title="Изменить" onClick={()=>setOpen(true)}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M11.3 1.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4l-8.5 8.5-3.4.9a.5.5 0 0 1-.6-.6l.9-3.4z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    {open&&<div className="locked-field-panel graph-editor-panel" role="group" aria-label={label} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}}}>
+      <GraphEditorContext.Provider value={buffer}>{children}</GraphEditorContext.Provider>
+      {error&&<Notification kind="error" id={`${label}|save|${error}`}><b>{label}. </b>{error}</Notification>}
+      <div className="graph-editor-actions"><button type="button" className="secondary" disabled={saving} onClick={close}>Отмена</button><button type="button" className="primary" disabled={saving||busy} onClick={()=>void save()}>Сохранить</button></div>
+    </div>}
+  </div>;
+}
+
+/** Graphs 20, 24, 30, 36, 37, 41: the graph text is composed from the fields of its editor. */
+export function GraphPopupEditor({item,inputs,render,busy,extra,onSave}:{item:CompactGraphValue;inputs:Input[];render:Render;busy:boolean;extra?:React.ReactNode;onSave:(changes:FieldChange[])=>Promise<void>}) {
+  return <GraphEditor label={`Графа ${item.graphId}`} editLabel={`графу ${item.graphId}`} value={item.value} busy={busy} onSave={onSave}><div className="compact-controls">{inputs.map(render)}</div>{extra}</GraphEditor>;
 }
 
 type CatalogEntry={code:string;label:string};
@@ -62,7 +95,7 @@ export function ContainerGraph({item,session,lists,busy,air,onChange,onEntity}:{
     </table>
     {air&&<p className="field-hint">Воздушный транспорт: размеры контейнера не указываются (код 00).</p>}
     <button type="button" className="secondary" disabled={busy} onClick={()=>void onEntity({scope:'container',action:'add'})}>Добавить контейнер</button>
-    {error&&<span className="field-error" role="alert">{error}</span>}
+    {error&&<Notification kind="error" id={`graph31|${error}`}>{error}</Notification>}
   </LockedGraphField>;
 }
 
@@ -113,25 +146,17 @@ function PackagingFields({block,goods,busy,issues,render,renderRow,onChange,onEn
       <label className="field-label" htmlFor={id}>Вид упаковки<span className="required" aria-label="обязательное поле"> *</span><span className="field-location">ДТ 31</span></label>
       <div className="field-control">
         <div className="field-input"><MultiSelect id={id} label="Вид упаковки" values={values} options={KIND_OPTIONS} disabled={busy} invalid={required.length>0||!!error} describedBy={required.length>0||error?`${id}-error`:undefined} placeholder="Выберите вид упаковки" onChange={next=>void choose(next)}/></div>
-        {(required.length>0||error)&&<span className="field-error" id={`${id}-error`}>{error||required[0].message}</span>}
+        {error?<FieldError fieldId={id} label="Вид упаковки" message={error}/>:required.length>0&&<span className="visually-hidden" id={`${id}-error`}>{required[0].message}</span>}
       </div>
     </div>
     {PACKAGE_KINDS.filter(kind=>values.includes(kind.kind)).map(kind=>{
       const list=rows.filter(row=>row.kind===kind.kind);
       const empty=own.some(issue=>issue.code==='PACKAGE_KIND_EMPTY'&&issue.message.startsWith(`«${kind.title}»`));
-      return <section className={`package-section${empty?' has-error':''}`} key={kind.kind} aria-label={kind.title}>
-        <div className="package-section-head">
-          <button type="button" className="package-plus" disabled={busy} aria-label={`Добавить: ${kind.title}`} title="Добавить строку" onClick={()=>void onEntity({scope:'package',action:'add',goodsId:goods.id,kind:kind.kind})}>+</button>
-          <b>{kind.title}</b><span className="package-count">{list.length}</span>
-        </div>
-        {(list.length>0||empty)&&<div className="package-section-body">
-          {list.map(row=><div className="package-row" key={row.id}>
-            {renderRow('package.code',row)}{renderRow('package.quantity',row)}
-            <button type="button" className="icon-button" disabled={busy} aria-label={`Удалить: ${kind.title}`} onClick={()=>void onEntity({scope:'package',action:'remove',id:row.id})}>×</button>
-          </div>)}
-          {empty&&<span className="field-error">Добавьте упаковку: нажмите «+» или снимите отметку.</span>}
-        </div>}
-      </section>;
+      return <RepeatingGroup key={kind.kind} title={kind.title} records={list} busy={busy} invalid={empty} emptyHint={empty?'Добавьте упаковку: нажмите «+» или снимите отметку.':undefined}
+        onAdd={()=>void onEntity({scope:'package',action:'add',goodsId:goods.id,kind:kind.kind})} onRemove={row=>void onEntity({scope:'package',action:'remove',id:row.id})}
+        filled={row=>row.code!=null||row.quantity!=null} describe={row=>`${kind.title} ${String(row.code??'')}`.trim()}>
+        {row=><>{renderRow('package.code',row)}{renderRow('package.quantity',row)}</>}
+      </RepeatingGroup>;
     })}
   </div>;
 }
@@ -156,6 +181,6 @@ function ContainerBlock({block,goods,busy,onChange}:{block:NonNullable<CompactGr
       </span>)}
       {chosen.length===0&&<span className="field-hint">Отметьте контейнер товара</span>}
     </fieldset>
-    {error&&<span className="field-error" role="alert">{error}</span>}
+    {error&&<Notification kind="error" id={`graph31|${error}`}>{error}</Notification>}
   </LockedGraphField>;
 }

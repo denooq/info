@@ -18,9 +18,8 @@ final class GraphDefaults
         self::set($draft,'declaration',null,'originCountry',CompactGraphs::originSummary($draft['goods'])['code']??null,'rule');
         self::fill($draft,'declaration',null,'transactionCode','010');
         self::fill($draft,'declaration',null,'transactionFeature','00');
-        // Graph 54 place of signing and the graph B switch «Есть подтверждённые сведения об уплате» are defaults the user may change.
+        // Graph 54 place of signing is a default the user may change; the payment confirmation of graph B is the fact «paid».
         self::fill($draft,'declaration',null,'signatoryPlace',self::SIGNATORY_PLACE);
-        self::fill($draft,'declaration',null,'paymentFactsAvailable',false);
         self::transport($draft);
         self::arrivalFromBorder($draft);
         // Graph 19: container rows from the recognised numbers and sizes, then the containers of each goods item.
@@ -39,7 +38,6 @@ final class GraphDefaults
             self::fill($draft,'goods',$goods['id'],'previousProcedure','00');
             self::fill($draft,'goods',$goods['id'],'movementFeature','000');
             self::fill($draft,'goods',$goods['id'],'intellectualPropertyCode','N');
-            self::fill($draft,'goods',$goods['id'],'hasQuota',false);
             // Calculation page: no statistical additions or deductions, no excise unless the broker says otherwise.
             self::fill($draft,'goods',$goods['id'],'statisticalAddition','0');
             self::fill($draft,'goods',$goods['id'],'statisticalDeduction','0');
@@ -85,7 +83,8 @@ final class GraphDefaults
         Graph31::seedPackages($draft);
         Graph31::seedKinds($draft);
         Graph31::loads($draft);
-        return $draft;
+        // Graphs 19, 39, 48 and B read the answers of the «Вопросы» tab.
+        return Facts::apply($draft);
     }
     /** Graph 36 for standard import of non-excise goods without preferences: «ООООZОО» (Cyrillic О, Latin Z). */
     public const PLAIN_PREFERENCE = ['preferenceFee'=>'ОО','preferenceDuty'=>'ОО','preferenceExcise'=>'Z','preferenceVat'=>'ОО'];

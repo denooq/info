@@ -26,7 +26,7 @@ test('login page, administrator form, wrong password, login, user block and logo
     await page.getByRole('button',{name:'Показать пароль'}).click();await expect(password).toHaveAttribute('type','text');
     await page.getByRole('button',{name:'Скрыть пароль'}).click();await expect(password).toHaveAttribute('type','password');
     await page.getByRole('button',{name:'Войти',exact:true}).click();
-    await expect(page.getByRole('alert')).toHaveText('Неверный логин или пароль');
+    await expect(page.getByRole('alert')).toContainText('Неверный логин или пароль');
 
     await password.fill('admin');await page.getByRole('button',{name:'Войти',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();

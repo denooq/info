@@ -27,3 +27,16 @@ export function documentKindLabels(documents: { id: string; documentKind?: strin
     return name ? `${code} ${name}` : code;
   };
 }
+
+/** Documents behind a value as links that open the stored file (design system, SourceButton). */
+export function sourceLinks(evidenceIds: string[], evidence: Record<string, EvidenceLike>, kindOf?: (documentId: string) => string | undefined): { label: string; href: string | null }[] {
+  const links: { label: string; href: string | null }[] = [];
+  for (const id of evidenceIds) {
+    const item = evidence[id];
+    if (!item?.documentName) continue;
+    const kind = item.documentId && kindOf ? kindOf(item.documentId) : undefined;
+    const label = kind ? `${item.documentName} · ${kind}` : item.documentName;
+    if (!links.some(link => link.label === label)) links.push({ label, href: item.documentId ? `/api/documents/${item.documentId}/file` : null });
+  }
+  return links;
+}

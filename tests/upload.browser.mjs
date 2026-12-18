@@ -11,7 +11,7 @@ test('one upload field takes several files or a dropped bundle and splits them r
   try {
     const page=await newPage(browser,{viewport:{width:1366,height:900}});let starts=0;page.on('request',r=>{if(r.url().endsWith('/api/recognize'))starts++;});
     await page.goto(server.base);await page.getByRole('button',{name:'Открыть',exact:true}).click();
-    await expect(page.getByRole('tablist',{name:'Этапы ДТ40'}).getByRole('tab')).toHaveText(['Документы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
+    await expect(page.getByRole('tablist',{name:'Этапы ДТ40'}).getByRole('tab')).toHaveText(['Документы','Вопросы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
     await expect(page.getByText('Документов пока нет. Загрузите файлы или добавьте документ из справочника.',{exact:true})).toBeVisible();
     // A broken file is reported and does not start recognition.
     const broken=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Выбрать документы',exact:true}).click();

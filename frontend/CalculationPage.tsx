@@ -2,6 +2,7 @@ import {useEffect,useRef,type ReactNode} from 'react';
 import {rateLine} from './rates';
 import {enumLabels} from './FieldRow';
 import type {Session} from './types';
+import {Notification} from './Notification';
 
 export type Calculation={dataRevision:number;ruleHash?:string;hash:string;goodsCount:number;sheetCount:number;packageCount:number;items:Record<string,unknown>[];totals:Record<string,string>;costs:{id:string;kind:string;converted:string;effective:string;allocations:Record<string,string>}[];actualPaid:Record<string,string>;graphB:Record<string,string>;consistent:boolean;proposals:Record<string,{value:string;calculated:string;matches:boolean}>};
 type Props={session:Session;busy:boolean;errors:string[];onRecalculate:()=>void};
@@ -52,7 +53,7 @@ export function CalculationPage({session,busy,errors,onRecalculate}:Props) {
   const invoiceRate=rates.find(r=>r.currency===currency)?.value??'';
   return <div className="calculation-page"><h2 className="visually-hidden">Расчёт декларации</h2>
     {current&&calc&&<section className="total payable-banner" aria-label="Всего начислено к уплате"><span>Всего начислено к уплате</span><div className="total-amount"><b>{money(payable)} KZT</b>{url&&<a className="button primary" href={url} target="_blank" rel="noopener"><span aria-hidden="true">⬇ </span>Скачать PDF</a>}</div></section>}
-    {errors.length>0&&<div className="notice error" role="alert"><p>{errors.join(' ')}</p><p>Исправьте данные на вкладках проверки.</p></div>}
+    {errors.length>0&&<Notification kind="error" id={`calculation|${errors.join(' ')}`}><p>{errors.join(' ')}</p><p>Исправьте данные на вкладках проверки.</p></Notification>}
     {!current&&errors.length===0&&<p className="loading" role="status">Выполняем расчёт…</p>}
     {rules&&<InfoBlock title="Нормативные ставки" id="section-statutory">
       <KV label="Дата декларации">{date(rules.date)}</KV>

@@ -40,7 +40,7 @@ test('without a bank quote calculation explains the failure and the rate is ente
   await page.route('**/api/rates',route=>route.fulfill({status:503,json:{error:{code:'NBK_UNAVAILABLE',message:'НБРК временно недоступен.'}}}));
   await page.goto('http://127.0.0.1:8080/#dt40');await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();
   await expect(page.locator('#section-rate .kv').filter({hasText:'USD'})).toContainText('нет курса на дату декларации');
-  await expect(page.locator('.calculation-page [role="alert"]')).toBeVisible();await expect(page.locator('.calculation-page input')).toHaveCount(0);
+  await expect(page.locator('#notifications [role="alert"]')).toBeVisible();await expect(page.locator('.calculation-page input')).toHaveCount(0);
   await openTab(page,'costs');
   const usd=page.locator('#graph-23').getByLabel('Курс USD к KZT');await usd.fill('459');const reason=page.locator('#graph-23').getByLabel('Обоснование курса USD');await reason.fill('НБРК временно недоступен');await reason.blur();
   await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.rates.find(r=>r.currency==='USD')?.source)).toBe('manual');

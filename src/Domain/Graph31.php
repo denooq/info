@@ -245,9 +245,12 @@ final class Graph31
         return trim($name);
     }
 
-    /** Graph 19 of the shipment: 1 with containers, otherwise 0 (also when nothing is known). */
+    /** Graph 19 follows the answer «Как товар пересекал границу?»; without an answer, 1 with containers, otherwise 0. */
     public static function containerFlag(array $draft): string
     {
+        $fact = Facts::value($draft, 'container');
+        if ($fact === 'yes') return '1';
+        if ($fact === 'no') return '0';
         return ($draft['declaration']['containerNumbers'] ?? []) === [] ? '0' : '1';
     }
 

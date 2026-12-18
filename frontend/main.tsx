@@ -7,11 +7,14 @@ import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
 import { DeclarationsScreen, Preloader, SideMenu, TabBar, draftTitle, type Overlay, type View } from './AppShell';
 import { mergeValidation, type DataTab } from './ReviewPage';
-import { tabStates, type Tab } from './tabs';
+import { lockedReason, tabStates, TABS, type Tab } from './tabs';
+import { QuestionsTab, questionId } from './QuestionsTab';
 import type { Session, Registry, FieldChange, UploadFailure } from './types';
 import {rateRequestKey,ratesComplete} from './ExchangeRates';
 import {failedFiles,recognitionKey,recognitionProgress,recognitionDetails,retryNote,UNRECOGNIZED_CONFIRM} from './recognition';
 import './style.css';
+import { Notification } from './Notification';
+import { useConfirm } from './Modal';
 
 function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   const [session,setSession]=useState<Session|null>(null); const current=useRef<Session|null>(null);
@@ -22,8 +25,8 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   const [connection,setConnection]=useState<{code:string;message:string}|null>(null);
   const [registry,setRegistry]=useState<Registry|null>(null); const [page,setPage]=useState<Page|null>(null);
   const [awaitingRecognition,setAwaitingRecognition]=useState(false);const recognitionTarget=useRef<string|null>(null);const continueAfterRecognition=useRef(false);
-  const [reviewTab,setReviewTab]=useState<DataTab>('parties');const [view,setView]=useState<View|null>(null);const [menuCollapsed,setMenuCollapsed]=useState(false);
-  const [overlay,setOverlay]=useState<Overlay|null>(null);const recognitionOverlay=useRef<Overlay|null>(null);
+  const [reviewTab,setReviewTab]=useState<DataTab|'questions'>('parties');const [view,setView]=useState<View|null>(null);const [menuCollapsed,setMenuCollapsed]=useState(false);
+  const [overlay,setOverlay]=useState<Overlay|null>(null);const [modal,confirm]=useConfirm();const recognitionOverlay=useRef<Overlay|null>(null);
   const update=useCallback((value:Session)=>{current.current=value;setSession(value);},[]);
   function startBlocking(){blocking.current++;setBusy(true);}
   function stopBlocking(){blocking.current--;setBusy(blocking.current>0);}
@@ -146,7 +149,7 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
     const changed=current.current.intake?.pending??false;
     if(changed){recognitionTarget.current=recognitionKey(current.current);continueAfterRecognition.current=true;startRecognition(MAPPING_LABEL);}
     setOverlay({label:MAPPING_LABEL,startedAt:Date.now()});
-    try {await mutate(active=>request<Session>('/api/intake/next',{method:'POST',body:JSON.stringify({})},active.csrfToken));if(current.current?.phase==='reviewing'){recognitionTarget.current=null;continueAfterRecognition.current=false;setAwaitingRecognition(false);setReviewTab('parties');setPage('review');}}
+    try {await mutate(active=>request<Session>('/api/intake/next',{method:'POST',body:JSON.stringify({})},active.csrfToken));if(current.current?.phase==='reviewing'){recognitionTarget.current=null;continueAfterRecognition.current=false;setAwaitingRecognition(false);setReviewTab(current.current.access?.graphs==='locked'||current.current.access?.questions==='wait'?'questions':'parties');setPage('review');}}
     catch(error){recognitionTarget.current=null;continueAfterRecognition.current=false;setAwaitingRecognition(false);setErrors([(error as Error).message]);}
     finally{setOverlay(null);}
   }
@@ -168,6 +171,20 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
     await mutate(active=>change.requiredDocumentKind||change.recordKind
       ?request<Session>('/api/entities',{method:'POST',body:JSON.stringify({revision:active.dataRevision,scope:'document',action:change.recordKind?'record':'required',kind:change.recordKind??change.requiredDocumentKind,...(change.recordId?{recordId:change.recordId}:{}),...(change.recordFileId?{fileId:change.recordFileId}:{}),fieldId:change.fieldId,value:change.value})},active.csrfToken)
       :request<Session>('/api/draft',{method:'PATCH',body:JSON.stringify({revision:active.dataRevision,changes:[change]})},active.csrfToken),false);
+  }
+  /** An answer on the «Вопросы» tab; `exclude` confirms that filled graphs go to OMIT. */
+  async function answerFact(key:string,value:string,exclude:boolean) {
+    setErrors([]);
+    await mutate(active=>request<Session>('/api/facts',{method:'PATCH',body:JSON.stringify({revision:active.dataRevision,key,value,exclude})},active.csrfToken),false);
+  }
+  /** A dependent graph links to its question: open «Вопросы» and focus it. */
+  function openQuestion(key:string) {
+    void openTab('questions').then(()=>window.setTimeout(()=>{const target=document.getElementById(questionId(key));target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});},0));
+  }
+  /** Editor set of one graph (pencil «Сохранить»): all changes in one request, so the graph is saved as a whole. */
+  async function changeMany(changes:FieldChange[]) {
+    setErrors([]);
+    await mutate(active=>request<Session>('/api/draft',{method:'PATCH',body:JSON.stringify({revision:active.dataRevision,changes})},active.csrfToken),false);
   }
   async function entity(body:Record<string,unknown>) {
     setErrors([]);
@@ -199,11 +216,11 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   function openDt40(){setView('dt40');setMenuCollapsed(true);if(window.location.hash!==DRAFT_HASH)window.history.pushState(null,'',DRAFT_HASH);}
   function openDeclarations(){setView('declarations');if(window.location.hash)window.history.pushState(null,'',window.location.pathname+window.location.search);}
   /** Tabs show the existing pages until their own content lands: the four data tabs share the review page. */
-  function openTab(tab:Tab) {
+  async function openTab(tab:Tab) {
     if(!session||!states||states[tab]==='locked')return;
     if(tab==='documents'){setPage('documents');return;}
     // Leaving the documents with files that failed recognition needs an explicit confirmation.
-    if(shown==='documents'&&session.phase!=='uploading'&&failedFiles(session).length>0&&!window.confirm(UNRECOGNIZED_CONFIRM))return;
+    if(shown==='documents'&&session.phase!=='uploading'&&failedFiles(session).length>0&&!await confirm(UNRECOGNIZED_CONFIRM))return;
     if(tab==='result'){if(shown!=='calculation')void enterCalculation();return;}
     setReviewTab(tab);setPage('review');window.scrollTo({top:0});
   }
@@ -212,21 +229,24 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   const states=session&&validation?tabStates(session,validation):null;
   const activeTab:Tab=shown==='documents'?'documents':shown==='review'?reviewTab:'result';
   const shownOverlay=overlay??(awaitingRecognition&&recognitionOverlay.current&&session?{...recognitionOverlay.current,details:recognitionDetails(session),note:retryNote(session,Date.now())}:null);
-  const content=fatal?<div className="notice error" role="alert"><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></div>
+  const content=fatal?<Notification kind="error" id={`fatal|${fatal}`}><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></Notification>
     :!session||!registry||!view||!states?<p className="loading" role="status">Подготавливаем временную сессию…</p>
     :view==='declarations'?<DeclarationsScreen onOpen={openDt40}/>
-    :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><h1 className="draft-title">{draftTitle(session.createdAt)}</h1><TabBar active={activeTab} states={states} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
+    :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><h1 className="draft-title">{draftTitle(session.createdAt)}</h1><TabBar active={activeTab} states={states} reasons={Object.fromEntries(TABS.map(tab=>[tab.id,lockedReason(tab.id,session)]))} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
       {shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()}/>
-      :shown==='review'?<ReviewPage session={session} registry={registry} tab={reviewTab as DataTab} busy={busy} onChange={change} onEntity={entity} onTab={openTab} onCalculate={()=>void enterCalculation()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
+      :shown==='review'&&reviewTab==='questions'?<QuestionsTab session={session} busy={busy} onAnswer={answerFact} onTab={tab=>void openTab(tab)}/>
+      :shown==='review'?<ReviewPage session={session} registry={registry} tab={reviewTab as DataTab} onQuestion={openQuestion} busy={busy} onChange={change} onChanges={changeMany} onEntity={entity} onTab={openTab} onCalculate={()=>void enterCalculation()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>
       :<DocumentsTab session={session} busy={busy} errors={errors} uploadFailures={uploadFailures} onUpload={uploadAndClassify} onAttach={(file,kind)=>upload([file],kind)} onRemoveBlock={id=>void removeBlock(id)} onRemoveFile={id=>void remove(id)} onRecognize={()=>void next()} onRetryKinds={()=>void recognize()} onChange={change}/>}
     </div></>;
-  const connectionBanner=connection?<div className="notice error session-connection" role="alert"><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</div>:null;
+  const connectionBody=connection?<><p>{connection.message}</p><p>{connection.code==='SESSION_EXPIRED'?'Серверные данные этой временной сессии больше недоступны. Новая сессия начнётся только по вашей кнопке.':'Откройте приложение по прежнему адресу и проверьте, что cookies разрешены. Проверка соединения не запускает повторное распознавание.'}</p><button className="secondary" disabled={busy} onClick={()=>void reconnect()}>Проверить сессию</button>{connection.code==='SESSION_EXPIRED' && <button className="text-button" disabled={busy} onClick={()=>void newSession()}>Начать новую сессию</button>}</>:null;
+  const connectionBanner=connection?<div className="notification error session-connection" role="alert"><div className="notification-body">{connectionBody}</div></div>:null;
   return <><div className={`app-layout${menuCollapsed?' menu-collapsed':''}`} inert={!!shownOverlay}>
     <SideMenu user={auth} onLogout={onLogout} collapsed={menuCollapsed} view={view??'dt40'} onToggle={()=>setMenuCollapsed(value=>!value)} onDeclarations={openDeclarations} onDt40={openDt40} onReset={session?()=>{openDt40();void newSession();}:undefined} resetDisabled={busy}/>
     <main>
-      {connection&&!shownOverlay&&connectionBanner}
+      {connection&&!shownOverlay&&<Notification kind="error" className="session-connection" id={`connection|${connection.code}`}>{connectionBody}</Notification>}
       {content}
     </main></div>
+    {modal}
     {shownOverlay&&<Preloader overlay={shownOverlay}/>}
     {shownOverlay&&connectionBanner&&<div className="preloader-connection">{connectionBanner}</div>}
   </>;
@@ -267,7 +287,7 @@ function Root() {
     setNotice('');if(window.location.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search);
     await load();
   }
-  if(failure&&!auth)return <main><div className="notice error" role="alert"><p>{failure}</p><button className="primary" onClick={()=>void load()}>Повторить подключение</button></div></main>;
+  if(failure&&!auth)return <main><Notification kind="error" id={`auth|${failure}`}><p>{failure}</p><button className="primary" onClick={()=>void load()}>Повторить подключение</button></Notification></main>;
   if(!auth)return <main><p className="loading" role="status">Проверяем вход…</p></main>;
   if(!auth.authenticated)return <LoginPage auth={auth} notice={notice} onLogin={state=>{setNotice('');accept(state);}}/>;
   return <App key={auth.csrfToken} auth={auth} onLogout={()=>void logout()}/>;

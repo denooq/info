@@ -15,10 +15,10 @@ test('empty and unmatched goods and legacy source metadata do not crash review',
     await openTab(page,'goods');await page.getByRole('button',{name:'+ Добавить товар',exact:true}).click();
     const blocks=page.locator('article.goods-block');await expect(blocks).toHaveCount(2);await expect(blocks.last()).toHaveAttribute('aria-label','Товар 2');
     const id=(await blocks.last().getAttribute('id')).replace('goods-block-','');
-    const code=page.locator(`[data-address="goods/${id}/commodityCode"] textarea`);await expect(code).toHaveValue('');await expect(page.locator('#graph-33-goods-2')).toContainText('Укажите описание товара');
+    const code=page.locator(`[data-address="goods/${id}/commodityCode"] textarea`);await expect(code).toHaveValue('');await expect(page.locator('#notifications')).toContainText('Укажите описание товара');
     // An empty description block of graph 31 is open at once; a filled one shows its text in the locked field.
     const description=page.locator(`[data-address="goods/${id}/description"] textarea`);await description.fill('неттакоготовара xyz123');await description.blur();
-    await expect(page.locator('#graph-33-goods-2')).toContainText('Код по этому наименованию не найден');
+    await expect(page.locator('#notifications')).toContainText('Код по этому наименованию не найден');
     const locked=page.locator('#graph-31-goods-2 input[aria-label="Описание (графа 31): значение"]');
     await page.reload();await openTab(page,'goods');await expect(code).toHaveValue('');await expect(locked).toHaveValue(/^НЕТТАКОГОТОВАРА XYZ123/);
     // Older sessions can carry TN VED lookup information without a list of citations.
@@ -61,6 +61,13 @@ test('compact review uses one descriptive editor and controlled operands with a 
     const sender=text(page,'#graph-2');await sender.fill('Ручной отправитель и полный адрес');await sender.blur();await page.reload();await expect(text(page,'#graph-2')).toHaveValue('Ручной отправитель и полный адрес');
     await openTab(page,'costs');
     await expect(page.locator('#graph-22 [data-address="declaration/_/invoiceCurrency"] input[role="combobox"]')).toBeVisible();
+    // An error of graph 22 is a Notification at the top left; a click on it moves the focus to the field (design system).
+    const currency=page.locator('#graph-22 [data-address="declaration/_/invoiceCurrency"] input[role="combobox"]');
+    await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();const r=await fetch('/api/draft',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision,changes:[{fieldId:'declaration.invoiceCurrency',entityId:null,value:null}]})});if(!r.ok)throw Error(await r.text());});
+    await page.reload();await openTab(page,'costs');
+    const message=page.locator('#notifications [role="alert"]').filter({hasText:'Валюта инвойса'});await expect(message).toHaveCount(1);
+    await page.locator('#graph-23 input[aria-label="Курс USD к KZT"]').focus();await message.locator('.notification-body').click();await expect(currency).toBeFocused();
+    await currency.fill('USD');await page.getByRole('option',{name:/^USD/}).first().click();await expect(message).toHaveCount(0);
     await expect(page.locator('#graph-23 input[aria-label="Курс USD к KZT"]')).toBeVisible();await expect(page.locator('#graph-23').getByText('Кратность',{exact:true})).toHaveCount(0);
     await expect(page.locator('#graph-54 [data-address="declaration/_/signatureDate"] input[type="date"]')).toBeVisible();await expect(text(page,'#graph-54')).toHaveCount(1);
     await openTab(page,'goods');await expect(page.locator('article.goods-block')).toHaveCount(5);

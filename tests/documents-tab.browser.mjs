@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
+import {closeNotifications} from './support/tabs.mjs';
 
 test('a document added from the classifier waits for its file and "Распознать" opens the other tabs',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
@@ -42,15 +43,16 @@ test('an unrecognized file is reported at the bottom and leaving the documents n
     await expect(notice).toContainText('Не все документы распознаны');await expect(notice).toContainText('scan-unreadable.pdf');
     await expect(page.locator('.documents-table')).not.toContainText('Источник');
     await expect(page.locator('.documents-table')).not.toContainText('не найдено в документе');
-    const dialogs=[];let accept=false;page.on('dialog',dialog=>{dialogs.push(dialog.message());void(accept?dialog.accept():dialog.dismiss());});
+    const modal=page.getByRole('dialog',{name:'Не все документы распознаны'});
     await page.getByRole('button',{name:'Распознать',exact:true}).click();
-    await expect.poll(()=>dialogs.length).toBe(1);assert.match(dialogs[0],/Вы уверены, что хотите продолжить/);
+    await expect(modal).toContainText('Данные из нераспознанных файлов не попадут в графы');await modal.getByRole('button',{name:'Отмена',exact:true}).click();await expect(modal).toHaveCount(0);
     await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
-    accept=true;await page.getByRole('button',{name:'Распознать',exact:true}).click();
+    await page.getByRole('button',{name:'Распознать',exact:true}).click();await modal.getByRole('button',{name:'Продолжить',exact:true}).click();
     await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
     await page.getByRole('tab',{name:'Документы'}).click();await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
-    accept=false;await page.getByRole('tab',{name:'Участники'}).click();
-    await expect.poll(()=>dialogs.length).toBe(3);await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+    await closeNotifications(page);
+    await page.getByRole('tab',{name:'Участники'}).click();
+    await expect(modal).toBeVisible();await page.keyboard.press('Escape');await expect(modal).toHaveCount(0);await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
   } finally {await browser.close();await server.stop();}
 });
 
@@ -62,12 +64,11 @@ test('"Сбросить сессию" in the menu asks first and then starts an 
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({emptyDocuments:true,recordType:'04031',documentsStep:true})});});
     await page.reload();await page.locator('.documents-table').waitFor();
     const sessionId=()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).csrfToken);const before=await sessionId();
-    const dialogs=[];let accept=false;page.on('dialog',dialog=>{dialogs.push(dialog.message());void(accept?dialog.accept():dialog.dismiss());});
     await page.getByRole('button',{name:'Развернуть меню'}).click();
-    const reset=page.getByRole('button',{name:'Сбросить сессию',exact:true});
-    await reset.click();await expect.poll(()=>dialogs.length).toBe(1);assert.match(dialogs[0],/Загруженные документы и все введённые данные будут удалены/);
+    const reset=page.getByRole('button',{name:'Сбросить сессию',exact:true});const modal=page.getByRole('dialog',{name:'Сбросить сессию?'});
+    await reset.click();await expect(modal).toContainText('Загруженные документы и все введённые данные будут удалены');await modal.getByRole('button',{name:'Отмена',exact:true}).click();
     await expect(page.locator('.documents-table')).toBeVisible();assert.equal(await sessionId(),before);
-    accept=true;await reset.click();
+    await reset.click();await modal.getByRole('button',{name:'Сбросить',exact:true}).click();
     await expect(page.locator('.documents-table')).toHaveCount(0);
     await expect(page.getByText('Документов пока нет',{exact:false})).toBeVisible();
     await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');

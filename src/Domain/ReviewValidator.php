@@ -11,6 +11,8 @@ final class ReviewValidator
     public const CALCULATION_GRAPHS=['6','22','23','31','33','34','35','36','38','41','42'];
     /** Pseudo graph of the DTS questionnaire: its answers define the valuation method, so they block calculation. */
     public const DTS_GRAPH='DTS';
+    /** Pseudo graph of the «Вопросы» tab: a question without an answer closes «Расчёт и печать». */
+    public const FACTS_GRAPH='FACTS';
     private array $errors=[];
 
     public function validate(array $state): array
@@ -72,6 +74,7 @@ final class ReviewValidator
         }
         if(($draft['declaration']['dtsRelatedParties']??null)===true)foreach(['dtsRelationInfluence'=>'7б','dtsCloseToTestValue'=>'7в'] as $key=>$question)
             if(!is_bool($draft['declaration'][$key]??null))$this->error('declaration/_/'.$key,self::DTS_GRAPH,'REQUIRED','Ответьте на вопрос '.$question.' опросника ДТС.');
+        $this->facts($draft);
         $currency=$draft['declaration']['invoiceCurrency']??null;
         if($currency!==null&&$currency!=='KZT') {
             $rates=array_values(array_filter($draft['rates'],fn($r)=>$r['currency']===$currency));
@@ -156,6 +159,25 @@ final class ReviewValidator
         if($certificates!==[])$this->warning('graph/36/_','36','PREFERENCE_CHECK','Загружен сертификат происхождения ('.implode(', ',array_unique($certificates)).'): проверьте возможность тарифной преференции в графе 36.');
     }
 
+    /**
+     * Facts of the «Вопросы» tab (prod DT-Facts, section 7): a question without an answer and the answer «Неизвестно» both
+     * close «Расчёт и печать»; «Неизвестно» puts the dependent graph to REVIEW until the answer changes.
+     */
+    private function facts(array $draft):void
+    {
+        foreach(Facts::unanswered($draft) as $key) {
+            [$fact,$goodsId]=array_pad(explode(':',$key,2),2,null);$index=$goodsId===null?false:array_search($goodsId,array_column($draft['goods'],'id'),true);
+            $this->error('fact/'.$key,self::FACTS_GRAPH,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'»'.($index===false?'':' для товара '.($index+1)).' на вкладке «Вопросы».');
+        }
+        $unknown=fn(string $what):string=>$what.': ответ «Неизвестно». Уточните ответ на вкладке «Вопросы».';
+        if(Facts::value($draft,'container')==='unknown')$this->error('graph/19/_','19','FACT_UNKNOWN',$unknown('Пересечение границы в контейнере'),true);
+        if(Facts::value($draft,'container')==='yes'&&(array)($draft['declaration']['containerNumbers']??[])===[])$this->error('graph/19/_','19','CONTAINER_REQUIRED','Товар перевозился в контейнере: добавьте номера контейнеров в графе 19.',true);
+        if(Facts::value($draft,'delay')==='unknown')$this->error('graph/48/_','48','FACT_UNKNOWN',$unknown('Отсрочка или рассрочка платежей'),true);
+        if(in_array(Facts::value($draft,'delay'),['deferral','installment'],true))$this->error('graph/48/_','48','DEFERMENT_UNSUPPORTED','Отсрочка и рассрочка платежей (графа 48) пока не оформляются в этой версии.',true);
+        if(Facts::value($draft,'paid')==='unknown')$this->error('graph/B/_','B','FACT_UNKNOWN',$unknown('Подтверждение уплаты'),true);
+        foreach($draft['goods'] as $g)if(Facts::value($draft,'quota',$g['id'])==='unknown')$this->error('goods/'.$g['id'].'/hasQuota','39','FACT_UNKNOWN',$unknown('Квота на товар'),true);
+    }
+
     /** Sum of graph 35 against the waybill gross, sum of graph 38 against the packing list net. */
     private function massTotals(array $state):void
     {
@@ -208,5 +230,5 @@ final class ReviewValidator
     }
 
     private function warning(string $address,string $graphId,string $code,string $message):void { $severity='warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
-    private function error(string $address,string $graphId,string $code,string $message):void { $severity=in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
+    private function error(string $address,string $graphId,string $code,string $message,bool $blocking=false):void { $severity=$blocking||in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH,self::FACTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
 }
