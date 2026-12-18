@@ -154,3 +154,19 @@ test('graph 22.2 is the rounded sum of graph 42; an invoice total of 10 050,00 a
     same(1, count($mismatch)); same('warning', $mismatch[0]['severity'] ?? 'warning');
     same('10000.00', Customs\Domain\GraphDefaults::apply($s['draft'])['declaration']['invoiceTotal']);
 });
+
+test('a single goods item takes the net total when the AI gave only the total; manual net and two goods are kept', function (): void {
+    $s = completeDraftState();
+    $s['draft']['goods'][0]['netMass'] = null; unset($s['draft']['fieldStates']['goods/goods-1/netMass']);
+    $s['draft']['declaration']['netMassTotal'] = '90';
+    $draft = Customs\Domain\GraphDefaults::apply($s['draft']);
+    same('90', $draft['goods'][0]['netMass']); same('linked', $draft['fieldStates']['goods/goods-1/netMass']['status']);
+    $draft['declaration']['netMassTotal'] = '95';
+    same('95', Customs\Domain\GraphDefaults::apply($draft)['goods'][0]['netMass']);
+    $draft['goods'][0]['netMass'] = '88'; $draft['fieldStates']['goods/goods-1/netMass'] = ['status' => 'manual'];
+    same('88', Customs\Domain\GraphDefaults::apply($draft)['goods'][0]['netMass']);
+    $two = completeDraftState(2);
+    foreach ($two['draft']['goods'] as $i => $g) { $two['draft']['goods'][$i]['netMass'] = null; unset($two['draft']['fieldStates']['goods/'.$g['id'].'/netMass']); }
+    $two['draft']['declaration']['netMassTotal'] = '90';
+    same([null, null], array_column(Customs\Domain\GraphDefaults::apply($two['draft'])['goods'], 'netMass'));
+});

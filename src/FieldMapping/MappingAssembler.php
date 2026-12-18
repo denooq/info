@@ -35,8 +35,8 @@ final class MappingAssembler
         $lines = array_column(array_filter($goods, static fn(array $line): bool => $line['status'] === 'found'), 'line');
         $hasInvoice = $verifier->documentsWithCode(self::INVOICE) !== [];
 
-        $targets = [];
-        foreach ($this->catalog->targets() as $target) $targets[$target['graphId'] . '|' . $target['field']] = $target;
+        $targets = []; $byField = [];
+        foreach ($this->catalog->targets() as $target) { $targets[$target['graphId'] . '|' . $target['field']] = $target; $byField[$target['field']][] = $target; }
         $legs = [];
         foreach ($model['documentRecords'] ?? [] as $record) if (($record['transportLeg'] ?? null) !== null) $legs[QuoteVerifier::normalize($record['fileName'])] = $record['transportLeg'];
         $buckets = [];
@@ -44,6 +44,8 @@ final class MappingAssembler
         foreach ($model['candidates'] ?? [] as $candidate) {
             $key = $candidate['graphId'] . '|' . $candidate['field'];
             $target = $targets[$key] ?? null;
+            // A field of exactly one graph under another graph number («goods.grossMass» marked 31) belongs to its own graph.
+            if ($target === null && count($byField[$candidate['field']] ?? []) === 1) { $target = $byField[$candidate['field']][0]; $candidate['graphId'] = $target['graphId']; $key = $target['graphId'] . '|' . $candidate['field']; }
             if ($target === null) { $unmatched[] = [...$candidate, 'rejectReason' => 'unknown_field']; continue; }
             $check = ($candidate['at'] ?? null) !== null
                 ? $verifier->verifyAt($candidate['at'], $candidate['value'], $target['type'])

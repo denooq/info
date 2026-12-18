@@ -79,6 +79,8 @@ final class GraphDefaults
         if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'packageQuantity',is_int($packageCount)?$packageCount:null,'linked',self::PACKAGE_RULE);
         // Graph 35 of a single goods item is the waybill gross total.
         if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'grossMass',$draft['declaration']['grossMassTotal']??null,'linked',self::GROSS_RULE);
+        // Graph 38 of a single goods item is the net total of the packing list or invoice, when the AI gave only the total.
+        if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'netMass',$draft['declaration']['netMassTotal']??null,'linked',self::NET_RULE);
         // Graph 31 blocks 2 and 3: package rows from the names in the documents and the container load of each item.
         Graph31::seedPackages($draft);
         Graph31::seedKinds($draft);
@@ -94,6 +96,7 @@ final class GraphDefaults
     public const SIGNATORY_PLACE = 'Казахстан, г. Алматы';
     private const PACKAGE_RULE = 'package_count';
     private const GROSS_RULE = 'gross_total';
+    private const NET_RULE = 'net_total';
     private const BORDER_MODE_RULE = 'border_mode';
     private const STORAGE_RULE = 'temporary_storage';
     private const CONTAINER_RULE = 'single_container';
