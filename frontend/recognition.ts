@@ -42,4 +42,4 @@ export function retryNote(session:Session,nowMs:number):string|undefined {
 export function failedFiles(session:Session):string[]{
   return session.documents.filter(d=>d.status==='error').map(d=>d.name);
 }
-export const UNRECOGNIZED_CONFIRM='Не все документы распознаны. Данные из нераспознанных файлов не попадут в графы. Вы уверены, что хотите продолжить?';
+export const UNRECOGNIZED_CONFIRM={title:'Не все документы распознаны',body:'Данные из нераспознанных файлов не попадут в графы. Продолжить?',confirm:'Продолжить'};

@@ -1,12 +1,13 @@
 import type {Session} from './types';
 
-export type Tab='documents'|'parties'|'transport'|'goods'|'costs'|'result';
+export type Tab='documents'|'questions'|'parties'|'transport'|'goods'|'costs'|'result';
 export type TabState='ok'|'wait'|'locked';
 type Validation=Session['validation'];
 type ValidationError=Validation['errors'][number];
 
 export const TABS:{id:Tab;label:string}[]=[
   {id:'documents',label:'Документы'},
+  {id:'questions',label:'Вопросы'},
   {id:'parties',label:'Участники'},
   {id:'transport',label:'Перевозка'},
   {id:'goods',label:'Товары'},
@@ -20,8 +21,10 @@ const GRAPH_TABS:Record<string,Tab>={
   '6':'transport','15':'transport','15a':'transport','16':'transport','17':'transport','17a':'transport','18':'transport','19':'transport','21':'transport','25':'transport','26':'transport','29':'transport','30':'transport',
   '3':'goods','5':'goods','31':'goods','32':'goods','33':'goods','34':'goods','35':'goods','36':'goods','37':'goods','38':'goods','39':'goods','40':'goods','41':'goods','42':'goods','43':'goods','45':'goods','46':'goods','47':'goods',
   '44':'documents',
+  // Questions about facts and the DTS questionnaire 7a–9b are on «Вопросы».
+  'FACTS':'questions','DTS':'questions',
 };
-const SCOPE_TABS:Record<string,Tab>={party:'parties',transport:'transport',package:'transport',goods:'goods',document:'documents',cost:'costs',rate:'costs',rates:'costs',payment:'costs',declaration:'costs'};
+const SCOPE_TABS:Record<string,Tab>={fact:'questions',party:'parties',transport:'transport',package:'transport',goods:'goods',document:'documents',cost:'costs',rate:'costs',rates:'costs',payment:'costs',declaration:'costs'};
 
 export const REVIEWED_PHASES=['reviewing','calculation','calculated'];
 
@@ -40,17 +43,20 @@ export function tabOfError(error:Pick<ValidationError,'address'|'graphId'>):Tab 
  * is empty or has a conflict, or while it has an error or a warning; the result tab needs a valid declaration and
  * follows only the blocking errors.
  */
-export function tabStates(session:Pick<Session,'phase'|'calculation'|'dataRevision'>&Partial<Pick<Session,'graphProjection'>>,validation:Validation):Record<Tab,TabState> {
+export function tabStates(session:Pick<Session,'phase'|'calculation'|'dataRevision'>&Partial<Pick<Session,'graphProjection'|'access'>>,validation:Validation):Record<Tab,TabState> {
   const reviewed=REVIEWED_PHASES.includes(session.phase);
   const blocking=new Set(validation.errors.filter(e=>e.severity!=='warning').map(tabOfError));
   const failing=new Set([...blocking,...validation.errors.map(tabOfError)]);
   for(const item of session.graphProjection?.editors??[])if(['missing','conflict'].includes(item.status))failing.add(tabOfGraph(item.graphId));
-  const state=(tab:Tab):TabState=>!reviewed?'locked':failing.has(tab)?'wait':'ok';
+  // Access from the server: «Вопросы» opens after the documents, the graph tabs open together once the questions are answered.
+  const graphsOpen=reviewed&&(session.access?.graphs??'open')==='open';
+  const state=(tab:Tab):TabState=>!graphsOpen?'locked':failing.has(tab)?'wait':'ok';
   const current=!!session.calculation&&(session.calculation as {dataRevision?:number}).dataRevision===session.dataRevision;
   return {
     documents:!reviewed?'wait':failing.has('documents')?'wait':'ok',
+    questions:!reviewed?'locked':session.access?.questions==='wait'||failing.has('questions')?'wait':'ok',
     parties:state('parties'),transport:state('transport'),goods:state('goods'),costs:state('costs'),
-    result:!reviewed||!validation.valid||blocking.size>0?'locked':current&&session.phase==='calculated'?'ok':'wait',
+    result:!graphsOpen||!validation.valid||blocking.size>0?'locked':current&&session.phase==='calculated'?'ok':'wait',
   };
 }
 
@@ -61,6 +67,17 @@ export const TAB_BLOCKS:Record<'parties'|'transport'|'costs',GraphBlock[]>={
   transport:[{title:'Страны',graphs:['15','16','17']},{title:'Транспорт',graphs:['18','21','25','26','19']},{title:'Место и грузовые места',graphs:['29','30','6']}],
   costs:[{title:'Сделка',graphs:['54','22','23','20','24','11']}],
 };
+/** Graphs shown only as calculation results on «Расчёт и печать». */
+export const RESULT_GRAPHS=['12','45','46','47'];
 export const GOODS_GRAPHS=['31','33','34','35','36','37','38','39','41','42','43'];
 export const GRAPH_NOTES:Record<string,string>={'2':'он же продавец для ДТС','8':'он же покупатель для ДТС'};
 export const DATA_TABS:Tab[]=['parties','transport','goods','costs'];
+
+/** Tooltip of a locked tab: what to do to open it (prod design system, Tabs). */
+export function lockedReason(tab:Tab,session:Pick<Session,'phase'>&Partial<Pick<Session,'access'>>):string|undefined {
+  if(tab==='documents')return undefined;
+  if(!REVIEWED_PHASES.includes(session.phase))return 'Загрузите и распознайте документы на вкладке «Документы»';
+  if(tab==='questions')return undefined;
+  if(session.access?.graphs==='locked')return session.access.reason??'Ответьте на вопросы на вкладке «Вопросы»';
+  return tab==='result'?'Исправьте ошибки и ответьте на вопросы «Требуется проверка»':undefined;
+}

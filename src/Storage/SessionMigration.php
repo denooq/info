@@ -27,6 +27,8 @@ final class SessionMigration
         $state['draft']=self::withVehicleTexts($state['draft']);
         $state['draft']=self::withoutPopupTexts($state['draft']);
         $state['draft']=self::withoutRemovedFields($state['draft']);
+        // Graph 19 flag, «Да/Нет» of graph 39, the payment and deferral switches become answers of the «Вопросы» tab.
+        if(!array_key_exists('facts',$state['draft']))$state['draft']=\Customs\Domain\Facts::migrate($state['draft']);
         if(!isset($state['intake']))$state=self::withIntake($state);
         $state['confirmed']=$state['artifactSet']=null;
         if(in_array($state['phase'],['ready','generating','confirmed'],true))$state['phase']='reviewing';

@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {Session} from './types';
 import {displayDate,neededCurrencies,perUnit} from './rates';
+import {Notification,focusElement} from './Notification';
 
 /**
  * Graph 23 (DT-22-23): the NBK rate of the declaration date is used without a confirmation and is read-only.
@@ -26,8 +27,8 @@ export function GraphRateEditor({session,busy,loading,error,onManual}:{session:S
     return <div className={`graph-rate-row${manual?' is-manual':''}`} key={currency}>
       <label><span>1 {currency} = <input aria-label={`Курс ${currency} к KZT`} value={values[currency]??''} readOnly={official} disabled={busy||loading} inputMode="decimal" onChange={event=>{setSaveErrors(current=>({...current,[currency]:''}));setValues(current=>({...current,[currency]:event.target.value}));}} onBlur={()=>{if(!official&&(reasons[currency]??'').trim())void save(currency);}}/> KZT</span></label>
       {note&&<small>{note}</small>}
-      {!official&&<label className="graph-rate-reason"><span>Обоснование</span><input aria-label={`Обоснование курса ${currency}`} value={reasons[currency]??''} disabled={busy||loading} maxLength={500} placeholder="Почему курс НБРК не получен" onChange={event=>{setSaveErrors(current=>({...current,[currency]:''}));setReasons(current=>({...current,[currency]:event.target.value}));}} onBlur={()=>void save(currency)}/></label>}
-      {saveErrors[currency]&&<small className="field-error" role="alert">{saveErrors[currency]}</small>}
+      {!official&&<label className="graph-rate-reason"><span>Обоснование</span><input id={`rate-reason-${currency}`} aria-label={`Обоснование курса ${currency}`} aria-invalid={!!saveErrors[currency]} value={reasons[currency]??''} disabled={busy||loading} maxLength={500} placeholder="Почему курс НБРК не получен" onChange={event=>{setSaveErrors(current=>({...current,[currency]:''}));setReasons(current=>({...current,[currency]:event.target.value}));}} onBlur={()=>void save(currency)}/></label>}
+      {saveErrors[currency]&&<Notification kind="error" id={`rate-${currency}|${saveErrors[currency]}`} onOpen={()=>focusElement(official?'':`rate-reason-${currency}`)}><b>Графа 23, курс {currency}. </b>{saveErrors[currency]}</Notification>}
     </div>;
-  })}{allOfficial&&<small className="graph-rate-source">{officialDate?`НБРК на ${officialDate}`:'НБРК'}</small>}{loading&&<p className="muted">Получаем курсы НБРК…</p>}{error&&<p className="field-error" role="alert">{error}</p>}</div>;
+  })}{allOfficial&&<small className="graph-rate-source">{officialDate?`НБРК на ${officialDate}`:'НБРК'}</small>}{loading&&<p className="muted">Получаем курсы НБРК…</p>}{error&&<Notification kind="error" id={`rates|${error}`}><b>Курсы НБРК. </b>{error}</Notification>}</div>;
 }

@@ -43,6 +43,10 @@ function completeDraftState(int $goodsCount=1): array
     foreach($draft['documents'] as $i=>&$doc)$doc=array_replace($doc,['kind'=>$i===0?'04021':'03011','presentationCode'=>'0','dateRequired'=>true,'goodsIds'=>array_column($draft['goods'],'id')]);unset($doc);
     $draft['rates'][0]=array_replace($draft['rates'][0],['currency'=>'USD','value'=>'455.63','nominal'=>'1','date'=>'2026-10-28','source'=>'Проверочный курс, только для теста','confirmed'=>true]);
     $draft['keden']=array_replace($draft['keden'],['officeCode'=>'55411','rateType'=>'1','fillerType'=>'0','filledBy'=>'1','personId'=>'test-person']);
+    // Questions of the «Вопросы» tab are answered, so the graph tabs are open.
+    $draft['facts']=['container'=>['value'=>'no','source'=>'default','evidenceIds'=>[]],'delay'=>['value'=>'no','source'=>'user','evidenceIds'=>[]],'paid'=>['value'=>'no','source'=>'user','evidenceIds'=>[]]];
+    foreach($draft['goods'] as $g)$draft['facts']['quota:'.$g['id']]=['value'=>'no','source'=>'user','evidenceIds'=>[]];
+    $draft['graphsUnlocked']=true;
     $state=['draft'=>$draft,'candidates'=>[],'evidence'=>[],'documents'=>[],'dataRevision'=>1,'registryVersion'=>'0.1.0','phase'=>'reviewing'];
     $state=(new Customs\Domain\StatutoryRules())->apply($state);
     foreach($state['draft']['goods'] as &$goods)$goods['tariffConfirmed']=true;

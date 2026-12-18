@@ -1,9 +1,12 @@
+import {questionId} from './QuestionsTab';
 import {domId,roles} from './FieldRow';
 import {tabOfError} from './tabs';
 import type {Registry,Session} from './types';
+import {Notification} from './Notification';
 
 type Issue=Session['validation']['errors'][number];
 const sections:Record<string,{id:string;label:string}>={
+  fact:{id:'section-questions',label:'Вопросы'},
   declaration:{id:'section-declaration',label:'Поставка и ДТС'},party:{id:'section-party',label:'Участники'},parties:{id:'section-party',label:'Участники'},
   goods:{id:'section-goods',label:'Товары'},transport:{id:'section-transport',label:'Транспорт'},transports:{id:'section-transport',label:'Транспорт'},
   package:{id:'section-package',label:'Грузовые места'},packages:{id:'section-package',label:'Грузовые места'},document:{id:'section-document',label:'Документы'},documents:{id:'section-document',label:'Документы'},
@@ -38,23 +41,23 @@ export function focusReviewIssue(issue:Issue,session:Session,registry:Registry):
   // The field may be on another tab: open it first, then scroll once it is rendered.
   window.dispatchEvent(new CustomEvent('customs-open-tab',{detail:tabOfError(issue)}));
   window.setTimeout(()=>{
-  const target=document.getElementById(domId(address)) || document.getElementById(`graph-${issue.graphId??''}`) || document.getElementById(`calculation-goods-${entityId}`) || document.getElementById(sections[scope]?.id || 'section-declaration');
+  const target=(scope==='fact'?document.getElementById(questionId(address.slice(5))):null) || document.getElementById(domId(address)) || document.getElementById(`graph-${issue.graphId??''}`) || document.getElementById(`calculation-goods-${entityId}`) || document.getElementById(sections[scope]?.id || 'section-declaration');
   if(!target)return;
   for(let node:HTMLElement|null=target;node;node=node.parentElement)if(node instanceof HTMLDetailsElement)node.open=true;
   if(!target.hasAttribute('tabindex') && !/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(target.tagName))target.tabIndex=-1;
   target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true});
   },60);
 }
-export function ReviewValidation({session,registry}:{session:Session;registry:Registry}) {
-  if(session.validation.valid)return null;
-  const groups=new Map<string,{issue:Issue;messages:Set<string>}>();
-  for(const issue of session.validation.errors) {
-    const address=issueAddress(issue,session,registry);const group=groups.get(address) || {issue,messages:new Set<string>()};
-    group.messages.add(issue.message);groups.set(address,group);
+/**
+ * Validation results as design-system Notifications: one message per place (graph, field or row), error or warning by
+ * the check level, the check code in small print; a click opens the place, switching the tab when needed.
+ */
+export function ValidationNotifications({issues,session,registry}:{issues:Issue[];session:Session;registry:Registry}) {
+  const groups=new Map<string,{issue:Issue;messages:Set<string>;warning:boolean}>();
+  for(const issue of issues) {
+    const address=issueAddress(issue,session,registry);const group=groups.get(address)||{issue,messages:new Set<string>(),warning:true};
+    group.messages.add(issue.message);group.warning&&=issue.severity==='warning';groups.set(address,group);
   }
-  return <details className="validation-summary" open={session.validation.errors.length<=12}>
-    <summary>Расчёт недоступен: ошибок — {session.validation.count}</summary>
-    <p>Заполненные поля также проверяются на коды, даты, связи и подтверждения. Нажмите на причину, чтобы перейти к нужному месту.</p>
-    {groups.size===0?<p>Сервер не вернул причины. Нажмите «Проверить заполнение», чтобы обновить результат.</p>:<ul>{[...groups].map(([address,group])=><li key={address}><button type="button" className="text-button" onClick={()=>focusReviewIssue(group.issue,session,registry)}>{issueLabel(address,session,registry)}</button>{[...group.messages].map(message=><p key={message}>{message}</p>)}</li>)}</ul>}
-  </details>;
+  return <>{[...groups].map(([address,group])=>{const text=[...group.messages].join(' ');
+    return <Notification key={address} kind={group.warning?'warning':'error'} id={`${address}|${text}`} code={group.issue.code} onOpen={()=>focusReviewIssue(group.issue,session,registry)}><b>{issueLabel(address,session,registry)}. </b>{text}</Notification>;})}</>;
 }

@@ -2,6 +2,7 @@ import {FieldRow,required} from './FieldRow';
 import {tariffFieldVisible} from './TariffInfo';
 import {AllocationEditor} from './DraftEditors';
 import type {Entity,Field,FieldChange,Registry,Session} from './types';
+import {FactAnswer} from './QuestionsTab';
 
 type Base={session:Session;registry:Registry;busy:boolean;showValidationErrors:boolean;onChange:(c:FieldChange)=>Promise<void>};
 
@@ -59,12 +60,12 @@ export function CostsTable(props:Base&{onEntity:(b:Record<string,unknown>)=>Prom
 }
 
 /** Graph B: the payment question; with "Да" the table of payment documents. */
-export function PaymentsBlock(props:Base&{onEntity:(b:Record<string,unknown>)=>Promise<void>}) {
-  const {session,registry,busy,showValidationErrors,onChange,onEntity}=props;
-  const question=registry.fields.fields.find(f=>f.id==='declaration.paymentFactsAvailable');
+export function PaymentsBlock(props:Base&{onEntity:(b:Record<string,unknown>)=>Promise<void>;onQuestion:(key:string)=>void}) {
+  const {session,busy,onEntity}=props;
   const open=session.draft.declaration.paymentFactsAvailable===true;
+  // The payment confirmation is the question «Есть подтверждение уплаты платежей?» of the «Вопросы» tab.
   return <div className="payments" id="section-payment">
-    {question&&<FieldRow field={question} row={session.draft.declaration} entityId={null} session={session} registry={registry} busy={busy} onChange={onChange} showValidationErrors={showValidationErrors}/>}
+    <FactAnswer session={session} factKey="paid" label="Подтверждение уплаты:" onOpen={props.onQuestion}/>
     {open&&<><div className="graph-block-head"><h3>Платёжные документы</h3><button type="button" className="secondary" disabled={busy} onClick={()=>void onEntity({scope:'payment',action:'add'})}>+ Добавить платёж</button></div>
       <EntityTable {...props} scope="payment" rows={session.draft.payments} columns={PAYMENT_COLUMNS} empty="Добавьте платёжные документы, по которым уплачены платежи."/></>}
   </div>;

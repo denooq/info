@@ -1,5 +1,6 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {request} from './api';
+import {Notification} from './Notification';
 
 export type DocumentKind={code:string;name:string;selectable:boolean;unavailableReason:string|null;version:string};
 type Page={version:string;items:Omit<DocumentKind,'version'>[];total:number;nextOffset:number|null;retired:{code:string;reason:string}[]};
@@ -26,6 +27,6 @@ export function DocumentKindSelector({busy,onAdd,onSelect,label='Вид доку
     {saving&&<p className="selected-kind" role="status">Сохраняем вид документа…</p>}
     {selected&&!onSelect&&<p className="selected-kind">{selected.code} — {selected.name}</p>}
     {open&&<div className="classifier-results"><div role="listbox" id={`${id}-options`} aria-label="Официальные виды документов">{result?.items.map((kind,i)=><button id={`${id}-option-${i}`} role="option" aria-selected={selected?.code===kind.code} aria-disabled={!kind.selectable} className={i===active?'is-active':''} type="button" key={kind.code} onClick={()=>choose(i)}><strong>{kind.code}</strong><span>{kind.name}{!kind.selectable&&<small>{kind.unavailableReason}</small>}</span></button>)}</div>{loading&&<p role="status">Поиск…</p>}{!loading&&result?.total===0&&<p>Совпадений нет.</p>}{result?.retired.map(r=><p key={r.code}>{r.code}: {r.reason}</p>)}{result?.nextOffset!=null&&<button className="text-button" disabled={loading} onClick={()=>void more()}>Показать ещё ({result.items.length} из {result.total})</button>}<button className="text-button" onClick={()=>setOpen(false)}>Закрыть список</button></div>}
-    {error&&<div className="field-error" role="alert">{error}{addOnSelect&&selected&&<button type="button" className="text-button" disabled={busy||saving} onClick={()=>void add(selected)}>Повторить добавление</button>}</div>}
+    {error&&<Notification kind="error" id={`document-kind|${error}`}>{error}{addOnSelect&&selected&&<button type="button" className="secondary" disabled={busy||saving} onClick={()=>void add(selected)}>Повторить добавление</button>}</Notification>}
   </div>;
 }

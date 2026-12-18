@@ -5,25 +5,25 @@ import {authCookie,newContext,newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {openTab,pickSource,toCalculation} from './support/tabs.mjs';
 
-test('DTS questionnaire defaults to "Нет", 7a unlocks 7b/7c; the calculation tab reconciles payments and serves the printed PDF',async()=>{
+test('DTS questionnaire on «Вопросы» defaults to "Нет", 7a unlocks 7b/7c; the calculation tab reconciles payments and serves the printed PDF',async()=>{
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const context=await newContext(browser,{viewport:{width:1440,height:960}});
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'},authCookie(fixture.authToken)]);
-  const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');await page.locator('#graph-2').waitFor();await openTab(page,'costs');
-  const dts=page.locator('#section-dts');await dts.scrollIntoViewIfNeeded();
-  const related=dts.locator('[data-address="declaration/_/dtsRelatedParties"] select');
-  const influence=dts.locator('[data-address="declaration/_/dtsRelationInfluence"] select');
-  await expect(related).toHaveValue('no');await expect(influence).toBeDisabled();
-  await related.selectOption('yes');await expect(influence).toBeEnabled({timeout:20000});
-  await related.selectOption('no');await expect(influence).toBeDisabled({timeout:20000});
+  const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');await page.locator('#graph-2').waitFor();await openTab(page,'questions');
+  const related=page.locator('[data-question="dtsRelatedParties"]');const influence=page.locator('[data-question="dtsRelationInfluence"]');
+  await expect(related.getByRole('radio',{name:'Нет'})).toBeChecked();await expect(influence).toBeDisabled();
+  await related.getByRole('radio',{name:'Да'}).check();await expect(influence).toBeEnabled({timeout:20000});
+  await related.getByRole('radio',{name:'Нет'}).check();await expect(influence).toBeDisabled({timeout:20000});
   // Payment facts: one payment document of 1000 KZT against the fee leaves an underpayment.
-  await page.locator('[data-address="declaration/_/paymentFactsAvailable"] select').selectOption('yes');
+  await page.locator('[data-question="paid"]').getByRole('radio',{name:'Да'}).check();await openTab(page,'costs');
   await page.getByRole('button',{name:'+ Добавить платёж',exact:true}).click();
   const payment=page.getByRole('table',{name:'Платёжные документы'}).locator('.entity-table-row:not(.entity-table-head)').first();await payment.waitFor();
   const code=payment.locator('[data-address$="/code"] input[role="combobox"]');await code.fill('1010');await page.getByRole('option',{name:/^1010/}).first().click();
-  const fill=async(key,value)=>{const field=payment.locator(`[data-address$="/${key}"] textarea`);await field.fill(value);await field.blur();};
+  const fill=async(key,value)=>{const field=payment.locator(`[data-address$="/${key}"] textarea`);await field.fill(value);await field.blur();
+    // Each blur save lands before the next field is typed, as a person would wait for it.
+    await expect.poll(()=>page.evaluate(async(k)=>(await(await fetch('/api/session')).json()).draft.payments?.[0]?.[k],key)).toBe(value);};
   await fill('amount','1000');await fill('source','Платёжное поручение');await fill('documentNumber','ПП-1187');
   const date=payment.locator('[data-address$="/date"] input[type="date"]');await date.fill('2026-12-10');await date.blur();
   await expect.poll(()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.payments?.[0]?.documentNumber)).toBe('ПП-1187');

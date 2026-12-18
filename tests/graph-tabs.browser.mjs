@@ -28,20 +28,28 @@ test('graph tabs: blocks per tab, graph 14 follows graph 8, graphs 8/9 refer to 
     const sender=page.locator('#graph-2 .graph-text-editor textarea');const before=(await sender.boundingBox()).height;await sender.fill('Строка один\nСтрока два\nСтрока три\nСтрока четыре');assert.ok((await sender.boundingBox()).height>before);await sender.blur();
     // Transport and costs carry their own blocks; a tab never shows graphs of another tab.
     await openTab(page,'transport');assert.deepEqual(await page.locator('.review-page .graph-block h2').allTextContents(),['Страны','Транспорт','Место и грузовые места']);await expect(page.locator('#graph-2')).toHaveCount(0);
-    await openTab(page,'costs');assert.deepEqual(await page.locator('.review-page .graph-block h2').allTextContents(),['Сделка','Таможенная стоимость','ДТС: опросник','Уплата · графа B']);
+    await openTab(page,'costs');assert.deepEqual(await page.locator('.review-page .graph-block h2').allTextContents(),['Сделка','Таможенная стоимость','Уплата']);
     // Costs: an expense is a table row with its own delete button.
     await expect(page.locator('#section-cost')).toContainText('Расходов нет');await page.getByRole('button',{name:'+ Добавить расход',exact:true}).click();
     const costs=page.getByRole('table',{name:'Расходы'});await expect(costs.locator('.entity-table-row:not(.entity-table-head)')).toHaveCount(1);await expect(costs.getByRole('columnheader').first()).toBeVisible();
     await costs.getByRole('button',{name:'Удалить строку 1'}).click();await expect(page.locator('#section-cost')).toContainText('Расходов нет');
-    // Payments: the table opens after "Да".
-    const facts=page.locator('[data-address="declaration/_/paymentFactsAvailable"] select');await facts.selectOption('yes');
+    // Payments: graph B shows the answer of «Есть подтверждение уплаты платежей?»; the link opens the question, «Да» opens the table.
+    const paid=page.locator('[data-question="paid"]');
+    await page.locator('#section-payment').getByRole('button',{name:'Изменить на вкладке «Вопросы»'}).click();await expect(paid).toBeFocused();
+    await paid.getByRole('radio',{name:'Да'}).check();await expect(paid.locator('.value-status')).toHaveText('Введено вручную');
+    await openTab(page,'costs');await expect(page.locator('#section-payment .fact-answer')).toContainText('Да');
     await page.getByRole('button',{name:'+ Добавить платёж',exact:true}).click();await expect(page.getByRole('table',{name:'Платёжные документы'}).locator('.entity-table-row:not(.entity-table-head)')).toHaveCount(1);
-    await facts.selectOption('no');await expect(page.getByRole('button',{name:'+ Добавить платёж',exact:true})).toHaveCount(0);
+    // «Нет» would exclude the payment rows of graph B: a Modal asks first.
+    await openTab(page,'questions');await paid.getByRole('radio',{name:'Нет'}).click();
+    const change=page.getByRole('dialog',{name:'Изменить ответ?'});await expect(change).toContainText('Графа B');await change.getByRole('button',{name:'Изменить ответ'}).click();
+    await expect.poll(async()=>(await draft(page)).payments.length).toBe(0);
+    await openTab(page,'costs');await expect(page.getByRole('button',{name:'+ Добавить платёж',exact:true})).toHaveCount(0);
     // Goods: blocks one under another; delete asks for a confirmation.
     await openTab(page,'goods');const blocks=page.locator('article.goods-block');await expect(blocks).toHaveCount(2);await expect(page.locator('#graph-35-goods-2')).toBeVisible();
     await page.getByRole('button',{name:'+ Добавить товар',exact:true}).click();await expect(blocks).toHaveCount(3);
-    let asked='';page.once('dialog',dialog=>{asked=dialog.message();void dialog.dismiss();});await page.getByRole('button',{name:'Удалить товар 3'}).click();assert.match(asked,/Удалить товар 3\?/);await expect(blocks).toHaveCount(3);
-    page.once('dialog',dialog=>void dialog.accept());await page.getByRole('button',{name:'Удалить товар 3'}).click();await expect(blocks).toHaveCount(2);
+    const removal=page.getByRole('dialog',{name:'Удалить товар 3?'});
+    await page.getByRole('button',{name:'Удалить товар 3'}).click();await removal.getByRole('button',{name:'Отмена',exact:true}).click();await expect(blocks).toHaveCount(3);
+    await page.getByRole('button',{name:'Удалить товар 3'}).click();await removal.getByRole('button',{name:'Удалить',exact:true}).click();await expect(blocks).toHaveCount(2);
     assert.equal((await draft(page)).goods.length,2);
     // Footer moves between tabs.
     await page.getByRole('button',{name:'Далее: Стоимость и платежи →',exact:true}).click();await expect(page.locator('#tab-costs')).toHaveAttribute('aria-selected','true');

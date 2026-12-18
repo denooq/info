@@ -33,18 +33,18 @@ test('EDS login: NCALayer is not running, signing is cancelled, access is refuse
   try {
     let page=await loginPage(browser);await ncalayer(page,{connect:false});
     await page.goto(base);await page.getByRole('button',{name:'Войти с помощью ЭЦП'}).click();
-    await expect(page.getByRole('alert')).toHaveText('Не удалось подключиться к NCALayer. Запустите NCALayer и повторите вход');
+    await expect(page.getByRole('alert')).toContainText('Не удалось подключиться к NCALayer. Запустите NCALayer и повторите вход');
     await page.close();
 
     page=await loginPage(browser);await ncalayer(page,{answer:()=>({status:true,body:{}})});
     await page.goto(base);await page.getByRole('button',{name:'Войти с помощью ЭЦП'}).click();
-    await expect(page.getByRole('alert')).toHaveText('Подписание отменено');
+    await expect(page.getByRole('alert')).toContainText('Подписание отменено');
     await page.close();
 
     page=await loginPage(browser);await ncalayer(page,{answer:()=>({status:true,body:{result:['TUlJ']}})});
     await page.route('**/api/auth/eds/login',route=>route.fulfill({status:403,json:{error:{code:'EDS_NOT_ALLOWED',message:'У вас нет доступа к системе. Обратитесь к администратору'}}}));
     await page.goto(base);await page.getByRole('button',{name:'Войти с помощью ЭЦП'}).click();
-    await expect(page.getByRole('alert')).toHaveText('У вас нет доступа к системе. Обратитесь к администратору');
+    await expect(page.getByRole('alert')).toContainText('У вас нет доступа к системе. Обратитесь к администратору');
     await expect(page.getByRole('heading',{name:'Вход в систему'})).toBeVisible();
     await page.close();
 

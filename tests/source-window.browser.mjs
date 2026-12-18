@@ -14,9 +14,13 @@ test('an empty field with a rejected AI candidate is not marked "В поле" an
   const row=page.locator('[data-address="declaration/_/dispatchCountry"]');await row.scrollIntoViewIfNeeded();
   await row.getByRole('button',{name:'Источники значения'}).click();
   const panel=page.getByRole('dialog',{name:'Источники значения'});
-  const line=panel.getByRole('row').filter({hasText:'Country of dispatch: China'});
-  await expect(line).toContainText('Инвойс');await expect(line).toContainText('Предложено: CN');await expect(line).toContainText('не подтверждено');
+  // Lines and quotes of the document are not shown (design system, SourceButton): the row holds the value itself.
+  const line=panel.getByRole('row').filter({hasText:'Инвойс'});
+  await expect(line).toContainText('CN');await expect(line).toContainText('не подтверждено');await expect(line).not.toContainText('Country of dispatch');
   await expect(panel.getByText('В поле',{exact:true})).toHaveCount(0);
+  // The document name opens the file itself.
+  const file=line.getByRole('link',{name:/Инвойс/});await expect(file).toHaveAttribute('href',/^\/api\/documents\/[0-9a-f]{32}\/file$/);await expect(file).toHaveAttribute('target','_blank');
+  // The route itself (file, missing document, removed file) is covered by tests/php/DocumentFileRouteTest.php.
   await line.getByRole('button',{name:'Подставить'}).click();
   await expect(row.locator('.value-status')).toHaveText('Введено вручную',{timeout:20000});
   await expect.poll(()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.declaration.dispatchCountry)).toBe('CN');

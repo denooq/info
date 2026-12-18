@@ -16,7 +16,7 @@ final class Application
         $this->store = $store ?? new SessionStore($config);
     }
 
-    public function handle(string $method, string $path): array|Download|PdfResponse
+    public function handle(string $method, string $path): array|Download|PdfResponse|FileResponse
     {
         if (str_starts_with($path, '/api/auth/')) return $this->auth()->handle($method, $path);
         // Everything below needs a login; /api/health and the page itself are served before Application.
@@ -29,7 +29,7 @@ final class Application
         return $this->auth ??= new AuthController($this->config, $this->store, $this->edsVerifier);
     }
 
-    private function handleWork(string $method, string $path, array $login): array|Download|PdfResponse
+    private function handleWork(string $method, string $path, array $login): array|Download|PdfResponse|FileResponse
     {
         if ($method === 'GET' && $path === '/api/registry') {
             return ['fields' => (new \Customs\Domain\Registry())->data(), 'catalogs' => \Customs\Domain\Registry::resource('catalogs'), 'rules' => $this->resource('rules'), 'graphs'=>(new \Customs\Domain\GraphRegistry())->data(), 'editors'=>(new \Customs\Domain\GraphEditors())->data()];
@@ -123,6 +123,15 @@ final class Application
             },true,true);
             return $this->view($updated);
         }
+        if ($method === 'PATCH' && $path === '/api/facts') {
+            // An answer on the «Вопросы» tab; an answer that excludes filled graphs needs `exclude` confirmed in a Modal.
+            $body = $this->body();
+            if (!is_int($body['revision'] ?? null) || !is_string($body['key'] ?? null) || !is_string($body['value'] ?? null)) throw new ApiError('FACT_REQUEST', 'Нужны версия данных, вопрос и ответ.');
+            return $this->view($this->store->mutate($state['id'], $body['revision'], function (array $current) use ($body): array {
+                if (in_array($current['phase'], ['uploading','recognizing','documents'], true)) throw new ApiError('EXTRACTION_PENDING', 'Сначала завершите распознавание документов.', 409);
+                return \Customs\Domain\Facts::set($current, $body['key'], $body['value'], ($body['exclude'] ?? false) === true);
+            }, true, true));
+        }
         if ($method === 'POST' && $path === '/api/goods/distribute-gross') {
             $body=$this->body();
             if (!is_int($body['revision']??null)) throw new ApiError('REVISION_REQUIRED','Нужна версия данных.');
@@ -182,6 +191,14 @@ final class Application
             $kind = is_string($_POST['kind'] ?? null) && $_POST['kind'] !== '' ? $_POST['kind'] : null;
             $updated = (new \Customs\Documents\Uploads($this->config, $this->store))->receive($state['id'], $_FILES['file'], $revision, true, $kind);
             return $this->view($updated);
+        }
+        if ($method === 'GET' && preg_match('#^/api/documents/([a-f0-9]{32})/file$#D', $path, $matches)) {
+            // The source window opens the document a value was found in (design system, SourceButton).
+            $document = $state['documents'][$matches[1]] ?? null;
+            if (!is_array($document)) throw new ApiError('DOCUMENT_NOT_FOUND', 'Документ не найден.', 404);
+            $file = $this->store->documentPath($state['id'], $document['id'], (string)$document['extension']);
+            if (!is_file($file)) throw new ApiError('DOCUMENT_GONE', 'Файл документа больше не хранится.', 410);
+            return new FileResponse($file, (string)$document['mime'], (string)$document['name']);
         }
         if ($method === 'DELETE' && preg_match('#^/api/documents/([a-f0-9]{32})$#D', $path, $matches)) {
             $body = $this->body();

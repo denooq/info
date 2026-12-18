@@ -2,6 +2,7 @@ import {useEffect,useState,type ReactNode} from 'react';
 import {TABS,type Tab,type TabState} from './tabs';
 import {formatElapsed} from './recognition';
 import type {AuthState} from './api';
+import {useConfirm} from './Modal';
 
 export type View='declarations'|'dt40';
 export type Overlay={label:string;details?:string;note?:string;startedAt:number};
@@ -33,13 +34,14 @@ export function MenuIcon({name}:{name:string}) {
   return <svg className="menu-svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
 }
 
-export const RESET_CONFIRM='Сбросить сессию? Загруженные документы и все введённые данные будут удалены, начнётся новая декларация.';
+export const RESET_CONFIRM={title:'Сбросить сессию?',body:'Загруженные документы и все введённые данные будут удалены, начнётся новая декларация.',confirm:'Сбросить',danger:true};
 
 /** Left menu: user block on top, "Декларация" with the nested "ДТ40", "Сбросить сессию"; collapses into a narrow rail. */
 export function SideMenu({user,onLogout,collapsed,view,onToggle,onDeclarations,onDt40,onReset,resetDisabled}:MenuProps) {
-  const reset=()=>{if(onReset&&window.confirm(RESET_CONFIRM))onReset();};
+  const [modal,confirm]=useConfirm();
+  const reset=()=>void (async()=>{if(onReset&&await confirm(RESET_CONFIRM))onReset();})();
   const {name,caption}=userLines(user);
-  return <aside className={`side-menu${collapsed?' collapsed':''}`} aria-label="Меню">
+  return <aside className={`side-menu${collapsed?' collapsed':''}`} aria-label="Меню">{modal}
     <div className="menu-user"><span className="avatar" aria-hidden="true" title={collapsed?`${name} · ${caption}`:undefined}>{name.charAt(0).toUpperCase()}</span>{!collapsed&&<div className="menu-user-text"><b>{name}</b><small>{caption}</small></div>}
       {!collapsed&&<button type="button" className="menu-toggle" aria-label="Свернуть меню" onClick={onToggle}>‹</button>}</div>
     {collapsed
@@ -80,10 +82,10 @@ export function draftTitle(createdAt:number):string {
 }
 
 /** Tabs of equal width: green when the step is complete, orange while data is missing, grey and disabled when locked. */
-export function TabBar({active,states,onSelect}:{active:Tab;states:Record<Tab,TabState>;onSelect:(tab:Tab)=>void}) {
+export function TabBar({active,states,reasons={},onSelect}:{active:Tab;states:Record<Tab,TabState>;reasons?:Partial<Record<Tab,string>>;onSelect:(tab:Tab)=>void}) {
   return <div className="dt-tabs" role="tablist" aria-label="Этапы ДТ40">{TABS.map(tab=><button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`}
     className={`dt-tab ${states[tab.id]}${active===tab.id?' active':''}`} aria-selected={active===tab.id} data-state={states[tab.id]}
-    disabled={states[tab.id]==='locked'} onClick={()=>onSelect(tab.id)}>{tab.label}</button>)}</div>;
+    disabled={states[tab.id]==='locked'} title={states[tab.id]==='locked'?reasons[tab.id]:undefined} onClick={()=>onSelect(tab.id)}>{tab.label}</button>)}</div>;
 }
 
 /** Full-screen preloader: dimmed, blurred background, spinner, operation, elapsed seconds, details and a retry note. */

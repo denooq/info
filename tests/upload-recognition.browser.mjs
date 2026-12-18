@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
-import {calculateButton} from './support/tabs.mjs';
+import {answerQuestions,calculateButton,closeNotifications} from './support/tabs.mjs';
 
 async function open(page){await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();}
 /** Choosing files uploads them and starts recognition in the same action. */
@@ -36,9 +36,11 @@ test('manual batch shows file progress, survives refresh, waits for mapping and 
     await stage(page,'success');await poll(page);await expect(preloader(page)).toHaveCount(0);await expect(page.locator('.documents-table [data-block]')).toHaveCount(2);
     await expect(page.getByRole('tab',{name:'Участники'})).toBeDisabled();
     assert.equal(await page.evaluate(async()=>(await(await fetch('/api/session')).json()).expiresAt),expiry);
-    await page.getByRole('button',{name:'Распознать',exact:true}).click();await reviewHeading(page).waitFor();await expect(page.locator('.review-page[data-tab="parties"] #graph-2')).toBeVisible();
+    // Recognition leads to «Вопросы»; once they are answered the graph tabs open.
+    await page.getByRole('button',{name:'Распознать',exact:true}).click();await expect(page.getByRole('tab',{name:'Вопросы'})).toHaveAttribute('aria-selected','true');await answerQuestions(page);
+    await reviewHeading(page).waitFor();await expect(page.locator('.review-page[data-tab="parties"] #graph-2')).toBeVisible();
     await expect(page.getByRole('tab',{name:'Участники'})).toHaveAttribute('aria-selected','true');
-    await page.getByRole('tab',{name:'Документы'}).click();await expect(page.locator('.documents-table [data-block]')).toHaveCount(2);
+    await closeNotifications(page);await page.getByRole('tab',{name:'Документы'}).click();await expect(page.locator('.documents-table [data-block]')).toHaveCount(2);
     await page.getByRole('button',{name:'Распознать',exact:true}).click();await reviewHeading(page).waitFor();assert.equal(starts,1);
     const current=await page.evaluate(async()=>(await(await fetch('/api/session')).json()));assert.ok(current.jobs.every(j=>!['queued','running'].includes(j.status)));
   } finally {await browser.close();await server.stop();}
@@ -53,10 +55,11 @@ for(const outcome of ['partial-error','all-error','mapping-error'])test(`termina
     }
     await stage(page,outcome);await poll(page);await expect(preloader(page)).toHaveCount(0);await expect(page.getByText('Проверочная конечная ошибка обработки.',{exact:true})).toBeVisible();
     // Files that failed recognition are listed at the bottom and going on asks for a confirmation.
-    const dialogs=[];page.on('dialog',dialog=>{dialogs.push(dialog.message());void dialog.accept();});
     if(outcome!=='mapping-error')await expect(page.locator('.unrecognized-files')).toContainText('Не все документы распознаны');
-    await page.getByRole('button',{name:'Распознать',exact:true}).click();await reviewHeading(page).waitFor();
-    assert.equal(dialogs.length,outcome==='mapping-error'?0:1);
+    await page.getByRole('button',{name:'Распознать',exact:true}).click();
+    if(outcome!=='mapping-error')await page.getByRole('dialog',{name:'Не все документы распознаны'}).getByRole('button',{name:'Продолжить',exact:true}).click();
+    await answerQuestions(page);
+    await reviewHeading(page).waitFor();
     await expect(page.getByText('Проверочная конечная ошибка обработки.',{exact:true})).toBeVisible();
     const field=page.locator('[data-address="graph/8/_"] textarea');await field.fill('Ручной получатель после ошибки');await field.blur();await expect(field).toHaveValue('Ручной получатель после ошибки');await expect(await calculateButton(page)).toBeDisabled();
     await expect(page.locator('.notice.progress')).toHaveCount(0);

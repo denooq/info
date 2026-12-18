@@ -4,6 +4,8 @@ import {DocumentRecords,type PendingRow} from './DocumentRecords';
 import {ACCEPT,fileSize} from './uploads';
 import {failedFiles,recognitionProgress,UNRECOGNIZED_CONFIRM} from './recognition';
 import type {FieldChange,Session,UploadFailure} from './types';
+import {Notification} from './Notification';
+import {useConfirm} from './Modal';
 
 type Props={session:Session;busy:boolean;errors:string[];uploadFailures:UploadFailure[];
   onUpload:(files:File[])=>Promise<void>;onAttach:(file:File,kind:string)=>Promise<UploadFailure[]>;onRemoveBlock:(blockId:string)=>void;onRemoveFile:(id:string)=>void;
@@ -14,7 +16,7 @@ type Props={session:Session;busy:boolean;errors:string[];uploadFailures:UploadFa
  * kind is always added together with its file; "Распознать" fills the graphs of the other tabs.
  */
 export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUpload,onAttach,onRemoveBlock,onRemoveFile,onRecognize,onRetryKinds,onChange}:Props) {
-  const input=useRef<HTMLInputElement>(null);const [dragging,setDragging]=useState(false);
+  const input=useRef<HTMLInputElement>(null);const [dragging,setDragging]=useState(false);const [modal,confirm]=useConfirm();
   // Uploads and deletions wait while files are being recognized; the server rejects them too.
   const busy=blocked||recognitionProgress(session).active;
   const [kind,setKind]=useState<DocumentKind|null>(null);const [selectorKey,setSelectorKey]=useState(0);const [pending,setPending]=useState<PendingRow[]>([]);
@@ -31,7 +33,7 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
     const failures=await onAttach(file,row.kind.code);
     if(failures.length===0)setPending(rows=>rows.filter(other=>other.key!==row.key));
   }
-  return <section className="documents-tab" aria-labelledby="documents-heading"><h2 id="documents-heading" className="visually-hidden">Документы</h2>
+  return <section className="documents-tab" aria-labelledby="documents-heading"><h2 id="documents-heading" className="visually-hidden">Документы</h2>{modal}
     <div className={`drop-zone${dragging?' is-dragging':''}`} aria-label="Поле загрузки документов"
       onDragOver={e=>{e.preventDefault();if(!busy)setDragging(true);}} onDragLeave={()=>setDragging(false)}
       onDrop={e=>{e.preventDefault();setDragging(false);take(Array.from(e.dataTransfer.files));}}>
@@ -43,8 +45,8 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
       <input className="visually-hidden" ref={input} aria-label="Файлы документов" type="file" multiple accept={ACCEPT} disabled={busy} onChange={e=>{const files=Array.from(e.currentTarget.files??[]);e.currentTarget.value='';take(files);}}/>
       <p className="file-hint">PDF, JPG, PNG, XLSX · до {fileSize(session.limits.max_file_bytes)} на файл · до {session.limits.max_files} файлов</p>
     </div>
-    {errors.length>0&&<div className="notice error" role="alert">{errors.map((e,i)=><p key={i}>{e}</p>)}</div>}
-    {notRecognized&&<div className="notice" role="status"><p>Файлов загружено: {session.documents.length}. Виды документов ещё не определены.</p><button type="button" className="secondary" disabled={busy} onClick={onRetryKinds}>Определить виды документов</button></div>}
+    {errors.length>0&&<Notification kind="error" id={`documents|${errors.join(' ')}`}>{errors.map((e,i)=><p key={i}>{e}</p>)}</Notification>}
+    {notRecognized&&<Notification kind="warning" id={`kinds-pending|${session.documents.length}`}><p>Файлов загружено: {session.documents.length}. Виды документов ещё не определены.</p><button type="button" className="secondary" disabled={busy} onClick={onRetryKinds}>Определить виды документов</button></Notification>}
     <div className="add-document-row">
       <DocumentKindSelector key={selectorKey} label="Добавить документ из справочника" busy={busy} onSelect={setKind}/>
       <button type="button" className="primary" disabled={busy||!kind} onClick={add}>+ Добавить</button>
@@ -53,13 +55,13 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
       ?<DocumentRecords session={session} busy={busy} pending={pending} waiting={waiting} onChange={onChange} onRemove={onRemoveBlock} onRemoveFile={onRemoveFile}
         onAttach={(row,file)=>void attach(row,file)} onDiscard={row=>setPending(rows=>rows.filter(other=>other.key!==row.key))}/>
       :!notRecognized&&<p className="muted documents-empty">Документов пока нет. Загрузите файлы или добавьте документ из справочника.</p>}
-    {session.intake?.pending&&session.phase!=='uploading'&&<p className="notice" role="status">Список документов изменён. «Распознать» обработает комплект заново, ваши правки в графах сохранятся.</p>}
-    {uploadFailures.map((failure,i)=><p className="upload-file-error field-error" role="alert" key={`${failure.name}-${i}`}><strong>{failure.name}</strong>: {failure.message}</p>)}
-    {session.intake?.error&&<div className="notice error" role="alert">Виды документов не определены: {session.intake.error.message}</div>}
-    {session.error&&<div className="notice error" role="alert">{session.error.message}</div>}
-    {failed.length>0&&<div className="notice warning unrecognized-files" role="alert"><p><strong>Не все документы распознаны.</strong> Не удалось распознать: {failed.join(', ')}. Данные из этих файлов не попадут в графы: загрузите файл заново или заполните графы вручную.</p></div>}
+    {session.intake?.pending&&session.phase!=='uploading'&&<Notification kind="info" id={`intake-pending|${session.dataRevision}`}>Список документов изменён. «Распознать» обработает комплект заново, ваши правки в графах сохранятся.</Notification>}
+    {uploadFailures.map((failure,i)=><Notification kind="error" className="upload-file-error" id={`upload|${failure.name}|${failure.message}`} key={`${failure.name}-${i}`}><strong>{failure.name}</strong>: {failure.message}</Notification>)}
+    {session.intake?.error&&<Notification kind="error" id={`intake-error|${session.intake.error.message}`}>Виды документов не определены: {session.intake.error.message}</Notification>}
+    {session.error&&<Notification kind="error" id={`session-error|${session.error.message}`}>{session.error.message}</Notification>}
+    {failed.length>0&&<Notification kind="warning" className="unrecognized-files" id={`unrecognized|${failed.join(', ')}`}><p><strong>Не все документы распознаны.</strong> Не удалось распознать: {failed.join(', ')}. Данные из этих файлов не попадут в графы: загрузите файл заново или заполните графы вручную.</p></Notification>}
     <div className="tab-footer"><span className="muted">{pending.length>0?'Прикрепите файлы к добавленным документам или удалите эти строки.':''}</span>
-      <button type="button" className="primary" disabled={busy||pending.length>0||notRecognized||session.documents.length===0} onClick={()=>{if(failed.length>0&&!window.confirm(UNRECOGNIZED_CONFIRM))return;onRecognize();}}>Распознать</button></div>
+      <button type="button" className="primary" disabled={busy||pending.length>0||notRecognized||session.documents.length===0} onClick={()=>void (async()=>{if(failed.length>0&&!await confirm(UNRECOGNIZED_CONFIRM))return;onRecognize();})()}>Распознать</button></div>
   </section>;
 }
 

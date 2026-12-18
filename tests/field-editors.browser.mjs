@@ -23,22 +23,24 @@ test('graph 18 is one field: "2:944AKU11/994AQQ11, KZ" gives "1:944AKU11, KZ" in
   assert.equal(arrival.registration,'944AKU11/994AQQ11');
 }));
 
-test('graph 41 offers the other allowed unit in the arrow window; the change clears the quantity',()=>withPage(async page=>{
+test('graph 41 offers the other allowed unit in the pencil editor; the change clears the quantity',()=>withPage(async page=>{
   await openTab(page,'goods');
   const code=page.locator('[data-address="goods/goods-1/commodityCode"] textarea');await code.fill('3702319100');await code.blur();
   const quantity=page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea');
   const value=page.locator('#graph-41 input[aria-label="Графа 41: значение"]');
   await expect(value).toHaveValue(/\/796$/);
-  await page.locator('#graph-41').getByRole('button',{name:'Изменить графу 41'}).click();
-  await quantity.fill('100');await quantity.blur();
+  const editor=page.locator('#graph-41');const save=()=>editor.getByRole('button',{name:'Сохранить',exact:true}).click();
+  await editor.getByRole('button',{name:'Изменить графу 41'}).click();
+  await quantity.fill('100');await quantity.blur();await save();
   await expect(value).toHaveValue('100.000000/ШТ./796');
+  await editor.getByRole('button',{name:'Изменить графу 41'}).click();
   // No extra captions: the unit and the graph text are only in the locked field.
   await expect(page.locator('#graph-41 .unit-label')).toHaveCount(0);await expect(page.locator('#graph-41 .compact-meta')).toHaveCount(0);
   await page.locator('#graph-41').getByRole('button',{name:'Другая единица графы 41'}).click();
   const dialog=page.getByRole('dialog',{name:'Другая единица графы 41'});
   await expect(dialog).toContainText('Допустимая единица ТН ВЭД');
-  await dialog.locator('tr',{hasText:'006'}).locator('button.source-pick').click();
-  await expect(value).toHaveValue(/\/006$/);
+  await dialog.locator('tr',{hasText:'006'}).locator('button.source-pick').click();await save();
+  await expect(value).toHaveValue(/\/006$/);await editor.getByRole('button',{name:'Изменить графу 41'}).click();
   await expect(quantity).toHaveValue('');
   const goods=(await draft(page)).goods[0];
   assert.equal(goods.additionalUnit,'006');assert.equal(goods.additionalQuantity,null);
@@ -48,30 +50,36 @@ async function pick(scope,address,text){const box=scope.locator(`[data-address="
 async function type(scope,address,text){const box=scope.locator(`[data-address="${address}"] textarea, [data-address="${address}"] input:not([role="combobox"])`).first();await box.fill(text);await box.blur();}
 async function openWindow(page,id){const value=page.locator(`#${id} input[aria-label$=": значение"]`);const button=page.locator(`#${id}`).getByRole('button',{name:/^Изменить графу/});if(await button.count())await button.click();return value;}
 
-test('graphs 20, 30 and 36 are edited in their windows and composed into the graph text',()=>withPage(async page=>{
+test('graphs 20, 30 and 36 are edited with the pencil, saved as a whole with «Сохранить» and composed into the graph text',()=>withPage(async page=>{
   await openTab(page,'costs');
-  let value=await openWindow(page,'graph-20');let dialog=page.getByRole('group',{name:'Графа 20'});
+  let value=await openWindow(page,'graph-20');let dialog=page.getByRole('group',{name:'Графа 20'});const before=await value.inputValue();
+  // «Отмена» drops the edits: nothing is saved.
   await pick(dialog,'declaration/_/deliveryCode','CPT');await type(dialog,'declaration/_/deliveryPlace','АЛМАТЫ');
+  await dialog.getByRole('button',{name:'Отмена',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(value).toHaveValue(before);
+  assert.notEqual((await draft(page)).declaration.deliveryPlace,'АЛМАТЫ');
+  value=await openWindow(page,'graph-20');dialog=page.getByRole('group',{name:'Графа 20'});
+  await pick(dialog,'declaration/_/deliveryCode','CPT');await type(dialog,'declaration/_/deliveryPlace','АЛМАТЫ');
+  await expect(value).toHaveValue(before);await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
   await expect(value).toHaveValue('CPT АЛМАТЫ');
   await openTab(page,'transport');
   value=await openWindow(page,'graph-30');dialog=page.getByRole('group',{name:'Графа 30'});
   await pick(dialog,'declaration/_/locationCode','11');await pick(dialog,'declaration/_/locationOfficeCode','55400');await type(dialog,'declaration/_/locationRegistration','KZ05VSY00003769');
-  await expect(value).toHaveValue('11, 55400, KZ05VSY00003769');
+  await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(value).toHaveValue('11, 55400, KZ05VSY00003769');
   await openTab(page,'goods');
   value=await openWindow(page,'graph-36');dialog=page.getByRole('group',{name:'Графа 36'});
   for(const [key,code] of [['preferenceFee','ОО'],['preferenceDuty','ОО'],['preferenceExcise','Z'],['preferenceVat','ОО']])await pick(dialog,`goods/goods-1/${key}`,code);
-  await expect(value).toHaveValue('ООООZОО');
+  await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(value).toHaveValue('ООООZОО');
 }));
 
-test('graph 32 is the goods number in the header; graph 39 says "Нет"; graph B toggle is "Нет"',()=>withPage(async page=>{
+test('graph 32 is the goods number in the header; graphs 39 and B show the answers «Нет» of the «Вопросы» tab',()=>withPage(async page=>{
   await openTab(page,'goods');
   const second=page.locator('article.goods-block').nth(1);
   await expect(second.locator('.goods-head')).toContainText('Товар 2');
   await expect(page.locator('[id^="graph-32"]')).toHaveCount(0);
-  await expect(page.locator('#graph-39 [data-address="goods/goods-1/hasQuota"] select')).toHaveValue('no');
+  await expect(page.locator('#graph-39 .fact-answer')).toContainText('Нужна квота: Нет');
   const goods=(await draft(page)).goods;assert.equal(goods[1].ordinal,2);
   await openTab(page,'costs');
-  await expect(page.locator('[data-address="declaration/_/paymentFactsAvailable"] select')).toHaveValue('no');
+  await expect(page.locator('#section-payment .fact-answer')).toContainText('Подтверждение уплаты: Нет');
 },{goodsCount:2}));
 
 test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one or several containers in block 3 of graph 31',()=>withPage(async page=>{
@@ -184,6 +192,15 @@ test('graph 31 packaging: «Без упаковки» by default; ticked kinds o
   await pallet.getByRole('button',{name:'Добавить: Поддон'}).click();
   await expect.poll(async()=>(await draft(page)).packages.filter(row=>row.kind==='pallet').length).toBe(1);
   await expect(pallet.locator('.package-row')).toHaveCount(1);
+  // UI-06: an empty row goes at once with «×»; a filled row asks «Удалить запись?» first.
+  await pallet.getByRole('button',{name:'Добавить: Поддон'}).click();await expect(pallet.locator('.package-row')).toHaveCount(2);await expect(pallet.locator('.package-count')).toHaveText('2');
+  await pallet.locator('.package-row').last().getByRole('button',{name:/^Удалить:/}).click();await expect(pallet.locator('.package-row')).toHaveCount(1);
+  await expect(page.getByRole('dialog',{name:'Удалить запись?'})).toHaveCount(0);
+  const quantity=pallet.locator('.package-row').first().locator('[data-address$="/quantity"] textarea');await quantity.fill('3');await quantity.blur();
+  await expect.poll(async()=>(await draft(page)).packages.find(row=>row.kind==='pallet')?.quantity).not.toBeNull();
+  await pallet.locator('.package-row').first().getByRole('button',{name:/^Удалить:/}).click();
+  const askRow=page.getByRole('dialog',{name:'Удалить запись?'});await expect(askRow).toContainText('Поддон');
+  await askRow.getByRole('button',{name:'Отмена'}).click();await expect(askRow).toHaveCount(0);await expect(pallet.locator('.package-row')).toHaveCount(1);
   // Unticking «Поддон» with a row asks in a Modal; «Отмена» keeps it, «Удалить» deletes the row and closes the section.
   const ask=page.getByRole('dialog',{name:'Удалить строки упаковки?'});const tick=async()=>{if(await graph.getByRole('group',{name:'Вид упаковки'}).count()===0)await kinds.click();await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'}).click();};
   await tick();

@@ -3,6 +3,7 @@ import type {DocumentKind} from './DocumentKindSelector';
 import {ACCEPT} from './uploads';
 import {domId} from './FieldRow';
 import type {Entity,FieldChange,IntakeBlock,Session} from './types';
+import {Notification,focusElement} from './Notification';
 
 export type PendingRow={key:string;kind:DocumentKind};
 type Upload=Session['documents'][number];
@@ -48,7 +49,7 @@ function DocumentRecordRow({block,session,busy,onChange,onRemove}:{block:IntakeB
     {record?<><RecordInput part="number" type="text" record={record} session={session} busy={busy} onChange={onChange}/><RecordInput part="date" type="date" record={record} session={session} busy={busy} onChange={onChange}/></>
       :<span className="document-record-wait muted" role="cell">Номер и дата появятся после распознавания</span>}
     <span role="cell"><button type="button" className="icon-button" disabled={busy} aria-label={`Удалить документ ${block.code} (${block.label})`} onClick={()=>onRemove(block.id)}>×</button></span>
-    {issues.length>0&&<span className="document-record-errors field-error" role="alert">{issues.join('; ')}</span>}
+    {issues.length>0&&<Notification kind={warningOnly?'warning':'error'} id={`record-${block.id}|${issues.join('; ')}`} code={recordErrors[0]?.code} onOpen={()=>focusElement(record?domId(`document/${record.id}/number`):'')}><b>{block.code} · {name}. </b>{issues.join('; ')}</Notification>}
   </div>;
 }
 
@@ -67,6 +68,6 @@ function RecordInput({part,type,record,session,busy,onChange}:{part:'number'|'da
   // A number or date missing in the document is simply "н/д" or today's date: no source link and no "not found" mark.
   return <span className={`document-record-${part}`} role="cell" data-address={`document/${record.id}/${part}`}>
     <input id={domId(`document/${record.id}/${part}`)} aria-label={`${label} ${String(record.kind??'')}`} type={type} value={local} disabled={busy||saving} onChange={e=>setLocal(e.target.value)} onBlur={()=>void save()}/>
-    {error&&<span className="field-error">{error}</span>}
+    {error&&<Notification kind="error" id={`record-${record.id}-${part}|${error}`} onOpen={()=>focusElement(domId(`document/${record.id}/${part}`))}><b>{label}. </b>{error}</Notification>}
   </span>;
 }
