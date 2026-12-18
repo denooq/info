@@ -199,3 +199,18 @@ test('graph 18 lists the tractor with its trailer, graph 21 keeps the tractor on
     same(['944AKU11/994AQQ11', 'found'], [$arrival['selected']['value'], $arrival['status']]);
     same(['944AKU11', 'found'], [$border['selected']['value'], $border['status']]);
 });
+
+test('a field of one graph returned under another graph number is assembled into its own graph; shared fields are not guessed', function (): void {
+    $json = json_decode((string) file_get_contents(dirname(__DIR__) . '/fixtures/model-reply-sd20260995.json'), true, 512, JSON_THROW_ON_ERROR)['json'];
+    $before = assemblerField((new MappingAssembler())->assemble(assemblerOcr(), assemblerModel($json), '2026-12-03'), '35', 'goods.grossMass', 1);
+    truth($before['candidates'] !== [], 'The recorded answer has graph 35 candidates');
+    foreach ($json['candidates'] as &$candidate) {
+        if ($candidate['field'] === 'goods.grossMass') $candidate['graphId'] = '31';
+        if ($candidate['field'] === 'party.name' && $candidate['graphId'] === '8') $candidate['graphId'] = '31';
+    }
+    unset($candidate);
+    $mapping = (new MappingAssembler())->assemble(assemblerOcr(), assemblerModel($json), '2026-12-03');
+    $gross = assemblerField($mapping, '35', 'goods.grossMass', 1);
+    same(count($before['candidates']), count($gross['candidates'])); same($before['selected']['value'] ?? null, $gross['selected']['value'] ?? null);
+    truth(in_array('party.name', array_column(array_filter($mapping['unmatched'], fn($c) => $c['rejectReason'] === 'unknown_field'), 'field'), true));
+});

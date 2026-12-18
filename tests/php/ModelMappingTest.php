@@ -45,7 +45,7 @@ test('oversized set is split into declaration, parties and goods requests, each 
             'candidates' => [['graphId' => $graph, 'field' => $payload['fields'][0]['field'], 'value' => 'v' . $graph, 'documentCode' => '04021', 'quote' => 'q']],
         ];
     });
-    $mapping = new ModelMapping($provider, 110000);
+    $mapping = new ModelMapping($provider, 115000);
     $result = $mapping->run(modelMappingOcr(), (new FieldCatalog())->targets());
     same(['declaration', 'parties', 'goods'], array_column($result['requests'], 'group'));
     foreach ($provider->requests as $request) same(10, count($request['documents']));
