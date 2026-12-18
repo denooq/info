@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "customs-platform docs/forms/dt/DT-Structure.md @ e287c18",
+ "source": "customs-platform docs/forms/dt/DT-Structure.md @ 6d0085f",
  "note": "Copy of the prod tab map (tab, block, UI type per graph). Refresh from the prod table; tests/tab-map.test.mjs compares the MVP with it.",
  "rows": [
   {
@@ -50,7 +50,7 @@
   {
    "key": "Словарь фактов",
    "tab": "Вопросы",
-   "block": "По декларации; по товару N; таможенная стоимость",
+   "block": "По декларации; таможенная стоимость",
    "name": "Вопросы о фактах, которых нет в документах, и опросник ДТС",
    "level": "ДТ и товары",
    "ui": "UI-12",

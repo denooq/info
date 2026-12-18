@@ -12,7 +12,8 @@ test('errors map to the tab that shows their graph or address',()=>{
   assert.equal(tabOfError({address:'cost/cost-1/direction'}),'costs');
   assert.equal(tabOfError({address:'document/doc-1/number'}),'documents');
   assert.equal(tabOfError({address:'graph/23/_',graphId:'23'}),'costs');
-  assert.equal(tabOfError({address:'fact/quota:goods-1',graphId:'FACTS'}),'questions');
+  assert.equal(tabOfError({address:'fact/container',graphId:'FACTS'}),'questions');
+  assert.equal(tabOfError({address:'goods/goods-1/hasQuota',graphId:'39'}),'goods');
   assert.equal(tabOfError({address:'declaration/_/dtsRelationInfluence',graphId:'DTS'}),'questions');
 });
 

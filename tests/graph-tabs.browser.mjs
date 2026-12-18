@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
-import {openTab} from './support/tabs.mjs';
+import {answer,openTab} from './support/tabs.mjs';
 
 async function seed(page,count){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async n=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({goodsCount:n})});if(!response.ok)throw Error(await response.text());},count);await page.reload();await page.locator('#graph-2').waitFor();}
 const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft);
@@ -35,12 +35,12 @@ test('graph tabs: blocks per tab, graph 14 follows graph 8, graphs 8/9 refer to 
     await costs.getByRole('button',{name:'Удалить строку 1'}).click();await expect(page.locator('#section-cost')).toContainText('Расходов нет');
     // Payments: graph B shows the answer of «Есть подтверждение уплаты платежей?»; the link opens the question, «Да» opens the table.
     const paid=page.locator('[data-question="paid"]');
-    await page.locator('#section-payment').getByRole('button',{name:'Изменить на вкладке «Вопросы»'}).click();await expect(paid).toBeFocused();
-    await paid.getByRole('radio',{name:'Да'}).check();await expect(paid.locator('.value-status')).toHaveText('Введено вручную');
+    await page.locator('#section-payment').getByRole('button',{name:'Изменить на вкладке «Вопросы»'}).click();await expect(paid.locator('select')).toBeFocused();
+    await answer(page,'paid','Да');await expect(paid.locator('.value-status')).toHaveText('Введено вручную');
     await openTab(page,'costs');await expect(page.locator('#section-payment .fact-answer')).toContainText('Да');
     await page.getByRole('button',{name:'+ Добавить платёж',exact:true}).click();await expect(page.getByRole('table',{name:'Платёжные документы'}).locator('.entity-table-row:not(.entity-table-head)')).toHaveCount(1);
     // «Нет» would exclude the payment rows of graph B: a Modal asks first.
-    await openTab(page,'questions');await paid.getByRole('radio',{name:'Нет'}).click();
+    await openTab(page,'questions');await answer(page,'paid','Нет');
     const change=page.getByRole('dialog',{name:'Изменить ответ?'});await expect(change).toContainText('Графа B');await change.getByRole('button',{name:'Изменить ответ'}).click();
     await expect.poll(async()=>(await draft(page)).payments.length).toBe(0);
     await openTab(page,'costs');await expect(page.getByRole('button',{name:'+ Добавить платёж',exact:true})).toHaveCount(0);

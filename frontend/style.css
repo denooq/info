@@ -660,19 +660,17 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .conditional-field.is-unavailable { color: #9aa1ad; }
 .conditional-field.is-unavailable input, .conditional-field.is-unavailable select, .conditional-field.is-unavailable textarea, .conditional-field.is-unavailable button { cursor: not-allowed; }
 
-/* «Вопросы» tab (UI-12): question text, answers as radio buttons, dependent graphs grey on the right. */
+/* «Вопросы» tab (UI-12): questions as form fields in two columns, the answer in a select. */
 .questions-intro { margin: 0 0 16px; }
-.question-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 0; padding: 12px 16px; border: 0; border-bottom: 1px solid #eef0f3; min-inline-size: 0; scroll-margin-top: 80px; }
-.question-row:last-child { border-bottom: 0; }
-.question-row:focus { outline: 2px solid #3a6fd8; outline-offset: -2px; }
-.question-row.is-waiting { background: #fffaf2; }
-.question-row.is-unavailable { color: #8a919c; background: #f6f7f9; cursor: not-allowed; }
-.question-text { float: left; grid-column: 1; padding: 0; font-size: 13px; font-weight: 600; }
-.question-number { color: #5b6472; font-weight: 600; }
-.question-graphs { grid-column: 2; grid-row: 1; font-size: 12px; white-space: nowrap; }
-.question-options { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.question-option { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-.question-row.is-unavailable .question-option { cursor: not-allowed; }
-.question-options .value-status { margin-left: auto; }
+.questions-grid { padding: 10px 16px; }
+.question-field { scroll-margin-top: 80px; }
+.question-field.is-waiting select { border-color: #e0a040; background: #fffaf2; }
+.question-field.is-unavailable .field-label { color: #8a919c; }
+.question-field.is-unavailable select { cursor: not-allowed; }
 .fact-answer { margin: 0 0 8px; font-size: 13px; }
 .fact-answer .text-button { margin-left: 6px; }
+/* A question inside a graph (graph 39 on «Товары»): one column, the select shrinks with the card. */
+.question-field select { min-width: 0; max-width: 100%; }
+.question-field .field-input, .question-field .field-control { min-width: 0; }
+.graph-row .question-field, .graph-value .question-field { grid-template-columns: minmax(0, 1fr); }
+.question-field .value-status { overflow-wrap: anywhere; }

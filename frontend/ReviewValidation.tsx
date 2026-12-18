@@ -41,7 +41,8 @@ export function focusReviewIssue(issue:Issue,session:Session,registry:Registry):
   // The field may be on another tab: open it first, then scroll once it is rendered.
   window.dispatchEvent(new CustomEvent('customs-open-tab',{detail:tabOfError(issue)}));
   window.setTimeout(()=>{
-  const target=(scope==='fact'?document.getElementById(questionId(address.slice(5))):null) || document.getElementById(domId(address)) || document.getElementById(`graph-${issue.graphId??''}`) || document.getElementById(`calculation-goods-${entityId}`) || document.getElementById(sections[scope]?.id || 'section-declaration');
+  const quota=/^goods\/([^/]+)\/hasQuota$/.exec(address);
+  const target=(scope==='fact'?document.getElementById(questionId(address.slice(5))):quota?document.getElementById(questionId(`quota:${quota[1]}`)):null) || document.getElementById(domId(address)) || document.getElementById(`graph-${issue.graphId??''}`) || document.getElementById(`calculation-goods-${entityId}`) || document.getElementById(sections[scope]?.id || 'section-declaration');
   if(!target)return;
   for(let node:HTMLElement|null=target;node;node=node.parentElement)if(node instanceof HTMLDetailsElement)node.open=true;
   if(!target.hasAttribute('tabindex') && !/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(target.tagName))target.tabIndex=-1;

@@ -45,7 +45,7 @@ function placementOf(graphId) {
 
 /** Sections that are not graphs: the MVP place of each prod row keyed by its link text. */
 const SECTIONS={
-  'Словарь фактов':{tab:tabLabel('questions'),block:'По декларации; по товару N; таможенная стоимость',ui:'UI-12'},
+  'Словарь фактов':{tab:tabLabel('questions'),block:'По декларации; таможенная стоимость',ui:'UI-12'},
   'Расходы и вычеты':{tab:tabLabel('costs'),block:'Таможенная стоимость',ui:'UI-07'},
   'Декларация таможенной стоимости':{tab:tabLabel('costs'),block:'Таможенная стоимость',ui:'UI-07'},
 };

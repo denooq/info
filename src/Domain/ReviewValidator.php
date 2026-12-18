@@ -167,7 +167,9 @@ final class ReviewValidator
     {
         foreach(Facts::unanswered($draft) as $key) {
             [$fact,$goodsId]=array_pad(explode(':',$key,2),2,null);$index=$goodsId===null?false:array_search($goodsId,array_column($draft['goods'],'id'),true);
-            $this->error('fact/'.$key,self::FACTS_GRAPH,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'»'.($index===false?'':' для товара '.($index+1)).' на вкладке «Вопросы».');
+            // A goods question (quota) is answered in graph 39 on «Товары»; the declaration questions on «Вопросы».
+            if($goodsId!==null){$this->error('goods/'.$goodsId.'/hasQuota','39','FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» в графе 39.',true);continue;}
+            $this->error('fact/'.$key,self::FACTS_GRAPH,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» на вкладке «Вопросы».');
         }
         $unknown=fn(string $what):string=>$what.': ответ «Неизвестно». Уточните ответ на вкладке «Вопросы».';
         if(Facts::value($draft,'container')==='unknown')$this->error('graph/19/_','19','FACT_UNKNOWN',$unknown('Пересечение границы в контейнере'),true);
@@ -175,7 +177,7 @@ final class ReviewValidator
         if(Facts::value($draft,'delay')==='unknown')$this->error('graph/48/_','48','FACT_UNKNOWN',$unknown('Отсрочка или рассрочка платежей'),true);
         if(in_array(Facts::value($draft,'delay'),['deferral','installment'],true))$this->error('graph/48/_','48','DEFERMENT_UNSUPPORTED','Отсрочка и рассрочка платежей (графа 48) пока не оформляются в этой версии.',true);
         if(Facts::value($draft,'paid')==='unknown')$this->error('graph/B/_','B','FACT_UNKNOWN',$unknown('Подтверждение уплаты'),true);
-        foreach($draft['goods'] as $g)if(Facts::value($draft,'quota',$g['id'])==='unknown')$this->error('goods/'.$g['id'].'/hasQuota','39','FACT_UNKNOWN',$unknown('Квота на товар'),true);
+        foreach($draft['goods'] as $g)if(Facts::value($draft,'quota',$g['id'])==='unknown')$this->error('goods/'.$g['id'].'/hasQuota','39','FACT_UNKNOWN','Квота на товар: ответ «Неизвестно». Уточните ответ в графе 39.',true);
     }
 
     /** Sum of graph 35 against the waybill gross, sum of graph 38 against the packing list net. */

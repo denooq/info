@@ -68,10 +68,14 @@ test('tabs: documents first, then the questions; the graph tabs open together an
     $s['draft']['facts']['container'] = $s['draft']['facts']['delay'] = ['value' => 'unknown', 'source' => 'user', 'evidenceIds' => []];
     $s['draft'] = GraphDefaults::apply($s['draft']);
     same(['ok', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
-    // A new goods item brings a new quota question: «Вопросы» waits, the graph tabs stay open, the calculation is closed.
+    // A new goods item brings a quota question to graph 39 on «Товары»: «Вопросы» stays answered, the graph tabs stay open,
+    // the unanswered quota is a blocking error of graph 39 and closes the calculation.
     $s['draft']['goods'][] = ['id' => 'goods-2', ...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('goods')];
+    same(['ok', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
+    same(['goods/goods-2/hasQuota|blocking'], factErrors($s, 'FACT_REQUIRED'));
+    // A declaration question that appears later puts «Вопросы» back to waiting; the graph tabs stay open.
+    unset($s['draft']['facts']['delay']);
     same(['wait', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
-    same(['fact/quota:goods-2|blocking'], factErrors($s, 'FACT_REQUIRED'));
 });
 
 test('an answer that excludes filled graphs needs a confirmation; then graph 19 and the containers of graph 31 are cleared', function (): void {

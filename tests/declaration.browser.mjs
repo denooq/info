@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {authCookie,newContext,newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
-import {openTab,pickSource,toCalculation} from './support/tabs.mjs';
+import {answer,openTab,pickSource,toCalculation} from './support/tabs.mjs';
 
 test('DTS questionnaire on «Вопросы» defaults to "Нет", 7a unlocks 7b/7c; the calculation tab reconciles payments and serves the printed PDF',async()=>{
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
@@ -13,11 +13,11 @@ test('DTS questionnaire on «Вопросы» defaults to "Нет", 7a unlocks 7
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'},authCookie(fixture.authToken)]);
   const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');await page.locator('#graph-2').waitFor();await openTab(page,'questions');
   const related=page.locator('[data-question="dtsRelatedParties"]');const influence=page.locator('[data-question="dtsRelationInfluence"]');
-  await expect(related.getByRole('radio',{name:'Нет'})).toBeChecked();await expect(influence).toBeDisabled();
-  await related.getByRole('radio',{name:'Да'}).check();await expect(influence).toBeEnabled({timeout:20000});
-  await related.getByRole('radio',{name:'Нет'}).check();await expect(influence).toBeDisabled({timeout:20000});
+  await expect(related.locator('select')).toHaveValue('no');await expect(influence.locator('select')).toBeDisabled();
+  await answer(page,'dtsRelatedParties','Да');await expect(influence.locator('select')).toBeEnabled({timeout:20000});
+  await answer(page,'dtsRelatedParties','Нет');await expect(influence.locator('select')).toBeDisabled({timeout:20000});
   // Payment facts: one payment document of 1000 KZT against the fee leaves an underpayment.
-  await page.locator('[data-question="paid"]').getByRole('radio',{name:'Да'}).check();await openTab(page,'costs');
+  await answer(page,'paid','Да');await openTab(page,'costs');
   await page.getByRole('button',{name:'+ Добавить платёж',exact:true}).click();
   const payment=page.getByRole('table',{name:'Платёжные документы'}).locator('.entity-table-row:not(.entity-table-head)').first();await payment.waitFor();
   const code=payment.locator('[data-address$="/code"] input[role="combobox"]');await code.fill('1010');await page.getByRole('option',{name:/^1010/}).first().click();
