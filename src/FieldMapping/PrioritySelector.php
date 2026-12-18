@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Customs\FieldMapping;
 
 /**
- * Deterministic choice among verified candidates by the graph's document priority (graph-priorities.v3.json).
+ * Deterministic choice among verified candidates by the graph's document priority (graph-priorities.v4.json).
  * Candidates from documents outside the priority are chosen only when no priority document gave a value.
  */
 final class PrioritySelector

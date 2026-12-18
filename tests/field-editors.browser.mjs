@@ -184,17 +184,20 @@ test('graph 31 packaging: «Без упаковки» by default; ticked kinds o
   await pallet.getByRole('button',{name:'Добавить: Поддон'}).click();
   await expect.poll(async()=>(await draft(page)).packages.filter(row=>row.kind==='pallet').length).toBe(1);
   await expect(pallet.locator('.package-row')).toHaveCount(1);
-  // Unticking «Поддон» with a row asks; «Отмена» keeps it, OK deletes the row and closes the section.
-  await kinds.click();
-  page.once('dialog',dialog=>{assert.match(dialog.message(),/Поддон/);void dialog.dismiss();});
-  await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'}).click();
-  await expect(graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'})).toBeChecked();
+  // Unticking «Поддон» with a row asks in a Modal; «Отмена» keeps it, «Удалить» deletes the row and closes the section.
+  const ask=page.getByRole('dialog',{name:'Удалить строки упаковки?'});const tick=async()=>{if(await graph.getByRole('group',{name:'Вид упаковки'}).count()===0)await kinds.click();await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'}).click();};
+  await tick();
+  await expect(ask).toContainText('Поддон');await expect(ask.getByRole('button',{name:'Удалить'})).toBeFocused();
+  await ask.getByRole('button',{name:'Отмена'}).click();await expect(ask).toHaveCount(0);
   assert.equal((await draft(page)).packages.filter(row=>row.kind==='pallet').length,1);
-  page.once('dialog',dialog=>void dialog.accept());
-  await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Поддон'}).click();
+  await expect(graph.getByRole('region',{name:'Поддон'})).toHaveCount(1);
+  await tick();await page.keyboard.press('Escape');await expect(ask).toHaveCount(0);
+  assert.equal((await draft(page)).packages.filter(row=>row.kind==='pallet').length,1);
+  await tick();await ask.getByRole('button',{name:'Удалить'}).click();
   await expect.poll(async()=>(await draft(page)).packages.filter(row=>row.kind==='pallet').length).toBe(0);
   await expect(graph.getByRole('region',{name:'Поддон'})).toHaveCount(0);
   // «Без упаковки» again: the places and the words.
+  if(await graph.getByRole('group',{name:'Вид упаковки'}).count()===0)await kinds.click();
   await graph.getByRole('group',{name:'Вид упаковки'}).getByRole('checkbox',{name:'Без упаковки'}).click();
   await expect(value).toHaveValue('1 БЕЗ УПАКОВКИ');
 },{goodsCount:1,noPackages:true}));

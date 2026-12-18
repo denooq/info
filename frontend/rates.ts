@@ -30,7 +30,7 @@ export type RateLineItem={currency:string;value:string;date:string;manual:boolea
 export function rateLine(draft:RateDraft,fieldStates:Record<string,{status?:string}|undefined>):{date:string;items:RateLineItem[]} {
   const date=String(draft.declaration.signatureDate||'');
   const items=neededCurrencies(draft).map(currency=>{
-    const quote=draft.rates.find(rate=>String(rate.currency).toUpperCase()===currency&&rate.date===date&&rate.confirmed===true&&!!rate.source);
+    const quote=draft.rates.find(rate=>String(rate.currency).toUpperCase()===currency&&rate.date===date&&rate.value!=null&&rate.value!==''&&!!rate.source);
     const value=quote?perUnit(quote.value,quote.nominal):'';
     return {currency,value:formatRate(value),date:quote?displayDate(quote.date):'',manual:!!quote&&(fieldStates[`rate/${quote.id}/value`]?.status==='manual'||quote.source==='manual')};
   });

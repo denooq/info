@@ -56,7 +56,7 @@ test('real HTTP adds review rows, renews activity cookies and retains documents 
     result=await call('/api/session');assert.equal(result.response.status,200,'The original two-minute deadline must not end an active session');state=result.payload;
     result=await call('/api/draft','PATCH',{revision:state.dataRevision,changes:[{fieldId:'declaration.invoiceCurrency',value:'KRW'}]});assert.equal(result.response.status,200);state=result.payload;
     result=await call('/api/rates','POST',{revision:state.dataRevision});assert.equal(result.response.status,200,JSON.stringify(result.payload));state=result.payload;
-    const won=state.draft.rates.find(rate=>rate.currency==='KRW');assert.equal(won.value,'34.32');assert.equal(won.nominal,'100');assert.equal(won.confirmed,true);
+    const won=state.draft.rates.find(rate=>rate.currency==='KRW');assert.equal(won.value,'34.32');assert.equal(won.nominal,'100');assert.equal(won.confirmed,undefined);assert.ok(won.source);
     assert.equal(state.exchangeRates.date,'2026-10-28');assert.equal(state._nbkCache,undefined);
     for(const [scope,collection] of [['rate','rates'],['cost','costs'],['payment','payments']]) {
       const count=state.draft[collection].length;

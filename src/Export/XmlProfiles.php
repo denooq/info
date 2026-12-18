@@ -40,7 +40,12 @@ final class XmlProfiles
         foreach(['DepartureCountryDetails'=>'dispatchCountry','DestinationCountryDetails'=>'destinationCountry','TradeCountryDetails'=>'tradeCountry'] as $name=>$key)$this->country($x,$s,$name,$v[$key]);
         $delivery=$x->add($s,'cacdo:DeliveryTermsDetails');$x->add($delivery,'casdo:DeliveryTermsCode',$v['deliveryCode'],['codeListId'=>'2014']);$x->add($delivery,'casdo:PlaceName',$v['deliveryPlace']);
         $this->amount($x,$s,'CAValueAmount',$c['totals']['invoiceTotal'],$v['invoiceCurrency']);
-        foreach(['ConsignorDetails'=>'consignor','ConsigneeDetails'=>'consignee','FinancialSettlementSubjectDetails'=>'financial'] as $name=>$role)$this->subject($x,$s,'cacdo:'.$name,$this->party($d,$role));
+        // Graphs 8 and 9 equal to graph 14 are not repeated: the element carries only EqualIndicator = 1 (Решение № 257, DT-08, DT-09).
+        $same14=$this->sameAs14($snapshot);
+        foreach(['ConsignorDetails'=>['consignor',null],'ConsigneeDetails'=>['consignee','8'],'FinancialSettlementSubjectDetails'=>['financial','9']] as $name=>[$role,$graph]) {
+            if($graph!==null&&in_array($graph,$same14,true)){$x->add($x->add($s,'cacdo:'.$name),'casdo:EqualIndicator','1');continue;}
+            $this->subject($x,$s,'cacdo:'.$name,$this->party($d,$role));
+        }
         $this->amount($x,$s,'CustomsValueAmount',$c['totals']['customsValue'],'KZT');
         $origins=array_unique(array_column($d['goods'],'originCountry'));if(count($origins)===1)$this->country($x,$s,'OriginCountryDetails',array_values($origins)[0]);
         $nature=$x->add($s,'cacdo:TransactionNatureDetails');$x->add($nature,'casdo:TransactionNatureCode',$v['transactionCode']);$x->add($nature,'casdo:TransactionFeatureCode',$v['transactionFeature']);
@@ -103,6 +108,12 @@ final class XmlProfiles
     {
         $s=$x->add($parent,$name);$x->add($s,'csdo:SubjectName',$p['name']);$x->optional($s,'csdo:SubjectBriefName',$p['briefName']);$x->optional($s,'csdo:TaxpayerId',$p['taxId']);
         $address=$x->add($s,'ccdo:SubjectAddressDetails');$x->add($address,'csdo:UnifiedCountryCode',$p['country'],['codeListId'=>'2021']);foreach(['RegionName'=>'region','CityName'=>'city','StreetName'=>'street'] as $name=>$key)$x->optional($address,'csdo:'.$name,$p[$key]);
+    }
+    /** Graph ids (8, 9) whose text equals graph 14 in the snapshot. */
+    private function sameAs14(array $snapshot):array
+    {
+        $data=$snapshot['data'];
+        return (new \Customs\Domain\CompactGraphs())->sameAs14([...$data,'dataRevision'=>$data['dataRevision']??($data['calculation']['dataRevision']??0),'evidence'=>$data['evidence']??[],'candidates'=>$data['candidates']??[]]);
     }
     private function party(array $draft,string $role,array $seen=[]):array { if(isset($seen[$role]))throw new ApiError('PARTY_LINK','Циклическая ссылка участника.');$seen[$role]=true;foreach($draft['parties'] as $p)if($p['role']===$role)return $p['sameAsRole']===null?$p:$this->party($draft,$p['sameAsRole'],$seen);throw new ApiError('PARTY_REQUIRED','Нет участника '.$role); }
     private function country(XmlDocument $x,\DOMElement $p,string $name,string $code):void { $n=$x->add($p,'cacdo:'.$name);$x->add($n,'casdo:CACountryCode',$code,['codeListId'=>'2021']); }

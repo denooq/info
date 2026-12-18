@@ -82,7 +82,37 @@ final class CompactGraphs
         // Graphs 18/21: the format example follows the transport mode (graph 26 for 18, graph 25 for 21).
         foreach ($result as &$item) if ($item['entityId'] === null && in_array($item['graphId'], ['18','21'], true)) $item['hint'] = self::vehicleHint($this->transportRow($draft, $item['graphId'] === '18' ? 'arrival' : 'border')['mode'] ?? null);
         unset($item);
-        return $this->mirror($draft, $result);
+        return self::markSameAs14($this->mirror($draft, $result));
+    }
+
+    /** Graphs whose text is replaced by «см. графу 14 ДТ» when all their data equal graph 14 (Решение № 257, DT-08, DT-09). */
+    public const SAME_AS_14 = ['8', '9'];
+    public const SEE_14 = 'см. графу 14 ДТ';
+
+    /** Graphs 8 and 9 carry `sameAs14` = their text equals graph 14 after whitespace and case normalization. */
+    private static function markSameAs14(array $items): array
+    {
+        $graph14 = null;
+        foreach ($items as $item) if ($item['graphId'] === '14' && $item['entityId'] === null) $graph14 = (string)($item['value'] ?? '');
+        foreach ($items as &$item) if ($item['entityId'] === null && in_array($item['graphId'], self::SAME_AS_14, true))
+            $item['sameAs14'] = $graph14 !== null && self::sameText((string)($item['value'] ?? ''), $graph14);
+        unset($item);
+        return $items;
+    }
+
+    /** Equal party texts: both filled and equal after collapsing whitespace and ignoring case. */
+    public static function sameText(string $a, string $b): bool
+    {
+        $norm = fn(string $s) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($s)) ?? $s);
+        return $norm($a) !== '' && $norm($a) !== mb_strtolower(GraphProjection::UNAVAILABLE) && $norm($a) === $norm($b);
+    }
+
+    /** Graph ids (8, 9) that refer to graph 14 in this state. */
+    public function sameAs14(array $state): array
+    {
+        $ids = [];
+        foreach ($this->project($state) as $item) if (($item['sameAs14'] ?? false) === true) $ids[] = $item['graphId'];
+        return $ids;
     }
 
     /** Customs offices whose name holds the consignee city (Latin spelling transliterated): graph 29 suggestions. */
@@ -124,7 +154,7 @@ final class CompactGraphs
                 $address = Draft::address('goods', $goods['id'] ?? null, $field['key']);
                 $inputs[] = ['fieldId'=>$fieldId,'entityId'=>$goods['id'] ?? null,'address'=>$address,'value'=>$draft['invalidInputs'][$address]['raw'] ?? $goods[$field['key']] ?? null,'required'=>Conditions::evaluate($field['requiredWhen'], $goods),'label'=>$field['label']];
             }
-            $value = match ($block['id']) { 'description' => Graph31::descriptionText($goods), 'packaging' => Graph31::packagingText($draft, $goods), default => Graph31::containerText($draft, $goods) };
+            $value = match ($block['id']) { 'description' => Graph31::descriptionText($goods), 'packaging' => trim(Graph31::packagingText($draft, $goods) . (($tara = Graph31::taraText($draft, $goods)) !== '' ? ' 2.1. ' . $tara : '')), default => Graph31::containerText($draft, $goods) };
             $item = ['id'=>$block['id'],'title'=>$block['title'],'value'=>$value === '' ? null : $value,'inputs'=>$inputs];
             if ($block['id'] === 'packaging') $item['packages'] = Graph31::packages($draft, (string) ($goods['id'] ?? ''));
             if ($block['id'] === 'container') {
@@ -138,8 +168,11 @@ final class CompactGraphs
         return $result;
     }
 
-    /** Graph => source graph: the graph repeats its source until the user saves its own text. */
-    public const MIRRORS = ['9'=>'8', '14'=>'8', '21'=>'18'];
+    /**
+     * Graph => source graph: the graph repeats its source until the user saves its own text.
+     * Graph 9 is the party of the deal (DT-09) and does not repeat graph 8; graphs 8 and 9 refer to graph 14 instead.
+     */
+    public const MIRRORS = ['14'=>'8', '21'=>'18'];
 
     /** A graph without its own saved text shows the source graph text; its own choices stay selectable. */
     private function mirror(array $draft, array $items): array
@@ -296,11 +329,34 @@ final class CompactGraphs
 
     public static function originText(array $goods): ?string
     {
-        $codes = self::originCountries($goods);
-        if ($codes === []) return null;
-        if (count($codes) > 1) return 'РАЗНЫЕ';
+        $summary = self::originSummary($goods);
+        if ($summary === null || $summary['code'] === null) return $summary['name'] ?? null;
+        return $summary['code'] . ' — ' . $summary['name'];
+    }
+
+    /** Values of graph 34 that mean an origin established as unknown. */
+    public const UNKNOWN_ORIGINS = ['00', 'НЕИЗВЕСТНО'];
+
+    /**
+     * Graph 16 by RULE-16-01 of the production card: computed from graph 34 of every goods item. One country — its short
+     * name; several countries, or known and unknown together — «РАЗНЫЕ»; all unknown — «НЕИЗВЕСТНО». While any goods
+     * item has no origin yet the graph waits (null).
+     * @return ?array{code: ?string, name: string}
+     */
+    public static function originSummary(array $goods): ?array
+    {
+        if ($goods === []) return null;
+        $codes = [];
+        foreach ($goods as $row) {
+            $code = trim((string) ($row['originCountry'] ?? ''));
+            if ($code === '') return null;
+            $codes[in_array($code, self::UNKNOWN_ORIGINS, true) ? 'НЕИЗВЕСТНО' : $code] = true;
+        }
+        $codes = array_map('strval', array_keys($codes));
+        if (count($codes) > 1 || $codes[0] === 'РАЗНЫЕ') return ['code' => null, 'name' => 'РАЗНЫЕ'];
+        if ($codes[0] === 'НЕИЗВЕСТНО') return ['code' => null, 'name' => 'НЕИЗВЕСТНО'];
         $country = (new Classifiers())->country($codes[0]);
-        return $codes[0] . ($country === null ? '' : ' — ' . $country['name']);
+        return ['code' => $codes[0], 'name' => $country['name'] ?? $codes[0]];
     }
 
     public static function address(string $graphId, ?string $entityId): string { return 'graph/'.$graphId.'/'.($entityId ?? '_'); }

@@ -261,8 +261,7 @@
         "rate.value",
         "rate.nominal",
         "rate.date",
-        "rate.source",
-        "rate.confirmed"
+        "rate.source"
       ]
     },
     {
@@ -339,7 +338,6 @@
         "goods.productionDate",
         "goods.descriptionQuantity",
         "goods.descriptionUnit",
-        "goods.partialPlaceCount",
         "goods.noPackage",
         "goods.packageKinds",
         "goods.palletKind",
@@ -6110,38 +6108,6 @@
       "unit": null
     },
     {
-      "id": "rate.confirmed",
-      "key": "confirmed",
-      "scope": "rate",
-      "label": "Курс подтверждён",
-      "type": "boolean",
-      "acquisition": [
-        "manual",
-        "reference"
-      ],
-      "dtGraphs": [
-        "23"
-      ],
-      "rule": "DT:15(23);DTS-1:11",
-      "requiredWhen": true,
-      "validWhen": [],
-      "sourceHints": [],
-      "pdf": {
-        "document": "dt",
-        "graphs": [
-          "23"
-        ]
-      },
-      "xml": {
-        "dt": {
-          "status": "pending-xsd",
-          "path": null,
-          "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
-        }
-      },
-      "unit": null
-    },
-    {
       "id": "goods.dutyRate",
       "key": "dutyRate",
       "scope": "goods",
@@ -8055,48 +8021,6 @@
             "spreadsheet"
           ],
           "requisite": "Единица количества в описании",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": true
-        }
-      ],
-      "pdf": {
-        "document": "dt",
-        "graphs": [
-          "31"
-        ]
-      },
-      "xml": {
-        "dt": {
-          "status": "pending-xsd",
-          "path": null,
-          "reason": "Сведение графы 31 входит в текст описания; отдельный элемент не подтверждён официальной XSD."
-        }
-      },
-      "section": "goods"
-    },
-    {
-      "id": "goods.partialPlaceCount",
-      "key": "partialPlaceCount",
-      "scope": "goods",
-      "label": "Частично занятые места",
-      "type": "integer",
-      "acquisition": [
-        "extract",
-        "manual"
-      ],
-      "dtGraphs": [
-        "31"
-      ],
-      "rule": "DT:15(31)",
-      "requiredWhen": false,
-      "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "packing-list",
-            "transport"
-          ],
-          "requisite": "Количество частично занятых грузовых мест",
           "requiresRoleMatch": false,
           "requiresGoodsMatch": true
         }

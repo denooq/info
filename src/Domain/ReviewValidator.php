@@ -78,7 +78,7 @@ final class ReviewValidator
             if(count($rates)!==1)$this->error('graph/23/_','23','RATE_REQUIRED','Нужен один курс '.$currency.' на дату составления. Получите курсы НБК или заполните ручной резерв.');
             foreach($rates as $rate) {
                 if(($rate['date']??null)!==$draft['declaration']['signatureDate'])$this->error('graph/23/_','23','RATE_DATE','Курс должен соответствовать дате составления.');
-                if(($rate['confirmed']??null)!==true)$this->error('rate/'.$rate['id'].'/confirmed','23','RATE_CONFIRM','Подтвердите курс и источник.');
+                if(($rate['value']??null)===null||($rate['nominal']??null)===null)$this->error('graph/23/_','23','RATE_REQUIRED','Нет курса '.$currency.' на дату составления. Получите курс НБРК или, при сбое источника, введите курс вручную с обоснованием.');
             }
         }
         $this->reconcile($state);
@@ -134,7 +134,7 @@ final class ReviewValidator
     private function reconcile(array $state):void
     {
         $draft=$state['draft'];
-        // Graph 16 is never taken from graph 15: without origin countries of the goods it waits for the user.
+        // Graph 16 is computed from graph 34 (RULE-16-01). VAL-16-03: no goods item has an origin yet.
         if($draft['goods']!==[]&&CompactGraphs::originCountries($draft['goods'])===[])
             $this->error('graph/16/_','16','ORIGIN_REQUIRED','Страна происхождения не определена: укажите страну происхождения товаров в графе 34.');
         $destination=$draft['declaration']['destinationCountry']??null;

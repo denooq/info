@@ -120,7 +120,7 @@ test('air transport keeps the container sizes unknown', function (): void {
 test('package rows are seeded once from the document names and the graph 31 text has three blocks', function (): void {
     $s = completeDraftState();
     $g =& $s['draft']['goods'][0];
-    foreach (['tradeMark','model','article','grade','standard','material','composition','characteristics','productionDate','partialPlaceCount'] as $key) $g[$key] = null;
+    foreach (['tradeMark','model','article','grade','standard','material','composition','characteristics','productionDate'] as $key) $g[$key] = null;
     $g['description'] = 'Клей'; $g['purpose'] = 'для дерева'; $g['manufacturer'] = 'ACME'; $g['brand'] = 'ACME';
     $g['packageKind'] = 'CARTONS'; $g['packageQuantity'] = 3; $g['palletKind'] = 'PALLET'; $g['palletQuantity'] = 1;
     $g['descriptionQuantity'] = '120'; $g['descriptionUnit'] = 'ШТ';
@@ -131,7 +131,7 @@ test('package rows are seeded once from the document names and the graph 31 text
     $text = Graph31::text($s['draft'], $s['draft']['goods'][0]);
     truth(str_starts_with($text, '1. КЛЕЙ (ДЛЯ ДЕРЕВА) ТОВАРНЫЙ ЗНАК ОТСУТСТВУЕТ МАРКА ACME МОДЕЛЬ ОТСУТСТВУЕТ'), $text);
     truth(str_contains($text, 'КОЛИЧЕСТВО 120 ШТ'), $text);
-    truth(str_contains($text, '2. 3 CT-3 ПОДДОН PX-1'), $text);
+    truth(str_contains($text, '2. 3 CT-3, 1/PX'), $text);
     truth(!str_contains($text, '3.'), 'No container block when graph 19 = 0');
     // The user removes a row: the next defaults do not bring it back.
     $s = (new Entities(new Registry()))->change($s, ['scope' => 'package', 'action' => 'remove', 'id' => $rows[1]['id']]);
@@ -143,7 +143,12 @@ test('package rows are seeded once from the document names and the graph 31 text
     errorCode('FIELD_CATALOG', fn() => (new Draft(new Registry()))->edit($s, 'package.code', $tara['id'], 'QQQ'));
     $s = (new Draft(new Registry()))->edit($s, 'package.code', $tara['id'], 'DR');
     $s = (new Draft(new Registry()))->edit($s, 'package.quantity', $tara['id'], '2');
-    truth(str_contains(Graph31::packagingText($s['draft'], $s['draft']['goods'][0]), 'ТАРА DR-2'));
+    same('DR', Graph31::taraText($s['draft'], $s['draft']['goods'][0]));
+    $s = (new Entities(new Registry()))->change($s, ['scope' => 'package', 'action' => 'add', 'goodsId' => 'goods-1', 'kind' => 'tara']);
+    $s = (new Draft(new Registry()))->edit($s, 'package.code', Graph31::packages($s['draft'], 'goods-1', 'tara')[1]['id'], 'BX');
+    same('DR,BX', Graph31::taraText($s['draft'], $s['draft']['goods'][0]));
+    truth(str_contains(Graph31::text($s['draft'], $s['draft']['goods'][0]), ' 2.1. DR,BX'));
+    truth(!str_contains(Graph31::packagingText($s['draft'], $s['draft']['goods'][0]), 'DR'));
     // Removing the goods item drops its packages.
     $s = (new Entities(new Registry()))->change($s, ['scope' => 'goods', 'action' => 'add']);
     $s = (new Entities(new Registry()))->change($s, ['scope' => 'goods', 'action' => 'remove', 'id' => 'goods-1']);
@@ -179,9 +184,13 @@ test('the packaging kind follows the package rows; nothing found means «Без 
     same(['package'], $packaging['inputs'][1]['value']);
 });
 
-test('partly filled places are kept in the data but not printed in block 2', function (): void {
+test('partly filled places are not entered: a saved value is dropped and block 2 holds only places and packaging', function (): void {
     $s = completeDraftState();
-    $s['draft']['goods'][0]['packageKind'] = 'CARTONS'; $s['draft']['goods'][0]['packageQuantity'] = 34; $s['draft']['goods'][0]['partialPlaceCount'] = 1;
+    $s['draft']['goods'][0]['partialPlaceCount'] = 1; $s['draft']['fieldStates']['goods/goods-1/partialPlaceCount'] = ['status' => 'manual'];
+    $s['draft'] = Customs\Storage\SessionMigration::withoutRemovedFields($s['draft']);
+    truth(!array_key_exists('partialPlaceCount', $s['draft']['goods'][0]));truth(!isset($s['draft']['fieldStates']['goods/goods-1/partialPlaceCount']));
+    truth(!in_array('goods.partialPlaceCount', array_column((new Registry())->fields(), 'id'), true));
+    $s['draft']['goods'][0]['packageKind'] = 'CARTONS'; $s['draft']['goods'][0]['packageQuantity'] = 34;
     $s['draft']['goods'][0]['palletKind'] = null;
     $s['draft'] = GraphDefaults::apply($s['draft']);
     $row = Graph31::packages($s['draft'], 'goods-1')[0];

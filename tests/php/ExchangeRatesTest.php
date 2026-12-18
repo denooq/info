@@ -45,14 +45,13 @@ test('official rates auto-fill every required currency, use the session cache, a
     $client=new NationalBankClient(function($url)use(&$calls){$calls++;truth(str_ends_with($url,'fdate=28.10.2026'));return ['status'=>200,'body'=>bankFixture()];});
     $service=new ExchangeRates($store,$client);$s=$service->refresh($s['id'],$s['dataRevision']);same(1,$calls);
     same(['KRW','USD'],ExchangeRates::required($s['draft']));same(2,count($s['draft']['rates']));
-    foreach($s['draft']['rates'] as $r){same(true,$r['confirmed']);same('2026-10-28',$r['date']);}
+    foreach($s['draft']['rates'] as $r){truth(!array_key_exists('confirmed',$r));same('2026-10-28',$r['date']);truth($r['value']!==null);}
     $valid=(new Validator(new Registry()))->validate($s);truth($valid['valid'],json_encode($valid['errors'],JSON_UNESCAPED_UNICODE));
     $s=$service->refresh($s['id'],$s['dataRevision']);same(1,$calls); // no repeated HTTPS for a cached date
     $usd=array_values(array_filter($s['draft']['rates'],fn($r)=>$r['currency']==='USD'))[0];$model=new Draft(new Registry());
     $s=$store->mutate($s['id'],$s['dataRevision'],fn($s)=>$model->edit($s,'rate.value',$usd['id'],'460'));
-    same(false,array_values(array_filter($s['draft']['rates'],fn($r)=>$r['currency']==='USD'))[0]['confirmed']);
     truth(in_array('RATE_MANUAL_BASIS',array_column((new Validator(new Registry()))->validate($s)['errors'],'code'),true));
-    $s=$store->mutate($s['id'],$s['dataRevision'],function($s)use($model,$usd){$s=$model->edit($s,'rate.source',$usd['id'],'Подтверждённое ручное основание');return $model->edit($s,'rate.confirmed',$usd['id'],true);});
+    $s=$store->mutate($s['id'],$s['dataRevision'],function($s)use($model,$usd){$s=$model->edit($s,'rate.source',$usd['id'],'Подтверждённое ручное основание');return $s;});
     $s=$service->refresh($s['id'],$s['dataRevision']);same(1,$calls);same(['USD'],$s['exchangeRates']['protectedManual']);
     same('460',array_values(array_filter($s['draft']['rates'],fn($r)=>$r['currency']==='USD'))[0]['value']);
     $s=$service->refresh($s['id'],$s['dataRevision'],true);same(2,$calls);same('455.63',array_values(array_filter($s['draft']['rates'],fn($r)=>$r['currency']==='USD'))[0]['value']);
@@ -61,10 +60,14 @@ test('official rates auto-fill every required currency, use the session cache, a
 
 test('manual exchange quote is stored atomically per currency unit and survives a later NBK refresh',function():void {
     [$store,$s]=bankState(['invoiceCurrency'=>'KRW']);$client=new NationalBankClient(fn()=>['status'=>200,'body'=>bankFixture()]);$service=new ExchangeRates($store,$client);$s=$service->refresh($s['id'],$s['dataRevision']);
-    $s=$store->mutate($s['id'],$s['dataRevision'],fn($current)=>$service->manual($current,'KRW','0.3432'));
-    $quote=array_values(array_filter($s['draft']['rates'],fn($row)=>$row['currency']==='KRW'))[0];same('0.3432',$quote['value']);same('1',$quote['nominal']);same('manual',$quote['source']);same(true,$quote['confirmed']);
+    // The NBK quote of the date is used without confirmation; a manual rate is refused while it exists.
+    errorCode('RATE_MANUAL_NOT_ALLOWED',fn()=>$service->manual($s,'KRW','0.3432','Сбой НБРК'));
+    $s=$store->mutate($s['id'],$s['dataRevision'],function($current){foreach($current['draft']['rates'] as &$r)if($r['currency']==='KRW'){unset($r['_nbk']);$r['value']=$r['nominal']=$r['source']=null;}unset($r);return $current;});
+    errorCode('RATE_REASON',fn()=>$service->manual($s,'KRW','0.3432','  '));
+    $s=$store->mutate($s['id'],$s['dataRevision'],fn($current)=>$service->manual($current,'KRW','0.3432','НБРК не опубликовал курс на дату'));
+    $quote=array_values(array_filter($s['draft']['rates'],fn($row)=>$row['currency']==='KRW'))[0];same('0.3432',$quote['value']);same('1',$quote['nominal']);same('manual',$quote['source']);same('НБРК не опубликовал курс на дату',$quote['manualReason']);
     same('3432.00',(new Calculator())->convert('10000','KRW',[$quote]));$s=$service->refresh($s['id'],$s['dataRevision']);$quote=array_values(array_filter($s['draft']['rates'],fn($row)=>$row['currency']==='KRW'))[0];same('0.3432',$quote['value']);same(['KRW'],$s['exchangeRates']['protectedManual']);
-    errorCode('RATE_VALUE',fn()=>$service->manual($s,'KRW','0'));
+    errorCode('RATE_VALUE',fn()=>$service->manual($s,'KRW','0','Сбой'));
 });
 
 test('date changes do not use another days quotes and provider failure leaves editable missing values',function():void {
@@ -72,7 +75,7 @@ test('date changes do not use another days quotes and provider failure leaves ed
     $s=$service->refresh($s['id'],$s['dataRevision']);$model=new Draft(new Registry());
     $s=$store->mutate($s['id'],$s['dataRevision'],fn($s)=>$model->edit($s,'declaration.signatureDate',null,'2026-10-29'));
     $s=$service->refresh($s['id'],$s['dataRevision']);same('error',$s['exchangeRates']['status']);same('NBK_DATE_MISMATCH',$s['exchangeRates']['error']['code']);
-    same('2026-10-29',$s['draft']['rates'][0]['date']);same(null,$s['draft']['rates'][0]['value']);same(null,$s['draft']['rates'][0]['nominal']);same(false,$s['draft']['rates'][0]['confirmed']);
+    same('2026-10-29',$s['draft']['rates'][0]['date']);same(null,$s['draft']['rates'][0]['value']);same(null,$s['draft']['rates'][0]['nominal']);truth(in_array('RATE_REQUIRED',array_column((new Validator(new Registry()))->validate($s)['errors'],'code'),true));
     [$store,$s]=bankState(['invoiceCurrency'=>'QQQ']);$service=new ExchangeRates($store,$client);$s=$service->refresh($s['id'],$s['dataRevision']);same(['QQQ'],$s['exchangeRates']['missingCurrencies']);same('incomplete',$s['exchangeRates']['status']);
     [$store,$s]=bankState();$service=new ExchangeRates($store,new NationalBankClient(fn()=>['status'=>503,'body'=>'unavailable']));$s=$service->refresh($s['id'],$s['dataRevision']);
     same('error',$s['exchangeRates']['status']);same('USD',$s['draft']['rates'][0]['currency']);same(null,$s['draft']['rates'][0]['value']);

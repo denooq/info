@@ -420,14 +420,12 @@
       "visibleInputs": [
         "rate.value",
         "rate.nominal",
-        "rate.source",
-        "rate.confirmed"
+        "rate.source"
       ],
       "typedBindings": [
         "rate.value",
         "rate.nominal",
-        "rate.source",
-        "rate.confirmed"
+        "rate.source"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -607,7 +605,6 @@
         "goods.descriptionUnit",
         "goods.productionDate",
         "goods.packageQuantity",
-        "goods.partialPlaceCount",
         "goods.packageKind",
         "goods.palletKind",
         "goods.palletQuantity",

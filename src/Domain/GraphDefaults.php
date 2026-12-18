@@ -14,8 +14,8 @@ final class GraphDefaults
         // Graphs 17/17a: Kazakhstan unless the user chose otherwise; another country of the documents is only a warning.
         if(!in_array($draft['fieldStates']['declaration/_/destinationCountry']['status']??null,['manual','selected'],true))self::set($draft,'declaration',null,'destinationCountry','KZ','profile');
         self::set($draft,'declaration',null,'goodsCount',count($draft['goods']),'rule');
-        $origins=CompactGraphs::originCountries($draft['goods']);
-        self::set($draft,'declaration',null,'originCountry',count($origins)===1?$origins[0]:null,'rule');
+        // Graph 16 is computed from graph 34 (RULE-16-01); only a single known country is stored as a code.
+        self::set($draft,'declaration',null,'originCountry',CompactGraphs::originSummary($draft['goods'])['code']??null,'rule');
         self::fill($draft,'declaration',null,'transactionCode','010');
         self::fill($draft,'declaration',null,'transactionFeature','00');
         // Graph 54 place of signing and the graph B switch «Есть подтверждённые сведения об уплате» are defaults the user may change.
@@ -72,7 +72,8 @@ final class GraphDefaults
             if(($goods['invoiceValue']??null)===null)$complete=false;
             else try{$total=$total->plus($goods['invoiceValue']);}catch(\Throwable){$complete=false;}
         }
-        self::set($draft,'declaration',null,'invoiceTotal',$complete?(string)$total:null,'rule');
+        // Graph 22.2 = ROUND(sum of graph 42, 2) (DT-22 CALC); the invoice total is only compared (VAL-22-03).
+        self::set($draft,'declaration',null,'invoiceTotal',$complete?(string)$total->toScale(2,\Brick\Math\RoundingMode::HalfUp):null,'rule');
         // Graph 6 is one number; a single goods item carries all places of the shipment in graph 31.
         $packageCount=$draft['declaration']['packageCount']??null;
         if(count($draft['goods'])===1)self::fill($draft,'goods',$draft['goods'][0]['id'],'packageQuantity',is_int($packageCount)?$packageCount:null,'linked',self::PACKAGE_RULE);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Customs\Domain;
 
 /**
- * Document priority of each graph (resources/registry/graph-priorities.v3.json): ordered levels of document codes.
+ * Document priority of each graph (resources/registry/graph-priorities.v4.json): ordered levels of document codes.
  * Graphs of the user's field description rank every document code separately; other graphs keep one level per role.
  */
 final class GraphPriorities
@@ -13,7 +13,7 @@ final class GraphPriorities
 
     public static function data(): array
     {
-        return self::$data ??= json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/graph-priorities.v3.json'), true, 512, JSON_THROW_ON_ERROR);
+        return self::$data ??= json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/resources/registry/graph-priorities.v4.json'), true, 512, JSON_THROW_ON_ERROR);
     }
 
     /** @return list<array{rank: int, label: string, role: ?string, codes: list<string>}> */

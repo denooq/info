@@ -37,19 +37,26 @@ final class ExchangeRates
         }finally{flock($lock,LOCK_UN);fclose($lock);}
     }
 
-    public function manual(array $state,string $currency,string $rawValue): array
+    /**
+     * Manual rate (DT-22-23 CALC-22-01): only when the NBK source failed for this currency on the declaration date,
+     * with a stated reason. An NBK quote of the date is used without a confirmation.
+     */
+    public function manual(array $state,string $currency,string $rawValue,string $reason=''): array
     {
         $currency=strtoupper(trim($currency));$date=$state['draft']['declaration']['signatureDate']??null;
         if(!preg_match('/^[A-Z]{3}$/D',$currency)||!in_array($currency,self::required($state['draft']),true))throw new ApiError('RATE_CURRENCY','Выберите валюту, используемую в текущем расчёте.',422);
         if(!is_string($date)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date))throw new ApiError('RATE_DATE','Сначала задайте дату составления декларации.',422);
         try{$value=(new \Customs\Domain\Normalizer())->value(['type'=>'decimal'],$rawValue,null,'');if(BigDecimal::of($value)->compareTo(BigDecimal::zero())<=0)throw new \InvalidArgumentException();}
         catch(\Throwable){throw new ApiError('RATE_VALUE','Введите положительный курс за одну единицу валюты.',422);}
+        $reason=trim($reason);
+        if($reason===''||mb_strlen($reason)>500)throw new ApiError('RATE_REASON','Укажите обоснование ручного курса: почему курс НБРК не получен.',422);
         $draft=&$state['draft'];$model=new Draft(new Registry());$index=null;
         foreach($draft['rates'] as $i=>$row)if(strtoupper(trim((string)($row['currency']??'')))===$currency){$index=$i;break;}
+        if($index!==null&&($draft['rates'][$index]['_nbk']['date']??null)===$date)throw new ApiError('RATE_MANUAL_NOT_ALLOWED','Курс НБРК на дату декларации получен. Ручной курс вводится только при сбое источника.',422);
         if($index===null){$index=count($draft['rates']);$draft['rates'][]=['id'=>'rate-'.bin2hex(random_bytes(8)),...$model->row('rate')];}
-        $row=&$draft['rates'][$index];$row=array_replace($row,['currency'=>$currency,'value'=>$value,'nominal'=>'1','date'=>$date,'source'=>'manual','confirmed'=>true]);unset($row['_nbk'],$row);
+        $row=&$draft['rates'][$index];$row=array_replace($row,['currency'=>$currency,'value'=>$value,'nominal'=>'1','date'=>$date,'source'=>'manual','manualReason'=>$reason]);unset($row['_nbk'],$row['confirmed'],$row);
         $id=$draft['rates'][$index]['id'];$prefix='rate/'.$id.'/';
-        foreach(['value','nominal','source','confirmed'] as $key)$draft['fieldStates'][$prefix.$key]=DeclarationDate::meta('manual');
+        foreach(['value','nominal','source'] as $key)$draft['fieldStates'][$prefix.$key]=DeclarationDate::meta('manual');
         $state['calculation']=$state['confirmed']=$state['artifactSet']=null;
         if(($state['phase']??'')==='calculated')$state['phase']='reviewing';
         return $state;
@@ -69,7 +76,7 @@ final class ExchangeRates
             if(!$replaceManual && $manual && ($row['date']??null)===$date && ($row['value']??null)!==null && ($row['nominal']??null)!==null){$protected[]=$currency;unset($row);continue;}
             if($table===null && ($row['date']??null)===$date && ($row['value']??null)!==null && ($row['nominal']??null)!==null){unset($row);continue;}
             $quote=$table['rates'][$currency]??null;
-            $values=['currency'=>$currency,'value'=>$quote['value']??null,'nominal'=>$quote['nominal']??null,'date'=>$date,'source'=>$quote===null?null:$url,'confirmed'=>$quote!==null];
+            $values=['currency'=>$currency,'value'=>$quote['value']??null,'nominal'=>$quote['nominal']??null,'date'=>$date,'source'=>$quote===null?null:$url];unset($row['confirmed'],$row['manualReason']);
             $evidence=[];
             if($quote!==null) {
                 $proof=['currency'=>$currency,'date'=>$date,'value'=>$quote['value'],'nominal'=>$quote['nominal'],'url'=>$url,'sha256'=>$table['sha256']];$row['_nbk']=$proof;

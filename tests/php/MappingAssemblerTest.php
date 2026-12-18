@@ -30,7 +30,8 @@ test('recorded SD20260995 answer assembles into mapping.json that matches the re
     $keys = array_column($failed, 'key');
     sort($keys);
     // Known model/OCR gaps of the recorded answer, kept visible: CMR place count lost by OCR, declarant not cited from the invoice.
-    same(['graph 14 party.name', 'graph 6 declaration.packageCount'], $keys);
+    // The reference was written for the previous priority; the production cards take graphs 8, 18 and 35 from the waybill first.
+    same(['graph 14 party.name', 'graph 18 transport.registration', 'graph 35 goods.grossMass line 1', 'graph 6 declaration.packageCount', 'graph 8 party.name'], $keys);
     same('completed', $mapping['status']);
     same(Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION, $mapping['promptVersion']);
 });
@@ -39,7 +40,7 @@ test('mapping.json shows priority, every candidate with its check, the selection
     $mapping = (new MappingAssembler())->assemble(assemblerOcr(), assemblerModel(), '2026-12-03');
     $consignor = assemblerField($mapping, '2', 'party.name');
     same(['found', 'party/party-consignor/name', 'party-consignor'], [$consignor['status'], $consignor['address'], $consignor['entityId']]);
-    same(['transport', 'invoice', 'contract'], array_column($consignor['priority'], 'role'));
+    same(['transport', 'contract'], array_column($consignor['priority'], 'role'));
     same('priority 1 (transport)', $consignor['selected']['reason']);
     same('Shandong Xilong Machinery Equipment Co. LTD', $consignor['selected']['value']);
     truth(count($consignor['candidates']) >= 3 && array_filter($consignor['candidates'], static fn(array $c): bool => $c['documentCode'] === '04131') !== [], 'All candidates kept');
@@ -48,8 +49,8 @@ test('mapping.json shows priority, every candidate with its check, the selection
     same(['conflict', '3222329874', '04021'], [$article['status'], $article['selected']['value'], $article['selected']['documentCode']]);
     same('goods/goods-1/article', $article['address']);
     $truck = assemblerField($mapping, '18', 'transport.registration');
-    // Graph 18: the transit declaration (09013) comes before the road waybill.
-    same(['553AJD19/05ADS19', '09013', 'conflict'], [$truck['selected']['value'], $truck['selected']['documentCode'], $truck['status']]);
+    // Graph 18: the road waybill comes before the transit declaration (09013); the different transit number stays a conflict.
+    same(['553AID19', '02016', 'conflict'], [$truck['selected']['value'], $truck['selected']['documentCode'], $truck['status']]);
     same('not_applicable', assemblerField($mapping, '3', null)['status']);
     same('calculated', assemblerField($mapping, '12', null)['status']);
     same(['provider', 'model', 'usage'], array_keys(array_intersect_key($mapping, array_flip(['provider', 'model', 'usage']))));

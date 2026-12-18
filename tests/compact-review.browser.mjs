@@ -17,9 +17,9 @@ test('compact review uses one desktop column, single values without choice butto
   const graphs = JSON.parse(await readFile('resources/registry/graphs.im40.v2.json', 'utf8'));
   const editors = JSON.parse(await readFile('resources/registry/graph-editors.im40.v3.json', 'utf8'));
   session.draft.declaration.invoiceCurrency = 'USD';
-  session.draft.rates = [{ id: 'rate-usd', currency: 'USD', value: '34.32', nominal: '100', date: '2026-11-23', source: 'https://nationalbank.kz', confirmed: true }];
+  session.draft.rates = [{ id: 'rate-usd', currency: 'USD', value: '34.32', nominal: '100', date: '2026-11-23', source: 'https://nationalbank.kz' }];
   session.draft.fieldStates['rate/rate-usd/value'] = { status: 'nbk', candidateId: null, evidenceIds: [] };
-  session.draft.rates.push({ id: 'rate-cny', currency: 'CNY', value: '64.5', nominal: '1', date: '2026-11-23', source: 'https://nationalbank.kz', confirmed: true });
+  session.draft.rates.push({ id: 'rate-cny', currency: 'CNY', value: '64.5', nominal: '1', date: '2026-11-23', source: 'https://nationalbank.kz' });
   session.draft.fieldStates['rate/rate-cny/value'] = { status: 'nbk', candidateId: null, evidenceIds: [] };
   session.intake = { blocks: [{ id: 'blk-invoice', fileId: 'file-invoice', fromPage: 1, toPage: 1, code: '04021', name: 'Счет-фактура (инвойс) к договору', origin: 'auto', label: 'инвойс.pdf', recordId: 'record-invoice' }], pending: false, error: null };
   session.documents = [{ id: 'file-invoice', name: 'инвойс.pdf', mime: 'application/pdf', size: 1024, pages: 1, status: 'recognized', documentKind: '04021' }];
@@ -55,7 +55,7 @@ test('compact review uses one desktop column, single values without choice butto
       if (pathname === '/api/rates/manual') {
         const body = route.request().postDataJSON();
         const quote = session.draft.rates.find(rate => rate.currency === body.currency);
-        Object.assign(quote, { value: body.value, nominal: '1', source: 'manual', confirmed: true });
+        assert.ok(body.reason); Object.assign(quote, { value: body.value, nominal: '1', source: 'manual', manualReason: body.reason });
         session.draft.fieldStates[`rate/${quote.id}/value`] = { status: 'manual', candidateId: null, evidenceIds: [] };
         session.dataRevision++; session.graphProjection.dataRevision = session.dataRevision;
         return route.fulfill({ json: session });
@@ -129,9 +129,16 @@ test('compact review uses one desktop column, single values without choice butto
     await page.setViewportSize({ width: 1280, height: 960 });
     const rateRows = page.locator('#graph-23 .graph-rate-row'); await expect(rateRows).toHaveCount(2);
     const [cnyBox, usdBox] = await Promise.all([rateRows.nth(0).boundingBox(), rateRows.nth(1).boundingBox()]); assert.ok(Math.abs(cnyBox.y - usdBox.y) < 2, 'rates share one line');
-    await expect(page.locator('#graph-23 .graph-rate-source')).toHaveText('НБК на 23.11.2026'); assert.equal(await page.locator('#graph-23').getByText('НБК', { exact: false }).count(), 1);
+    await expect(page.locator('#graph-23 .graph-rate-source')).toHaveText('НБРК на 23.11.2026'); assert.equal(await page.locator('#graph-23').getByText('НБРК', { exact: false }).count(), 1);
     await page.setViewportSize({ width: 1440, height: 960 });
-    await usdRate.fill('450.123'); await usdRate.press('Tab'); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
+    // The NBK rate needs no confirmation and is read-only; a manual rate only after a source failure, with a reason.
+    await expect(usdRate).toHaveAttribute('readonly', ''); await expect(page.getByLabel('Обоснование курса USD')).toHaveCount(0);
+    const usd = session.draft.rates.find(rate => rate.id === 'rate-usd'); Object.assign(usd, { value: null, nominal: null, source: null }); session.draft.fieldStates['rate/rate-usd/value'] = { status: 'missing', candidateId: null, evidenceIds: [] };
+    await page.reload(); await openTab(page, 'costs');
+    await expect(rateRows.filter({ has: usdRate })).toContainText('Курс НБРК не получен'); await expect(usdRate).not.toHaveAttribute('readonly', '');
+    const reason = page.getByLabel('Обоснование курса USD');
+    await usdRate.fill('450.123'); await reason.focus(); await reason.blur(); await expect(page.locator('#graph-23 [role="alert"]')).toContainText('Укажите обоснование');
+    await reason.fill('НБРК недоступен'); await reason.blur(); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную при сбое НБРК'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
     // Goods: gross mass alternatives are offered in the source panel, by click only.
     await openTab(page, 'goods');
     const gross = page.locator('[data-address="goods/goods-1/grossMass"]'); const panel = page.getByRole('dialog', { name: 'Источники значения' });

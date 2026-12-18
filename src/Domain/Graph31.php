@@ -293,18 +293,27 @@ final class Graph31
         return array_values(array_filter($draft['packages'] ?? [], fn(array $row): bool => ($row['goodsId'] ?? null) === $goodsId && ($kind === null || ($row['kind'] ?? null) === $kind)));
     }
 
-    /** Block 2: places, packages with quantities, pallets and packaging («1 CT-1», «2 BX-2 ПОДДОН PX-1», «1 БЕЗ УПАКОВКИ»). */
+    /**
+     * Block 2 (Решение № 257, DT-Goods): places, packages «код-количество», pallets «количество/код»
+     * («3 CT-3, 1/PX», «1 БЕЗ УПАКОВКИ»). Partly filled places are not entered; consumer packaging is block 2.1.
+     */
     public static function packagingText(array $draft, array $goods): string
     {
-        $rows = static fn(string $kind): string => implode(', ', array_map(fn(array $row): string => ($row['code'] ?? '?') . (is_int($row['quantity'] ?? null) ? '-' . $row['quantity'] : ''), self::packages($draft, $goods['id'], $kind)));
-        $parts = [];
         $places = $goods['packageQuantity'] ?? null;
-        if (is_int($places)) $parts[] = (string) $places;
-        if ($goods['noPackage'] ?? false) return implode(' ', [...$parts, 'БЕЗ УПАКОВКИ']);
-        if (($text = $rows('package')) !== '') $parts[] = $text;
-        if (($text = $rows('pallet')) !== '') $parts[] = 'ПОДДОН ' . $text;
-        if (($text = $rows('tara')) !== '') $parts[] = 'ТАРА ' . $text;
-        return implode(' ', $parts);
+        $head = is_int($places) ? (string) $places : '';
+        if ($goods['noPackage'] ?? false) return trim($head . ' БЕЗ УПАКОВКИ');
+        $rows = [];
+        foreach (self::packages($draft, $goods['id'], 'package') as $row) $rows[] = ($row['code'] ?? '?') . (is_int($row['quantity'] ?? null) ? '-' . $row['quantity'] : '');
+        foreach (self::packages($draft, $goods['id'], 'pallet') as $row) $rows[] = (is_int($row['quantity'] ?? null) ? $row['quantity'] . '/' : '') . ($row['code'] ?? '?');
+        return trim($head . ' ' . implode(', ', $rows));
+    }
+
+    /** Block 2.1: codes of the consumer or individual packaging, comma-separated without spaces («BX,PU»). */
+    public static function taraText(array $draft, array $goods): string
+    {
+        if ($goods['noPackage'] ?? false) return '';
+        $codes = array_values(array_unique(array_filter(array_map(fn(array $row) => $row['code'] ?? null, self::packages($draft, $goods['id'], 'tara')))));
+        return implode(',', $codes);
     }
 
     /** Block 3: containers of the goods item with the load, or the graph 19 = 0 statement. */
@@ -316,11 +325,11 @@ final class Graph31
         return $numbers === [] ? '' : implode(', ', array_map(fn(string $n): string => $n . '/' . ($loads[$n] ?? '1'), $numbers));
     }
 
-    /** The whole graph 31 text: «1. описание 2. места и упаковка 3. контейнеры» (3 only when graph 19 = 1). */
+    /** The whole graph 31 text: «1. описание 2. места и упаковка 2.1. тара 3. контейнеры» (3 only when graph 19 = 1). */
     public static function text(array $draft, array $goods): string
     {
-        $blocks = [1 => self::descriptionText($goods), 2 => self::packagingText($draft, $goods)];
-        if (self::containerFlag($draft) === '1') $blocks[3] = self::containerText($draft, $goods);
+        $blocks = ['1' => self::descriptionText($goods), '2' => self::packagingText($draft, $goods), '2.1' => self::taraText($draft, $goods)];
+        if (self::containerFlag($draft) === '1') $blocks['3'] = self::containerText($draft, $goods);
         $parts = [];
         foreach ($blocks as $number => $text) if ($text !== '') $parts[] = $number . '. ' . $text;
         return implode(' ', $parts);

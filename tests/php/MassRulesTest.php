@@ -143,3 +143,14 @@ test('graph 36 hint when an origin certificate is loaded', function (): void {
     $hint = massCodes($s, 'PREFERENCE_CHECK');
     same(1, count($hint)); same(['36', 'warning'], [$hint[0]['graphId'], $hint[0]['severity']]);
 });
+
+test('graph 22.2 is the rounded sum of graph 42; an invoice total of 10 050,00 against 10 000,00 is only a warning', function (): void {
+    $s = completeDraftState(2);
+    $s['draft']['goods'][0]['invoiceValue'] = '4000.004'; $s['draft']['goods'][1]['invoiceValue'] = '6000';
+    $s['draft'] = Customs\Domain\GraphDefaults::apply($s['draft']);
+    same('10000.00', $s['draft']['declaration']['invoiceTotal']);
+    $s['sourceValues']['declaration/_/invoiceTotal'] = [['document' => '04021-invoice.pdf', 'documentCode' => '04021', 'value' => '10050.00']];
+    $mismatch = massCodes($s, 'INVOICE_TOTAL_MISMATCH');
+    same(1, count($mismatch)); same('warning', $mismatch[0]['severity'] ?? 'warning');
+    same('10000.00', Customs\Domain\GraphDefaults::apply($s['draft'])['declaration']['invoiceTotal']);
+});

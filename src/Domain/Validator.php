@@ -79,7 +79,7 @@ final class Validator
             if (isset($currencies[$r['currency'] ?? ''])) $this->error($a.'currency', 'RATE_DUPLICATE', 'Для валюты нужен один курс.');
             $currencies[$r['currency'] ?? ''] = true;
             if ($r['date'] !== $d['declaration']['calculationDate']) $this->error($a.'date', 'RATE_DATE', 'Дата курса должна совпадать с датой расчёта.');
-            if (($r['confirmed'] ?? null) !== true) $this->error($a.'confirmed', 'RATE_CONFIRM', 'Подтвердите курс и источник.');
+            if (($r['value'] ?? null) === null || ($r['nominal'] ?? null) === null) $this->error($a.'value', 'RATE_REQUIRED', 'Нет курса '.($r['currency'] ?? '').' на расчётную дату.');
             if(isset($r['_nbk']) && $r['value']!==null && $r['nominal']!==null) {
                 try{$changed=!BigDecimal::of($r['value'])->isEqualTo($r['_nbk']['value']) || !BigDecimal::of($r['nominal'])->isEqualTo($r['_nbk']['nominal']) || $r['date']!==$r['_nbk']['date'];}catch(\Throwable){$changed=true;}
                 if($changed && ($d['fieldStates'][$a.'source']['status']??'')!=='manual')$this->error($a.'source','RATE_MANUAL_BASIS','Курс отличается от полученного из НБК. Укажите основание ручной корректировки.');
