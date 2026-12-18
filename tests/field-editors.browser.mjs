@@ -71,12 +71,12 @@ test('graphs 20, 30 and 36 are edited with the pencil, saved as a whole with «�
   await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(value).toHaveValue('ООООZОО');
 }));
 
-test('graph 32 is the goods number in the header; graphs 39 and B show the answers «Нет» of the «Вопросы» tab',()=>withPage(async page=>{
+test('graph 32 is the goods number in the header; graph 39 asks the quota of its goods item, graph B shows the answer «Нет» of «Вопросы»',()=>withPage(async page=>{
   await openTab(page,'goods');
   const second=page.locator('article.goods-block').nth(1);
   await expect(second.locator('.goods-head')).toContainText('Товар 2');
   await expect(page.locator('[id^="graph-32"]')).toHaveCount(0);
-  await expect(page.locator('#graph-39 .fact-answer')).toContainText('Нужна квота: Нет');
+  await expect(page.locator('#graph-39 [data-question="quota:goods-1"] select')).toHaveValue('no');
   const goods=(await draft(page)).goods;assert.equal(goods[1].ordinal,2);
   await openTab(page,'costs');
   await expect(page.locator('#section-payment .fact-answer')).toContainText('Подтверждение уплаты: Нет');

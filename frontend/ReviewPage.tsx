@@ -15,12 +15,12 @@ import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry
 import {Notification} from './Notification';
 import {useConfirm} from './Modal';
 import {useGraphEditorBuffer} from './GraphEditorBuffer';
-import {FactAnswer} from './QuestionsTab';
+import {FactAnswer,QuestionField} from './QuestionsTab';
 
 const transportFailureLabels={timeout:'истекло время ожидания ответа',dns:'не удалось найти адрес сервера',connect:'не удалось установить соединение',tls:'ошибка защищённого соединения',send:'не удалось отправить запрос',receive:'ответ не получен',network:'сетевая ошибка'} as const;
 
 export type DataTab='parties'|'transport'|'goods'|'costs';
-type Props={session:Session;registry:Registry;tab:DataTab;busy:boolean;onQuestion:(key:string)=>void;onChange:(c:FieldChange)=>Promise<void>;onChanges:(c:FieldChange[])=>Promise<void>;onEntity:(b:Record<string,unknown>)=>Promise<void>;onTab:(tab:Tab)=>void;onCalculate:()=>void;onRates:()=>void;onManualRate:(currency:string,value:string,reason:string)=>Promise<void>;onRetryMapping:()=>void;ratesLoading:boolean;ratesError:string;errors:string[]};
+type Props={session:Session;registry:Registry;tab:DataTab;busy:boolean;onQuestion:(key:string)=>void;onAnswer:(key:string,value:string,exclude:boolean)=>Promise<void>;onChange:(c:FieldChange)=>Promise<void>;onChanges:(c:FieldChange[])=>Promise<void>;onEntity:(b:Record<string,unknown>)=>Promise<void>;onTab:(tab:Tab)=>void;onCalculate:()=>void;onRates:()=>void;onManualRate:(currency:string,value:string,reason:string)=>Promise<void>;onRetryMapping:()=>void;ratesLoading:boolean;ratesError:string;errors:string[]};
 
 /** One data tab of DT40: the graphs of the agreed blocks as rows; goods are listed as blocks one under another. */
 export function ReviewPage(props:Props) {
@@ -76,7 +76,9 @@ export function ReviewPage(props:Props) {
     const inputs=shown(item,item.inputs,goods);
     if(item.kind==='blocks'&&goods)return <GoodsBlocks item={item} goods={goods} busy={busy} issues={showValidationErrors?session.validation.errors:[]} render={fieldRow} renderRow={rowField} onChange={props.onChange} onEntity={entity}/>;
     // Graphs 19 and 39 show the answer of their question and a link to it instead of an own switch (DT-Facts, section 7).
-    if(item.graphId==='39'&&goods)return <FactAnswer session={session} factKey={`quota:${goods.id}`} label="Нужна квота:" onOpen={props.onQuestion}/>;
+    // The quota is a goods question: answered here, next to the TN VED code that decides it (DT-Facts, section 7).
+    const quota=item.graphId==='39'&&goods?session.questions?.find(q=>q.key===`quota:${goods.id}`):undefined;
+    if(quota)return <QuestionField question={quota} session={session} busy={busy} onAnswer={value=>props.onAnswer(quota.key,value,false)}/>;
     if(item.graphId==='19')return <><FactAnswer session={session} factKey="container" label="Пересечение границы:" onOpen={props.onQuestion}/><ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChange={props.onChange} onEntity={entity}/></>;
     if(item.graphId==='41'&&goods&&goods.additionalUnitRequired===false&&!item.value)return null;
     if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} onSave={props.onChanges} extra={<UnitChoice item={item} goods={goods} busy={busy}/>}/>;

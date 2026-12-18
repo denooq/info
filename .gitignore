@@ -11,3 +11,4 @@
 /sesssion.json
 *.log
 /config/allowed_users.txt
+/reference/examples/

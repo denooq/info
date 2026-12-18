@@ -60,6 +60,16 @@ final class Facts
     }
 
     /**
+     * Unanswered questions of the «Вопросы» tab: the declaration level only. A goods question (quota) is answered in its
+     * graph on «Товары», because a new TN VED code there can change it; it blocks the calculation, not the graph tabs.
+     * @return list<string>
+     */
+    public static function tabUnanswered(array $draft): array
+    {
+        return array_values(array_filter(self::unanswered($draft), fn(string $key): bool => !str_contains($key, ':')));
+    }
+
+    /**
      * Part of GraphDefaults: facts found in the documents become answers with the document as source, the answers are
      * written into the fields the graphs read, and the graph tabs open once every active question has an answer.
      */
@@ -82,7 +92,7 @@ final class Facts
         $delay = self::value($draft, 'delay');
         $draft['declaration']['deferment'] = in_array($delay, ['deferral', 'installment'], true) ? true : ($delay === 'no' ? false : null);
         $draft['fieldStates']['declaration/_/deferment'] = self::meta($draft, 'delay');
-        if (self::unanswered($draft) === []) $draft['graphsUnlocked'] = true;
+        if (self::tabUnanswered($draft) === []) $draft['graphsUnlocked'] = true;
         return $draft;
     }
 
@@ -202,7 +212,7 @@ final class Facts
         $reviewed = in_array($state['phase'] ?? '', ['reviewing', 'calculation', 'calculated'], true);
         $draft = GraphDefaults::apply($state['draft']);
         $open = $reviewed && ($draft['graphsUnlocked'] ?? true) === true;
-        $waiting = self::unanswered($draft) !== [];
+        $waiting = self::tabUnanswered($draft) !== [];
         return [
             'questions' => !$reviewed ? 'locked' : ($waiting ? 'wait' : 'ok'),
             'graphs' => $open ? 'open' : 'locked',
