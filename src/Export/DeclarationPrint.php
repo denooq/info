@@ -20,7 +20,6 @@ final class DeclarationPrint
 {
     /** Pixel grid of the reference page (920 px = 210 mm). */
     private const MM = 210 / 920;
-    private const SEE_14 = 'см. графу 14 ДТ';
 
     /** @return array<string,mixed> print model */
     public function model(array $state): array
@@ -41,7 +40,7 @@ final class DeclarationPrint
         $country = fn(?string $code): string => $code ? (string)($countries->country($code)['name'] ?? $code) : '';
         $d = $draft['declaration'];
         $graph14 = $text('14');
-        $party = fn(string $graph): string => self::same($text($graph), $graph14) ? self::SEE_14 : $text($graph);
+        $party = fn(string $graph): string => ($items[$graph.'/_']['sameAs14'] ?? false) === true ? CompactGraphs::SEE_14 : $text($graph);
         $rate = '';
         foreach ($draft['rates'] as $row) if (($row['currency'] ?? null) === ($d['invoiceCurrency'] ?? null)) $rate = self::decimal((string)$row['value'], 2);
         $goods = [];
@@ -85,7 +84,7 @@ final class DeclarationPrint
             'tradeCountry' => $text('11'),
             'customsValue' => self::decimal($calculation['totals']['customsValue'] ?? null, 2),
             'dispatchCountry' => $country($d['dispatchCountry'] ?? null), 'dispatchCode' => (string)($d['dispatchCountry'] ?? ''),
-            'originCountry' => self::origin($d['originCountry'] ?? null, $draft['goods'], $country),
+            'originCountry' => CompactGraphs::originSummary($draft['goods'])['name'] ?? '',
             'destinationCountry' => $country($d['destinationCountry'] ?? 'KZ'), 'destinationCode' => (string)($d['destinationCountry'] ?? 'KZ'),
             'arrival' => $text('18'), 'arrivalParts' => $transport('18'), 'container' => $text('19'),
             'delivery' => str_replace(';', '', $text('20')),
@@ -352,12 +351,6 @@ final class DeclarationPrint
 
     public static function cut(string $text, int $length): string { return mb_strlen($text) > $length ? mb_substr($text, 0, $length).'…' : $text; }
 
-    private static function same(string $a, string $b): bool
-    {
-        $norm = fn(string $s) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($s)) ?? $s);
-        return $a !== '' && $norm($a) === $norm($b);
-    }
-
     /** Payment rows for print: zero sums dropped, fee 1010 based on its own sum at "<k> МРП", method "ИУ". */
     private static function payments(array $payments, string $feeMultiplier): array
     {
@@ -371,13 +364,6 @@ final class DeclarationPrint
     }
 
     /** Graph 16: the declared origin, else the single origin of all goods, else «РАЗНЫЕ». */
-    private static function origin(?string $declared, array $goods, \Closure $country): string
-    {
-        if ($declared) return $country($declared);
-        $codes = array_values(array_unique(array_filter(array_map(fn($row) => $row['originCountry'] ?? null, $goods))));
-        return match (count($codes)) { 0 => '', 1 => $country($codes[0]), default => 'РАЗНЫЕ' };
-    }
-
     private static function documents(array $records, string $goodsId, string $date): array
     {
         $catalog = new Classifiers(); $rows = [];

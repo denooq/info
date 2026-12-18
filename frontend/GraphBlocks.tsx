@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {MultiSelect,type MultiOption} from './Controls';
+import {useConfirm} from './Modal';
 import type {CompactGraphValue,Entity,FieldChange,Session} from './types';
 
 type Input=CompactGraphValue['inputs'][number];
@@ -93,7 +94,7 @@ export function GoodsBlocks({item,goods,busy,issues,render,renderRow,onChange,on
  * Unticking a kind that has rows asks first: its rows are deleted with it.
  */
 function PackagingFields({block,goods,busy,issues,render,renderRow,onChange,onEntity}:{block:NonNullable<CompactGraphValue['blocks']>[number];goods:Entity;busy:boolean;issues:Issue[];render:Render;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
-  const [error,setError]=useState('');
+  const [error,setError]=useState('');const [modal,confirm]=useConfirm();
   const rows=(block.packages??[]) as Entity[];
   const kindsInput=block.inputs.find(input=>input.fieldId==='goods.packageKinds');
   const kinds=Array.isArray(kindsInput?.value)?kindsInput.value as string[]:[];
@@ -103,10 +104,10 @@ function PackagingFields({block,goods,busy,issues,render,renderRow,onChange,onEn
   const required=own.filter(issue=>issue.code==='PACKAGE_KIND_REQUIRED');
   async function choose(next:string[]){
     const removed=PACKAGE_KINDS.filter(kind=>!next.includes(kind.kind)).flatMap(kind=>rows.filter(row=>row.kind===kind.kind).map(row=>`${kind.title}: ${String(row.code??'без кода')}${row.quantity!=null?` — ${String(row.quantity)}`:''}`));
-    if(removed.length>0&&!window.confirm(`Удалить строки упаковки?\n${removed.join('\n')}`))return;
+    if(removed.length>0&&!await confirm({title:'Удалить строки упаковки?',body:<><p>Снятый вид упаковки удалит строки:</p><ul>{removed.map(line=><li key={line}>{line}</li>)}</ul></>,confirm:'Удалить',danger:true}))return;
     setError('');try{await onChange({fieldId:'goods.packageKinds',entityId:goods.id,value:next});}catch(e){setError((e as Error).message);}
   }
-  return <div className="packaging-fields">
+  return <div className="packaging-fields">{modal}
     <div className="compact-controls">{block.inputs.filter(input=>input.fieldId!=='goods.packageKinds').map(render)}</div>
     <div className={`field-row${required.length>0||error?' has-error':''}`} data-address={address}>
       <label className="field-label" htmlFor={id}>Вид упаковки<span className="required" aria-label="обязательное поле"> *</span><span className="field-location">ДТ 31</span></label>

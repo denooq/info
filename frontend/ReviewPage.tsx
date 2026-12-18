@@ -16,7 +16,7 @@ import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry
 const transportFailureLabels={timeout:'истекло время ожидания ответа',dns:'не удалось найти адрес сервера',connect:'не удалось установить соединение',tls:'ошибка защищённого соединения',send:'не удалось отправить запрос',receive:'ответ не получен',network:'сетевая ошибка'} as const;
 
 export type DataTab='parties'|'transport'|'goods'|'costs';
-type Props={session:Session;registry:Registry;tab:DataTab;busy:boolean;onChange:(c:FieldChange)=>Promise<void>;onEntity:(b:Record<string,unknown>)=>Promise<void>;onTab:(tab:Tab)=>void;onCalculate:()=>void;onRates:()=>void;onManualRate:(currency:string,value:string)=>Promise<void>;onRetryMapping:()=>void;ratesLoading:boolean;ratesError:string;errors:string[]};
+type Props={session:Session;registry:Registry;tab:DataTab;busy:boolean;onChange:(c:FieldChange)=>Promise<void>;onEntity:(b:Record<string,unknown>)=>Promise<void>;onTab:(tab:Tab)=>void;onCalculate:()=>void;onRates:()=>void;onManualRate:(currency:string,value:string,reason:string)=>Promise<void>;onRetryMapping:()=>void;ratesLoading:boolean;ratesError:string;errors:string[]};
 
 /** One data tab of DT40: the graphs of the agreed blocks as rows; goods are listed as blocks one under another. */
 export function ReviewPage(props:Props) {
@@ -89,9 +89,10 @@ export function ReviewPage(props:Props) {
     const warning=!!item&&item.status==='conflict';
     const card=<GraphCard key={`${g.id}${suffix}`} graph={g} suffix={suffix} note={GRAPH_NOTES[g.id]} warning={warning}>
       {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:<>
-        {(g.id==='9'||g.id==='14')&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
+        {g.id==='14'&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
         {['15','16','17'].includes(g.id)?<p className="graph-country-name">{country?.name??item.value??'не удалось заполнить автоматически'}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
-        {text&&!((g.id==='9'||g.id==='14')&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
+        {text&&!(g.id==='14'&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
+        {(g.id==='8'||g.id==='9')&&<SameAs14Note item={item}/>}
         {item.kind==='readonly'&&!['15','16','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
         {g.id==='33'&&goods&&<><TnvedSearch row={goods} busy={busy} onSelect={props.onChange}/>{goods._tariff&&<SourcePopover label="Ставка и единицы ТН ВЭД"><TariffInfo row={goods}/></SourcePopover>}</>}
         {g.id==='41'&&goods?.additionalUnitRequired===false&&<p className="graph-state">Дополнительная единица не требуется.</p>}
@@ -148,10 +149,19 @@ export function ReviewPage(props:Props) {
   </div>;
 }
 
-/** Graphs 9 and 14 repeat graph 8 while they have no own text (backend mirror). */
+/** Graph 14 repeats graph 8 while it has no own text (backend mirror). */
 const mirrored=(item:CompactGraphValue)=>item.mirrorOf==='8';
 
-/** Graphs 9 and 14: the same person as the consignee of graph 8 (the graph repeats it) or another person typed in the graph. */
+/**
+ * Graphs 8 and 9 equal to graph 14 are printed and exported as «см. графу 14 ДТ» (Решение № 257, DT-08, DT-09).
+ * The mark follows the data: it is set while all the data equal graph 14 and disappears once they differ.
+ */
+function SameAs14Note({item}:{item:CompactGraphValue}) {
+  const same=item.sameAs14===true;
+  return <p className={`graph-same-14${same?'':' muted'}`} title={same?undefined:'Сведения графы отличаются от графы 14'}><input type="checkbox" checked={same} disabled readOnly aria-label={`Графа ${item.graphId}: совпадает с декларантом (графа 14)`}/> Совпадает с декларантом (графа 14){same?' — в печати и XML: «см. графу 14 ДТ»':''}</p>;
+}
+
+/** Graph 14: the same person as the consignee of graph 8 (the graph repeats it) or another person typed in the graph. */
 function SameAsChoice({item,busy,onChange,other,onOther}:{item:CompactGraphValue;busy:boolean;onChange:(c:FieldChange)=>Promise<void>;other:boolean;onOther:(value:boolean)=>void}) {
   const [error,setError]=useState('');const same=mirrored(item)&&!other;
   async function choose(value:string){setError('');if(value==='other'){onOther(true);return;}onOther(false);if(mirrored(item))return;try{await onChange({fieldId:'graph.text',graphId:item.graphId,entityId:null,mirror:true});}catch(e){setError((e as Error).message);}}

@@ -34,20 +34,22 @@ test('draft receives selected values with source evidence for parties, declarati
     $draft = $state['draft'];
     same('Shandong Xilong Machinery Equipment Co. LTD', fillerParty($state, 'consignor')['name']);
     same('CN', fillerParty($state, 'consignor')['country']);
-    same('GEOFIX LLP', fillerParty($state, 'consignee')['name']);
+    // Graph 8: the contract and the invoice come before the waybills (DT-08 SRC-08-11), so the contract name stands.
+    same('Товарищество с ограниченной ответственностью «GeoFix»', fillerParty($state, 'consignee')['name']);
     same('Tole bi street, building 49, office No. 1', fillerParty($state, 'consignee')['street']);
     $meta = $draft['fieldStates']['party/party-consignee/street'];
     same(['auto', true, true], [$meta['status'], $meta['conflict'], $meta['needsReview']]);
     same(['EXW', 'CNY'], [$draft['declaration']['deliveryCode'], $draft['declaration']['invoiceCurrency']]);
     same(1, $draft['declaration']['packageCount']);
-    // Graph 18 is taken from the transit declaration (09013) before the road waybill.
-    same('553AJD19/05ADS19', array_values(array_filter($draft['transports'], static fn(array $t): bool => $t['id'] === 'transport-arrival'))[0]['registration']);
+    // Graph 18 is taken from the road waybill before the transit declaration (09013).
+    same('553AID19', array_values(array_filter($draft['transports'], static fn(array $t): bool => $t['id'] === 'transport-arrival'))[0]['registration']);
     same(1, count($draft['goods']));
     $goods = $draft['goods'][0];
     same(['goods-1', '8483405900', 'CN', '108', '90', '33920', '3222329874'], [$goods['id'], $goods['commodityCode'], $goods['originCountry'], $goods['grossMass'], $goods['netMass'], $goods['invoiceValue'], $goods['article']]);
     $evidence = $state['evidence'][$draft['fieldStates']['goods/goods-1/grossMass']['evidenceIds'][0]];
-    same(['02016-СМР.pdf', 1, 'kind' => 'document'], [$evidence['documentName'], $evidence['page'], 'kind' => $evidence['kind']]);
-    truth(is_string($evidence['documentId']) && str_contains($evidence['quote'], '108'), 'Evidence points to the CMR quote');
+    // Waybill and packing list share rank 1 of graph 35 and give the same 108 kg.
+    same(['04131-УПАКОВОЧНЫЙ.pdf', 1, 'kind' => 'document'], [$evidence['documentName'], $evidence['page'], 'kind' => $evidence['kind']]);
+    truth(is_string($evidence['documentId']) && str_contains($evidence['quote'], '108'), 'Evidence points to the packing list quote');
     $variants = array_values(array_filter($state['candidates'], static fn(array $c): bool => $c['address'] === 'goods/goods-1/article'));
     same(2, count($variants));
 });
@@ -55,7 +57,7 @@ test('draft receives selected values with source evidence for parties, declarati
 test('graph 22 total and graph 6 place count are derived by the existing graph defaults from the filled inputs', function (): void {
     $state = (new DraftFiller())->fill(fillerState(), fillerMapping());
     $draft = Customs\Domain\GraphDefaults::apply($state['draft']);
-    same('33920', $draft['declaration']['invoiceTotal']);
+    same('33920.00', $draft['declaration']['invoiceTotal']);
     same(1, $draft['declaration']['packageCount']);
 });
 

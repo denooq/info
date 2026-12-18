@@ -72,7 +72,7 @@ final class Application
         if ($method === 'POST' && $path === '/api/rates/manual') {
             $body=$this->body();if(!is_int($body['revision']??null)||!is_string($body['currency']??null)||!is_string($body['value']??null))throw new ApiError('RATES_REQUEST','Укажите текущую версию данных, валюту и курс.',422);
             $service=new \Customs\Rates\ExchangeRates($this->store,$this->bank??new \Customs\Rates\NationalBankClient());
-            return $this->view($this->store->mutate($state['id'],$body['revision'],fn($current)=>$service->manual($current,$body['currency'],$body['value']),true,true));
+            return $this->view($this->store->mutate($state['id'],$body['revision'],fn($current)=>$service->manual($current,$body['currency'],$body['value'],is_string($body['reason']??null)?$body['reason']:''),true,true));
         }
         if ($method === 'POST' && $path === '/api/rates') {
             $body=$this->body();

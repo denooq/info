@@ -185,9 +185,9 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
     try {await mutate(()=>request<Session>('/api/session'));}
     catch(error){setErrors([(error as Error).message]);}
   }
-  async function manualRate(currency:string,value:string) {
+  async function manualRate(currency:string,value:string,reason:string) {
     if(!session)return;
-    await mutate(active=>request<Session>('/api/rates/manual',{method:'POST',body:JSON.stringify({revision:active.dataRevision,currency,value})},active.csrfToken),false);
+    await mutate(active=>request<Session>('/api/rates/manual',{method:'POST',body:JSON.stringify({revision:active.dataRevision,currency,value,reason})},active.csrfToken),false);
   }
   async function enterCalculation() {
     setErrors([]);

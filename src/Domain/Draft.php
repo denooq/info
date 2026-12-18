@@ -126,8 +126,7 @@ final class Draft
             $goods=&$this->entity($state['draft'],'goods',$entityId);$goods['additionalQuantity']=null;unset($goods);
             $state['draft']['fieldStates'][self::address('goods',$entityId,'additionalQuantity')]=[...DeclarationDate::meta('unknown'),'needsReview'=>true];
         }
-        if ($field['scope']==='rate' && $field['key']!=='confirmed') {
-            $row['confirmed']=false;$state['draft']['fieldStates'][self::address('rate',$entityId,'confirmed')]=DeclarationDate::meta('linked');
+        if ($field['scope']==='rate') {
             if ($field['key']==='currency' && $value!==$oldValue) {
                 foreach(['value','nominal','source'] as $key){$row[$key]=null;$state['draft']['fieldStates'][self::address('rate',$entityId,$key)]=DeclarationDate::meta('missing');}
                 $row['date']=$state['draft']['declaration']['signatureDate'];unset($row['_nbk']);

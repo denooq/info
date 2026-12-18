@@ -391,8 +391,7 @@
         "rate.value",
         "rate.nominal",
         "rate.date",
-        "rate.source",
-        "rate.confirmed"
+        "rate.source"
       ],
       "fillMode": "extract",
       "requiredWhen": true,
@@ -525,7 +524,6 @@
         "goods.descriptionUnit",
         "goods.productionDate",
         "goods.packageQuantity",
-        "goods.partialPlaceCount",
         "goods.packageKind",
         "goods.palletKind",
         "goods.palletQuantity",

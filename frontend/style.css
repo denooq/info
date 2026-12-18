@@ -518,6 +518,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
   .goods-head { flex-wrap: wrap; }
 }
 .graph-mirror-value { margin: 6px 0 0; font-size: 12px; color: #333; white-space: pre-wrap; overflow-wrap: anywhere; }
+.graph-same-14 { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 12px; }
 /* Tab "Расчёт и печать" (mockup tab6) */
 .calculation-page { font-size: 13px; }
 .calculation-page .total { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #f2f6ff; border: 1px solid #c9d6fb; padding: 14px 16px; margin: 0 0 16px; }

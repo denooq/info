@@ -44,7 +44,7 @@ final class Queue
         if ($kind !== 'ocr') {
             $parts[] = $state['registryVersion'];
             $parts[] = [$this->config->get('mapping_provider'), $this->config->get('field_mapping_model'), \Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION, hash_file('sha256', \Customs\FieldMapping\MappingRequestBuilder::PROMPT)];
-            foreach (['graph-bindings.v2.json', 'graphs.sources.v2.json', 'graph-priorities.v3.json', 'fields.v1.json'] as $registry) $parts[] = hash_file('sha256', dirname(__DIR__, 2) . '/resources/registry/' . $registry);
+            foreach (['graph-bindings.v2.json', 'graphs.sources.v2.json', 'graph-priorities.v4.json', 'fields.v1.json'] as $registry) $parts[] = hash_file('sha256', dirname(__DIR__, 2) . '/resources/registry/' . $registry);
             $parts[] = (new \Customs\Domain\TnvedCatalogue())->version();
             $parts[] = \Customs\Domain\TariffDefaults::VERSION;
             $parts[] = hash_file('sha256',dirname(__DIR__,2).'/resources/registry/graphs.im40.v2.json');

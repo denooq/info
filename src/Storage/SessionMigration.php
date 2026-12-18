@@ -9,7 +9,7 @@ final class SessionMigration
 {
     /** Fields removed from the calculation profile (calculation-inputs-only); stripped from older drafts. */
     public const REMOVED_DECLARATION_FIELDS = ['buyerConsumablesApplicable','buyerEngineeringApplicable','buyerMaterialsApplicable','buyerToolsApplicable','conditionsQuantifiable','containersCostApplicable','freightApplicable','importTaxesApplicable','indirectPaymentsApplicable','inlandTransportApplicable','insuranceApplicable','loadingApplicable','methodOneConfirmed','packingCostApplicable','postImportWorkApplicable','relatedParties','relationshipAffectedPrice','relationshipEvidence','resaleProceedsApplicable','restrictionsCompatible','royaltiesApplicable','royaltyContract','royaltyFees','sellingCommissionApplicable','subsequentProceeds','useRestrictions','valuationDocumentIds','valuationPlace','valueConditions'];
-    public const REMOVED_GOODS_FIELDS = ['ntinCode','paymentFeature','rateBasis','ratesDate','statisticalBasisConfirmed','secondaryAdditionalUnitRequired','secondaryAdditionalUnit','secondaryAdditionalQuantity','quotaQuantity','quotaUnit'];
+    public const REMOVED_GOODS_FIELDS = ['partialPlaceCount','ntinCode','paymentFeature','rateBasis','ratesDate','statisticalBasisConfirmed','secondaryAdditionalUnitRequired','secondaryAdditionalUnit','secondaryAdditionalQuantity','quotaQuantity','quotaUnit'];
 
     public static function upgrade(array $state, bool $new = false): array
     {
@@ -65,6 +65,25 @@ final class SessionMigration
             $state['migrationNotices'] = [['id'=>'compact-'.\Customs\Domain\GraphEditors::VERSION.'-'.$resourceHash,'message'=>'Форма обновлена. Нормативные ставки определяет сервер; прежний расчёт требует пересчёта. Документы и введённые сведения сохранены.','changes'=>$changes,'sources'=>$state['draft']['statutoryRules']['sources']]];
             $state['_migrationPending'] = true;
         }
+        return self::withOwnGraph9($state, $new);
+    }
+
+    /**
+     * Graph 9 no longer repeats graph 8 (DT-09: the party of the deal, «см. графу 14 ДТ» when it equals graph 14).
+     * A session saved while graph 9 repeated graph 8 keeps that text as the own text of graph 9, once.
+     */
+    public static function withOwnGraph9(array $state, bool $new = false): array
+    {
+        if (($state['draft']['graph9Own'] ?? false) === true) return $state;
+        $state['draft']['graph9Own'] = true;
+        if ($new) return $state;
+        $address = \Customs\Domain\CompactGraphs::address('9', null);
+        if (isset($state['draft']['graphTexts'][$address])) return $state;
+        $items = [];
+        foreach ((new \Customs\Domain\CompactGraphs())->project($state) as $item) if ($item['entityId'] === null) $items[$item['graphId']] = $item;
+        $empty = fn(?string $text) => trim((string)$text) === '' || $text === \Customs\Domain\GraphProjection::UNAVAILABLE;
+        if (!isset($items['9'], $items['8']) || !$empty($items['9']['value']) || $empty($items['8']['value'])) return $state;
+        $state['draft']['graphTexts'][$address] = ['value'=>trim((string)$items['8']['value']),'status'=>'selected','evidenceIds'=>$items['8']['evidenceIds'],'reviewedCandidateIds'=>[],'editorVersion'=>\Customs\Domain\GraphEditors::VERSION,'error'=>null];
         return $state;
     }
 
@@ -193,6 +212,8 @@ final class SessionMigration
         foreach ($draft['goods'] ?? [] as $index => $goods) foreach (self::REMOVED_GOODS_FIELDS as $key) {
             unset($draft['goods'][$index][$key], $draft['fieldStates']['goods/'.($goods['id'] ?? '').'/'.$key]);
         }
+        // Rates need no confirmation any more (DT-22-23): the NBK quote is used as is.
+        foreach ($draft['rates'] ?? [] as $index => $rate) unset($draft['rates'][$index]['confirmed'], $draft['fieldStates']['rate/'.($rate['id'] ?? '').'/confirmed']);
         return $draft;
     }
 }

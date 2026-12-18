@@ -26,7 +26,7 @@ test('field catalog targets extract/mixed graphs, skips not-applicable, calculat
         truth($target['graphId'] !== '44', 'Graph 44 is built from documentRecords');
     }
     foreach ($graphs as $id => $graph) if (in_array($graph['fillMode'], ['not_applicable', 'calculated'], true)) truth(!in_array($id, array_column($targets, 'graphId'), true), 'Graph ' . $id . ' must not be requested');
-    same(['transport', 'invoice', 'contract'], array_column($graphs['2']['priority'], 'role'));
+    same(['transport', 'contract'], array_column($graphs['2']['priority'], 'role'));
     same('consignor', $graphs['2']['entityRole']);
 });
 
@@ -51,7 +51,7 @@ test('request carries the full text of every recognized document and all targets
         if ($document['status'] !== 'recognized') continue;
         foreach ($document['pages'] as $page) truth(str_contains($json, json_encode(\Customs\FieldMapping\DocumentLines::numbered($page['text']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'Full page text of ' . $document['fileName']);
     }
-    truth(str_contains($builder->system(), 'field-mapping-v3'), 'Prompt version');
+    truth(str_contains($builder->system(), 'field-mapping-v4'), 'Prompt version');
 });
 
 test('targets split into declaration, parties and goods groups with their own tasks', function (): void {
@@ -65,7 +65,7 @@ test('targets split into declaration, parties and goods groups with their own ta
 
 test('prompt v3 carries the field description rules and keeps the parties rule', function (): void {
     $system = (new MappingRequestBuilder())->system();
-    same('field-mapping-v3', MappingRequestBuilder::PROMPT_VERSION);
+    same('field-mapping-v4', MappingRequestBuilder::PROMPT_VERSION);
     foreach (['transportLeg', 'Chargeable Weight', 'Flight No.', '"trailer": true', 'страну банка продавца', 'валюта цены договора', 'Для импорта лица 9 и 14 — это покупатель/импортёр', 'первого участка перевозки'] as $rule) {
         truth(str_contains($system, $rule), 'Missing prompt rule: ' . $rule);
     }

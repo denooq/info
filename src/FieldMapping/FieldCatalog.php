@@ -59,7 +59,7 @@ final class FieldCatalog
         return ['entityId' => $entityId, 'address' => Draft::address($target['fieldScope'], $entityId, $target['key'])];
     }
 
-    /** Every graph with its title, fill mode and document priority (graph-priorities.v3.json). */
+    /** Every graph with its title, fill mode and document priority (graph-priorities.v4.json). */
     public function graphs(): array
     {
         if ($this->graphs !== null) return $this->graphs;

@@ -13,7 +13,7 @@ final class SourceRoles
         foreach(self::data()['roles'] as $role=>$item) if(in_array($code,$item['codes'],true)) return $role;
         return null;
     }
-    /** Rank of a document code in the graph priority (graph-priorities.v3.json). */
+    /** Rank of a document code in the graph priority (graph-priorities.v4.json). */
     public static function rank(string $graphId, ?string $code): ?int
     {
         return GraphPriorities::rank($graphId, $code);

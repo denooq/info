@@ -42,12 +42,12 @@ test('without a bank quote calculation explains the failure and the rate is ente
   await expect(page.locator('#section-rate .kv').filter({hasText:'USD'})).toContainText('нет курса на дату декларации');
   await expect(page.locator('.calculation-page [role="alert"]')).toBeVisible();await expect(page.locator('.calculation-page input')).toHaveCount(0);
   await openTab(page,'costs');
-  const usd=page.locator('#graph-23').getByLabel('Курс USD к KZT');await usd.fill('459');await usd.press('Tab');
+  const usd=page.locator('#graph-23').getByLabel('Курс USD к KZT');await usd.fill('459');const reason=page.locator('#graph-23').getByLabel('Обоснование курса USD');await reason.fill('НБРК временно недоступен');await reason.blur();
   await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.rates.find(r=>r.currency==='USD')?.source)).toBe('manual');
   await toCalculation(page);await page.getByRole('heading',{name:'Итоги',exact:true}).waitFor();
   await expect(page.locator('#section-rate .kv').filter({hasText:'USD'})).toContainText('459,00 KZT на 28.10.2026, вручную');
   await expect(page.getByRole('link',{name:'Скачать PDF'})).toBeVisible();
   const rate=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.rates.find(r=>r.currency==='USD'));
-  assert.equal(rate.nominal,'1');assert.equal(rate.source,'manual');
+  assert.equal(rate.nominal,'1');assert.equal(rate.source,'manual');assert.equal(rate.manualReason,'НБРК временно недоступен');
  }finally{await browser.close();}
 });

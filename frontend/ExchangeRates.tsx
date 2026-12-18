@@ -7,5 +7,5 @@ export function rateRequestKey(session:Session):string {
 }
 export function ratesComplete(session:Session):boolean {
   const [date,codes]=rateRequestKey(session).split('|');
-  return !!date && codes.split(',').every(currency=>session.draft.rates.some(r=>r.currency===currency && r.date===date && r.value!==null && r.nominal!==null && r.source && r.confirmed===true));
+  return !!date && codes.split(',').every(currency=>session.draft.rates.some(r=>r.currency===currency && r.date===date && r.value!==null && r.nominal!==null && r.source));
 }

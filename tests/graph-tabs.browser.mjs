@@ -8,17 +8,22 @@ import {openTab} from './support/tabs.mjs';
 async function seed(page,count){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async n=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({goodsCount:n})});if(!response.ok)throw Error(await response.text());},count);await page.reload();await page.locator('#graph-2').waitFor();}
 const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft);
 
-test('graph tabs: blocks per tab, graphs 9/14 follow graph 8, goods blocks with confirmed delete, costs and payments tables',async()=>{
+test('graph tabs: blocks per tab, graph 14 follows graph 8, graphs 8/9 refer to 14, goods blocks with confirmed delete, costs and payments tables',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
     const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,2);
-    // Parties: agreed blocks; graphs 9 and 14 offer "the same as graph 8" or another person.
+    // Parties: agreed blocks; graph 14 offers "the same as graph 8" or another person; graphs 8 and 9 show the «см. графу 14 ДТ» mark.
     await expect(page.locator('#tab-parties')).toHaveAttribute('aria-selected','true');
     assert.deepEqual(await page.locator('.review-page .graph-block h2').allTextContents(),['Отправитель и получатель','Лица по декларации']);
-    const graph9=page.getByRole('combobox',{name:'Графа 9: лицо'});const own=async()=>(await draft(page)).graphTexts?.['graph/9/_']?.value;
-    await expect(graph9).toHaveValue('same');await expect(page.locator('#graph-9 .graph-text-editor')).toHaveCount(0);await expect(page.locator('#graph-9 .graph-mirror-value')).toHaveText(await page.locator('#graph-8 .graph-text-editor textarea').inputValue());
-    await graph9.selectOption('other');const payer=page.locator('#graph-9 .graph-text-editor textarea');await payer.fill('Другой плательщик и адрес');await payer.blur();await expect.poll(own).toBe('Другой плательщик и адрес');await expect(graph9).toHaveValue('other');
-    await graph9.selectOption('same');await expect.poll(own).toBe(undefined);await expect(page.locator('#graph-9 .graph-text-editor')).toHaveCount(0);await expect(page.getByRole('combobox',{name:'Графа 14: лицо'})).toHaveValue('same');
+    await expect(page.getByRole('combobox',{name:'Графа 9: лицо'})).toHaveCount(0);
+    const graph14=page.getByRole('combobox',{name:'Графа 14: лицо'});const own=async()=>(await draft(page)).graphTexts?.['graph/14/_']?.value;
+    const same8=page.getByRole('checkbox',{name:'Графа 8: совпадает с декларантом (графа 14)'});const same9=page.getByRole('checkbox',{name:'Графа 9: совпадает с декларантом (графа 14)'});
+    await expect(graph14).toHaveValue('same');await expect(page.locator('#graph-14 .graph-text-editor')).toHaveCount(0);await expect(page.locator('#graph-14 .graph-mirror-value')).toHaveText(await page.locator('#graph-8 .graph-text-editor textarea').inputValue());
+    await expect(same8).toBeChecked();await expect(same8).toBeDisabled();
+    const payer=page.locator('#graph-9 .graph-text-editor textarea');await payer.fill('Другой плательщик и адрес');await payer.blur();await expect(same9).not.toBeChecked();
+    await payer.fill(await page.locator('#graph-8 .graph-text-editor textarea').inputValue());await payer.blur();await expect(same9).toBeChecked();
+    await graph14.selectOption('other');const declarant=page.locator('#graph-14 .graph-text-editor textarea');await declarant.fill('Другой декларант');await declarant.blur();await expect.poll(own).toBe('Другой декларант');await expect(same8).not.toBeChecked();await expect(same9).not.toBeChecked();
+    await graph14.selectOption('same');await expect.poll(own).toBe(undefined);await expect(page.locator('#graph-14 .graph-text-editor')).toHaveCount(0);await expect(same8).toBeChecked();
     // Fields are multi-line text areas that grow with the text; Enter finishes a single-line value.
     const sender=page.locator('#graph-2 .graph-text-editor textarea');const before=(await sender.boundingBox()).height;await sender.fill('Строка один\nСтрока два\nСтрока три\nСтрока четыре');assert.ok((await sender.boundingBox()).height>before);await sender.blur();
     // Transport and costs carry their own blocks; a tab never shows graphs of another tab.

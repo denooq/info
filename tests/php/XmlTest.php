@@ -33,3 +33,16 @@ test('XML takes the cargo quantity from graph 6 and the places of each goods ite
     $places=[];foreach($path->query('//cacdo:CargoPackagePalletDetails/casdo:CargoQuantity') as $node)$places[]=$node->textContent;
     same(['34','0'],$places);
 });
+
+test('XML writes EqualIndicator 1 for graphs 8 and 9 equal to graph 14 and full details otherwise',function():void{
+    $s=completeDraftState();$edits=new Customs\Domain\GraphEdits();
+    $s=$edits->edit($s,'8',null,'ТОО Декларант, KZ, 040340007232');$s=$edits->edit($s,'9',null,'ТОО Плательщик');
+    $s['confirmed']=$s['artifactSet']=null;$s['calculation']=(new Customs\Domain\Calculator())->calculate($s);
+    $snapshot=(new Customs\Export\Snapshot())->confirm($s,$s['calculation']['hash'])['confirmed'];
+    $doc=new DOMDocument();$doc->loadXML((new Customs\Export\XmlProfiles())->serialize($snapshot)['declaration.xml']);$path=new DOMXPath($doc);
+    $path->registerNamespace('casdo','urn:EEC:M:CA:SimpleDataObjects:v1.10.3');$path->registerNamespace('cacdo','urn:EEC:M:CA:ComplexDataObjects:v1.10.3');
+    same('1',$path->evaluate('string(//cacdo:ConsigneeDetails/casdo:EqualIndicator)'));
+    same(0,$path->query('//cacdo:ConsigneeDetails/*[local-name()="SubjectName"]')->length);
+    same(0,$path->query('//cacdo:FinancialSettlementSubjectDetails/casdo:EqualIndicator')->length);
+    same(1,$path->query('//cacdo:FinancialSettlementSubjectDetails/*[local-name()="SubjectName"]')->length);
+});

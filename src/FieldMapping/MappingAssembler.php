@@ -238,8 +238,15 @@ final class MappingAssembler
     public static function byGoodsCount(array $target, int $goods): array
     {
         if ($target['field'] !== 'goods.grossMass' || $goods < 2) return $target;
-        $packing = array_values(array_filter($target['priority'], static fn(array $level): bool => in_array(self::PACKING_LIST, $level['codes'], true)));
-        $others = array_values(array_filter($target['priority'], static fn(array $level): bool => !in_array(self::PACKING_LIST, $level['codes'], true)));
+        // The packing list may share a rank with the waybills: it moves to its own first rank.
+        $packing = [];
+        $others = [];
+        foreach ($target['priority'] as $level) {
+            if (!in_array(self::PACKING_LIST, $level['codes'], true)) { $others[] = $level; continue; }
+            $packing[] = [...$level, 'codes' => [self::PACKING_LIST]];
+            $rest = array_values(array_diff($level['codes'], [self::PACKING_LIST]));
+            if ($rest !== []) $others[] = [...$level, 'codes' => $rest];
+        }
         $target['priority'] = array_map(static fn(array $level, int $index): array => [...$level, 'rank' => $index + 1], [...$packing, ...$others], array_keys([...$packing, ...$others]));
         return $target;
     }
