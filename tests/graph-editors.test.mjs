@@ -10,7 +10,8 @@ test('explicit editors cover all 54 graphs and 57 source positions',()=>{
   assert.equal(new Set(manifest.graphs.map(g=>g.graphId)).size,54);
   const positions=manifest.graphs.flatMap(g=>[g.graphId,...g.childPositions]);
   assert.deepEqual(positions.sort(),source.graphs.map(g=>g.id).sort());
-  assert.equal(manifest.graphs.filter(g=>g.editorKind==='inactive').length,14);
+  // Graphs 4 (calculated from graph 44) and 7 (declaration feature, UI-05) are active since dt40-prod-conformance 3.2–3.3.
+  assert.equal(manifest.graphs.filter(g=>g.editorKind==='inactive').length,12);
   for(const id of ['2','8','9','14']){
     const g=manifest.graphs.find(g=>g.graphId===id);
     assert.equal(g.editorKind,'text');assert.deepEqual(g.visibleInputs,[]);

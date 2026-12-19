@@ -29,7 +29,7 @@ export type Session = {
   error: ProcessingError | null;
   mappingWindowProgress?: { completed: number; lastWindow?: { index?: number; count?: number } | null; contextRequestsServed?: number; calls?: number; attemptedCalls?: number; repairs?: number; inputBytes?: number; contextFallbacks?:number; effectiveContextBytes?:number; lastFailure?:ProcessingError['details'] };
   ready: boolean; calculation: unknown;
-  validation: { valid: boolean; count: number; blocking?: number; warnings?: number; errors: { address: string; code: string; message: string;graphId?:string;severity?:'blocking'|'warning' }[] };
+  validation: { valid: boolean; count: number; blocking?: number; warnings?: number; errors: { address: string; code: string; message: string;graphId?:string;severity?:'blocking'|'warning';rule?:string }[] };
   limits: { session_ttl: number; max_files: number; max_file_bytes: number; max_session_bytes: number; max_pages: number };
 };
 export type Condition = boolean | { op: string; field?: string; value?: unknown; args?: Condition[]; arg?: Condition };

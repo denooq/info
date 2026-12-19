@@ -674,3 +674,21 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .question-field .field-input, .question-field .field-control { min-width: 0; }
 .graph-row .question-field, .graph-value .question-field { grid-template-columns: minmax(0, 1fr); }
 .question-field .value-status { overflow-wrap: anywhere; }
+/* Page header of the declaration (DT-01, DT-07): graphs 1 and 7 in one line under the title. */
+.declaration-header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 32px; margin: 4px 0 16px; padding: 10px 16px; border: 1px solid #e3e7ee; border-radius: 6px; background: #fbfcfe; }
+.header-graph { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-graph-label { color: #5b6472; font-size: 12px; white-space: nowrap; }
+.header-graph select { min-width: 140px; max-width: 100%; }
+/* Conditional block (UI-05): the details are grey and disabled until the tick; the tooltip names the condition. */
+.conditional-block { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.conditional-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.conditional-details { border: 0; margin: 0; padding: 0; min-inline-size: 0; min-width: 260px; max-width: 100%; }
+.conditional-block.is-off .conditional-details { opacity: .55; cursor: not-allowed; }
+/* Graph 4 under the documents table (UI-08, read only). */
+.shipping-lists { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0 0; padding: 8px 12px; border-top: 1px solid #eef0f3; font-size: 13px; }
+.shipping-lists-label { color: #5b6472; }
+.shipping-lists-value { font-weight: 600; }
+.shipping-lists.is-omitted .shipping-lists-value { color: #8a919c; font-weight: 400; }
+.lists-editor { display: grid; gap: 6px; margin-top: 10px; }
+.lists-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; gap: 10px; }
+@media (max-width: 600px) { .conditional-details { min-width: 0; width: 100%; } .header-graph { flex-wrap: wrap; } }

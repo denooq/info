@@ -9,6 +9,22 @@ final class GraphDefaults
     /** DTS questionnaire 7a, 8a, 8b, 9a, 9b: the broker answers "No" unless told otherwise; 7b and 7c follow a "Yes" in 7a. */
     public const DTS_DEFAULT_NO = ['dtsRelatedParties','dtsBuyerRestrictions','dtsSaleConditions','dtsRoyalties','dtsResaleProceeds'];
 
+    /**
+     * Header and graph 4. Graph 7 (DT-07, RULE-07-01): no declaration feature unless the user ticks it; the code goes
+     * away with the tick. Graph 4 (DT-04, RULE-04-01, CALC-04-01): documents of graph 44 marked with list sheets give
+     * «number of lists / sum of sheets»; an ordinary packing list is never marked automatically.
+     */
+    private static function header(array &$draft): void
+    {
+        self::fill($draft,'declaration',null,'referenceApplicable',false);
+        if(($draft['declaration']['referenceApplicable']??null)!==true&&($draft['declaration']['referenceNumber']??null)!==null)self::set($draft,'declaration',null,'referenceNumber',null,'rule');
+        $lists=array_values(array_filter($draft['documents'],fn(array $row):bool=>is_int($row['listSheets']??null)&&$row['listSheets']>0));
+        $count=count($lists);
+        self::set($draft,'declaration',null,'specificationsApplicable',$count>0,'rule');
+        self::set($draft,'declaration',null,'specificationDocuments',$count>0?$count:null,'rule');
+        self::set($draft,'declaration',null,'specificationSheets',$count>0?array_sum(array_column($lists,'listSheets')):null,'rule');
+    }
+
     public static function apply(array $draft): array
     {
         // Graphs 17/17a: Kazakhstan unless the user chose otherwise; another country of the documents is only a warning.
@@ -16,6 +32,7 @@ final class GraphDefaults
         self::set($draft,'declaration',null,'goodsCount',count($draft['goods']),'rule');
         // Graph 16 is computed from graph 34 (RULE-16-01); only a single known country is stored as a code.
         self::set($draft,'declaration',null,'originCountry',CompactGraphs::originSummary($draft['goods'])['code']??null,'rule');
+        self::header($draft);
         self::fill($draft,'declaration',null,'transactionCode','010');
         self::fill($draft,'declaration',null,'transactionFeature','00');
         // Graph 54 place of signing is a default the user may change; the payment confirmation of graph B is the fact «paid».

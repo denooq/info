@@ -1579,11 +1579,10 @@
       "id": "declaration.specificationsApplicable",
       "key": "specificationsApplicable",
       "scope": "declaration",
-      "label": "Заполнение графы 4 применимо",
+      "label": "Перечни к декларации подаются",
       "type": "boolean",
       "acquisition": [
-        "extract",
-        "manual"
+        "calculated"
       ],
       "dtGraphs": [
         "4"
@@ -1591,19 +1590,7 @@
       "rule": "DT:15(4),(7),(47)",
       "requiredWhen": true,
       "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "contract",
-            "transport",
-            "warehouse-document"
-          ],
-          "requisite": "Заполнение графы 4 применимо",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": false
-        }
-      ],
+      "sourceHints": [],
       "pdf": {
         "document": "dt",
         "graphs": [
@@ -1623,10 +1610,9 @@
       "id": "declaration.referenceApplicable",
       "key": "referenceApplicable",
       "scope": "declaration",
-      "label": "Справочный номер применим",
+      "label": "Особенность декларирования применяется",
       "type": "boolean",
       "acquisition": [
-        "extract",
         "manual"
       ],
       "dtGraphs": [
@@ -1635,19 +1621,7 @@
       "rule": "DT:15(4),(7),(47)",
       "requiredWhen": true,
       "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "contract",
-            "transport",
-            "warehouse-document"
-          ],
-          "requisite": "Справочный номер применим",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": false
-        }
-      ],
+      "sourceHints": [],
       "pdf": {
         "document": "dt",
         "graphs": [
@@ -1708,14 +1682,13 @@
       "section": "shipment"
     },
     {
-      "id": "declaration.specificationSheets",
-      "key": "specificationSheets",
+      "id": "declaration.specificationDocuments",
+      "key": "specificationDocuments",
       "scope": "declaration",
-      "label": "Число листов спецификаций",
+      "label": "Число перечней",
       "type": "integer",
       "acquisition": [
-        "extract",
-        "manual"
+        "calculated"
       ],
       "dtGraphs": [
         "4"
@@ -1727,19 +1700,42 @@
         "value": true
       },
       "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "contract",
-            "transport",
-            "warehouse-document"
-          ],
-          "requisite": "Число листов спецификаций",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": false
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "4"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
         }
+      },
+      "section": "shipment"
+    },
+    {
+      "id": "declaration.specificationSheets",
+      "key": "specificationSheets",
+      "scope": "declaration",
+      "label": "Число листов перечней",
+      "type": "integer",
+      "acquisition": [
+        "calculated"
       ],
+      "dtGraphs": [
+        "4"
+      ],
+      "rule": "DT:15(4)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "specificationsApplicable",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
       "pdf": {
         "document": "dt",
         "graphs": [
@@ -1759,8 +1755,8 @@
       "id": "declaration.referenceNumber",
       "key": "referenceNumber",
       "scope": "declaration",
-      "label": "Справочный номер",
-      "type": "string",
+      "label": "Особенность декларирования",
+      "type": "code",
       "acquisition": [
         "manual"
       ],
@@ -1774,19 +1770,7 @@
         "value": true
       },
       "validWhen": [],
-      "sourceHints": [
-        {
-          "documentKinds": [
-            "invoice",
-            "contract",
-            "transport",
-            "warehouse-document"
-          ],
-          "requisite": "Справочный номер",
-          "requiresRoleMatch": false,
-          "requiresGoodsMatch": false
-        }
-      ],
+      "sourceHints": [],
       "pdf": {
         "document": "dt",
         "graphs": [
@@ -5430,6 +5414,36 @@
         "dt": {
           "status": "sample-observed",
           "path": "I/PresentedDocDetails/DocValidityDate"
+        }
+      }
+    },
+    {
+      "id": "document.listSheets",
+      "key": "listSheets",
+      "scope": "document",
+      "label": "Листов перечня (графа 4)",
+      "type": "integer",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "4"
+      ],
+      "rule": "DT:15(4)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "4"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "rule-only",
+          "path": null,
+          "reason": "Отметка перечня для графы 4; в XML — через графу 4."
         }
       }
     },

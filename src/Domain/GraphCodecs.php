@@ -156,7 +156,7 @@ final class GraphCodecs
     public function documentField(array $state,string $recordId,string $fieldId,mixed $raw):array
     {
         $field=(new Registry())->field($fieldId);
-        if($field['scope']!=='document'||!in_array($field['key'],['number','date','name','presentationCode','validFrom','validUntil'],true)||(!is_string($raw)&&$raw!==null))throw new ApiError('DOCUMENT_RECORD_FIELD','Это поле нельзя редактировать в записи документа.',422);
+        if($field['scope']!=='document'||!in_array($field['key'],['number','date','name','presentationCode','validFrom','validUntil','listSheets'],true)||(!is_string($raw)&&$raw!==null))throw new ApiError('DOCUMENT_RECORD_FIELD','Это поле нельзя редактировать в записи документа.',422);
         $state=$this->set($state,$fieldId,$recordId,(string)($raw??''));
         $model=new Draft(new Registry());$record=&$model->entity($state['draft'],'document',$recordId);
         if(($record['kind']??null)!==null) {

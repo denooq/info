@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {GOODS_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
+import {DOCUMENT_GRAPHS,GOODS_GRAPHS,HEADER_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
 
 // The tab map of the MVP is compared with the prod table DT-Structure (copy in resources/registry):
 // tab, block and UI type of every graph. Differences not yet closed by dt40-prod-conformance are listed in PENDING
@@ -24,6 +24,7 @@ function uiOf(graphId,placement) {
     case 'popup-fields':case 'blocks':return 'UI-03';
     case 'currency':case 'rate':case 'signature':return 'UI-04';
     case 'documents':return 'UI-07';
+    case 'conditional':return 'UI-05';
     case 'readonly':return placement.tab===tabLabel('result')?'UI-09':'UI-08';
     case 'fields':{
       const field=fields.get(editor.visibleInputs[0]);
@@ -36,6 +37,8 @@ function uiOf(graphId,placement) {
 
 /** Where the MVP shows a graph: data-tab blocks, goods blocks, the documents step, the calculation tab or nowhere. */
 function placementOf(graphId) {
+  if(HEADER_GRAPHS.includes(graphId))return {tab:'Шапка страницы',block:'—'};
+  if(DOCUMENT_GRAPHS.includes(graphId))return {tab:tabLabel('documents'),block:'—'};
   for(const [tab,blocks] of Object.entries(TAB_BLOCKS))for(const block of blocks)if(block.graphs.includes(graphId))return {tab:tabLabel(tab),block:block.title};
   if(GOODS_GRAPHS.includes(graphId))return {tab:tabLabel('goods'),block:'Товар N'};
   if(RESULT_GRAPHS.includes(graphId))return {tab:tabLabel('result'),block:'—'};
@@ -52,9 +55,6 @@ const SECTIONS={
 
 /** Known differences, each closed by a task of dt40-prod-conformance (tasks.md). */
 const PENDING={
-  '1':{diff:'вкладка «Не показываются» ≠ «Шапка страницы»; UI-10 ≠ UI-02',task:'3.2'},
-  '7':{diff:'вкладка «Не показываются» ≠ «Шапка страницы»; UI-10 ≠ UI-05',task:'3.2'},
-  '4':{diff:'вкладка «Не показываются» ≠ «Документы»; UI-10 ≠ UI-08',task:'3.3'},
   '17':{diff:'UI-08 ≠ UI-02',task:'5.2'},
   '18':{diff:'UI-01 ≠ UI-06',task:'5.3'},
   '26':{diff:'UI-02 ≠ UI-06',task:'5.3'},

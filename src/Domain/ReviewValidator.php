@@ -75,6 +75,7 @@ final class ReviewValidator
         if(($draft['declaration']['dtsRelatedParties']??null)===true)foreach(['dtsRelationInfluence'=>'7б','dtsCloseToTestValue'=>'7в'] as $key=>$question)
             if(!is_bool($draft['declaration'][$key]??null))$this->error('declaration/_/'.$key,self::DTS_GRAPH,'REQUIRED','Ответьте на вопрос '.$question.' опросника ДТС.');
         $this->facts($draft);
+        $this->header($draft);
         $currency=$draft['declaration']['invoiceCurrency']??null;
         if($currency!==null&&$currency!=='KZT') {
             $rates=array_values(array_filter($draft['rates'],fn($r)=>$r['currency']===$currency));
@@ -110,18 +111,20 @@ final class ReviewValidator
     {
         $a=CompactGraphs::address('44',$goodsId);$draft=$state['draft'];$catalog=new Classifiers();
         $records=array_values(array_filter($draft['documents'],fn($r)=>($r['goodsIds']??[])===[]||in_array($goodsId,$r['goodsIds'],true)));
-        foreach((new Registry())->data()['requiredDocuments'] as $required)if(!in_array($required['kind'],array_column($records,'kind'),true))$this->error($a,'44','DOCUMENT_REQUIRED','Укажите реквизиты '.$required['name'].' ('.$required['kind'].') в едином списке графы 44; файл повторно загружать не нужно.');
+        foreach((new Registry())->data()['requiredDocuments'] as $required)if(!in_array($required['kind'],array_column($records,'kind'),true))$this->error($a,'44','DOCUMENT_REQUIRED','Укажите реквизиты '.$required['name'].' ('.$required['kind'].') в едином списке графы 44; файл повторно загружать не нужно.',false,'VAL-44-03');
         foreach($records as $record) {
             foreach(['kind','number','date','presentationCode','validFrom','validUntil'] as $key){$meta=$draft['fieldStates']['document/'.$record['id'].'/'.$key]??[];if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($a,'44','CONFLICT','Разрешите противоречие реквизитов документа '.$record['kind'].' в графе 44.');}
             $kind=$catalog->document($record['kind']??'',$draft['declaration']['signatureDate']);
             if(!$kind||!$kind['selectable'])$this->error($a,'44','DOCUMENT_KIND',$kind['unavailableReason']??'Нужен действующий официальный код вида документа.');
             // Record details are reported on the record row: "04021: не указана дата".
             $prefix='document/'.$record['id'].'/';$code=(string)($record['kind']??'');
-            if(Conditions::missing($record['number']??null))$this->error($prefix.'number','44','DOCUMENT_NUMBER',$code.': не указан номер');
-            if(($record['dateRequired']??true)&&Conditions::missing($record['date']??null))$this->error($prefix.'date','44','DOCUMENT_DATE',$code.': не указана дата');
+            if(Conditions::missing($record['number']??null))$this->error($prefix.'number','44','DOCUMENT_NUMBER',$code.': не указан номер',false,'VAL-44-04');
+            if(($record['dateRequired']??true)&&Conditions::missing($record['date']??null))$this->error($prefix.'date','44','DOCUMENT_DATE',$code.': не указана дата',false,'VAL-44-05');
+            // Presentation 2 (registration) and 3 (commitment) need the registration or the basis and the term (g44_4) — stage 2 of the prod card.
+            if(in_array($record['presentationCode']??null,['2','3'],true))$this->error($prefix.'presentationCode','44','DOCUMENT_PRESENTATION_BASIS',$code.': укажите регистрацию или обязательство и срок',false,'VAL-44-01');
             if(!in_array($record['presentationCode']??null,['0','1','2','3'],true))$this->error($prefix.'presentationCode','44','DOCUMENT_PRESENTATION',$code.': не указан код представления');
             foreach(['date','validFrom','validUntil'] as $key)if(!Conditions::missing($record[$key]??null))try{(new Normalizer())->date($record[$key]);}catch(ApiError){$this->error($prefix.$key,'44','DOCUMENT_DATE',$code.': проверьте календарную дату документа');}
-            if(($record['validFrom']??null)!==null&&($record['validUntil']??null)!==null&&$record['validUntil']<$record['validFrom'])$this->error($a,'44','DOCUMENT_DATE','Окончание действия документа раньше начала.');
+            if(($record['validFrom']??null)!==null&&($record['validUntil']??null)!==null&&$record['validUntil']<$record['validFrom'])$this->error($a,'44','DOCUMENT_DATE','Окончание действия документа раньше начала.',false,'VAL-44-06');
             if(array_diff($record['goodsIds']??[],array_column($draft['goods'],'id'))||array_diff($record['documentIds']??[],array_keys($state['documents']??[])))$this->error($a,'44','LINK_INVALID','Документ связан с отсутствующим товаром или файлом.');
         }
     }
@@ -180,6 +183,22 @@ final class ReviewValidator
         foreach($draft['goods'] as $g)if(Facts::value($draft,'quota',$g['id'])==='unknown')$this->error('goods/'.$g['id'].'/hasQuota','39','FACT_UNKNOWN','Квота на товар: ответ «Неизвестно». Уточните ответ в графе 39.',true);
     }
 
+    /**
+     * Header and graph 4 (prod DT-01, DT-07, DT-04): only the IM 40 electronic declaration is supported (VAL-01-01);
+     * the feature of graph 7 must be a Kazakhstan feature for procedure 40 (VAL-07-01); a list needs at least one sheet (VAL-04-01).
+     */
+    private function header(array $draft):void
+    {
+        $d=$draft['declaration'];
+        if(($d['kind']??null)!=='ИМ'||($d['procedure']??null)!=='40')$this->error('declaration/_/procedure','1','PROCEDURE_UNSUPPORTED','Проверьте форму, направление и статус товаров: поддерживается декларация ИМ 40.',true,'VAL-01-01');
+        if(($d['referenceApplicable']??null)===true) {
+            $codes=array_column(Registry::resource('catalogs')['lists']['features']??[],'code');
+            if(Conditions::missing($d['referenceNumber']??null))$this->error('declaration/_/referenceNumber','7','FEATURE_REQUIRED','Выберите особенность декларирования или снимите отметку в графе 7.',true,'VAL-07-01');
+            elseif(!in_array($d['referenceNumber'],$codes,true))$this->error('declaration/_/referenceNumber','7','FEATURE_INVALID','Выберите особенность декларирования для РК.',true,'VAL-07-01');
+        }
+        foreach($draft['documents'] as $record){$sheets=$record['listSheets']??null;if($sheets!==null&&(!is_int($sheets)||$sheets<1))$this->error('document/'.$record['id'].'/listSheets','4','LIST_SHEETS','Проверьте число листов приложенных перечней.',true,'VAL-04-01');}
+    }
+
     /** Sum of graph 35 against the waybill gross, sum of graph 38 against the packing list net. */
     private function massTotals(array $state):void
     {
@@ -232,5 +251,5 @@ final class ReviewValidator
     }
 
     private function warning(string $address,string $graphId,string $code,string $message):void { $severity='warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
-    private function error(string $address,string $graphId,string $code,string $message,bool $blocking=false):void { $severity=$blocking||in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH,self::FACTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
+    private function error(string $address,string $graphId,string $code,string $message,bool $blocking=false,?string $rule=null):void { $severity=$blocking||in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH,self::FACTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if($rule!==null)$entry['rule']=$rule;if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
 }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ApiError, authToken, onAuthLost, rememberAuth, request, type AuthState } from './api';
 import { LoginPage } from './LoginPage';
 import { DocumentsTab } from './DocumentsTab';
+import {DeclarationHeader} from './DeclarationHeader';
 import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
 import { DeclarationsScreen, Preloader, SideMenu, TabBar, draftTitle, type Overlay, type View } from './AppShell';
@@ -232,7 +233,7 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   const content=fatal?<Notification kind="error" id={`fatal|${fatal}`}><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></Notification>
     :!session||!registry||!view||!states?<p className="loading" role="status">Подготавливаем временную сессию…</p>
     :view==='declarations'?<DeclarationsScreen onOpen={openDt40}/>
-    :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><h1 className="draft-title">{draftTitle(session.createdAt)}</h1><TabBar active={activeTab} states={states} reasons={Object.fromEntries(TABS.map(tab=>[tab.id,lockedReason(tab.id,session)]))} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
+    :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><h1 className="draft-title">{draftTitle(session.createdAt)}</h1><DeclarationHeader session={session} registry={registry} busy={busy} onChange={change}/><TabBar active={activeTab} states={states} reasons={Object.fromEntries(TABS.map(tab=>[tab.id,lockedReason(tab.id,session)]))} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
       {shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()}/>
       :shown==='review'&&reviewTab==='questions'?<QuestionsTab session={session} busy={busy} onAnswer={answerFact} onTab={tab=>void openTab(tab)}/>
       :shown==='review'?<ReviewPage session={session} registry={registry} tab={reviewTab as DataTab} onQuestion={openQuestion} onAnswer={answerFact} busy={busy} onChange={change} onChanges={changeMany} onEntity={entity} onTab={openTab} onCalculate={()=>void enterCalculation()} onRates={()=>void refreshRates(true)} onManualRate={manualRate} onRetryMapping={()=>void retryMapping()} ratesLoading={ratesLoading} ratesError={ratesError} errors={errors}/>

@@ -17,7 +17,9 @@ export const TABS:{id:Tab;label:string}[]=[
 
 /** Agreed layout: which tab holds each graph. Graphs not listed here belong to "costs". */
 const GRAPH_TABS:Record<string,Tab>={
-  '1':'parties','2':'parties','4':'parties','7':'parties','8':'parties','9':'parties','14':'parties',
+  // Graphs 1 and 7 are in the page header above the tabs; their errors colour «Документы», the first tab. Graph 4 is under the documents table.
+  '1':'documents','7':'documents','4':'documents',
+  '2':'parties','8':'parties','9':'parties','14':'parties',
   '6':'transport','15':'transport','15a':'transport','16':'transport','17':'transport','17a':'transport','18':'transport','19':'transport','21':'transport','25':'transport','26':'transport','29':'transport','30':'transport',
   '3':'goods','5':'goods','31':'goods','32':'goods','33':'goods','34':'goods','35':'goods','36':'goods','37':'goods','38':'goods','39':'goods','40':'goods','41':'goods','42':'goods','43':'goods','45':'goods','46':'goods','47':'goods',
   '44':'documents',
@@ -25,6 +27,10 @@ const GRAPH_TABS:Record<string,Tab>={
   'FACTS':'questions','DTS':'questions',
 };
 const SCOPE_TABS:Record<string,Tab>={fact:'questions',party:'parties',transport:'transport',package:'transport',goods:'goods',document:'documents',cost:'costs',rate:'costs',rates:'costs',payment:'costs',declaration:'costs'};
+
+/** Graphs of the page header (prod DT-Structure «Шапка страницы») and of the documents tab besides graph 44. */
+export const HEADER_GRAPHS=['1','7'];
+export const DOCUMENT_GRAPHS=['4'];
 
 export const REVIEWED_PHASES=['reviewing','calculation','calculated'];
 
