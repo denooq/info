@@ -127,10 +127,13 @@
             },
             "parentGraph": null,
             "scope": "declaration",
-            "fieldBindings": [],
-            "fillMode": "not_applicable",
+            "fieldBindings": [
+                "declaration.specificationDocuments",
+                "declaration.specificationSheets"
+            ],
+            "fillMode": "calculated",
             "requiredWhen": false,
-            "applicabilityRule": "profile_not_filled",
+            "applicabilityRule": "applicable",
             "ruleSource": "DT:15(4)",
             "calculationStage": "review",
             "emptyState": "missing"
@@ -215,10 +218,13 @@
             },
             "parentGraph": null,
             "scope": "declaration",
-            "fieldBindings": [],
-            "fillMode": "not_applicable",
+            "fieldBindings": [
+                "declaration.referenceApplicable",
+                "declaration.referenceNumber"
+            ],
+            "fillMode": "mixed",
             "requiredWhen": false,
-            "applicabilityRule": "profile_not_filled",
+            "applicabilityRule": "applicable",
             "ruleSource": "DT:15(7)",
             "calculationStage": "review",
             "emptyState": "missing"

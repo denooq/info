@@ -79,7 +79,9 @@ final class DeclarationPrint
             'sheetCount' => (int)$calculation['sheetCount'],
             'goodsCount' => count($draft['goods']),
             'packageCount' => (string)($calculation['packageCount'] ?? $text('6')),
-            'reference' => $text('7'),
+            // Graph 7: the code of the declaration feature (DT-07); graph 4: «lists/sheets» without spaces (DT-04, CALC-04-01).
+            'reference' => ($d['referenceApplicable'] ?? null) === true ? (string)($d['referenceNumber'] ?? '') : '',
+            'lists' => ($d['specificationsApplicable'] ?? null) === true ? ($d['specificationDocuments'] ?? '') . '/' . ($d['specificationSheets'] ?? '') : '',
             'consignor' => $text('2'), 'consignee' => $party('8'), 'financial' => $party('9'), 'declarant' => $graph14,
             'tradeCountry' => $text('11'),
             'customsValue' => self::decimal($calculation['totals']['customsValue'] ?? null, 2),
@@ -153,7 +155,7 @@ final class DeclarationPrint
         $b .= $this->box('1 ДЕКЛАРАЦИЯ', 497, 40, 628, 105, $this->cells($m['kind']), true);
         $b .= $this->box('A', 628, 40, 880, 105, '');
         $b .= $this->box('3 Формы', 497, 105, 560, 140, $this->cells(['1', (string)$m['sheetCount']]), true);
-        $b .= $this->box('4 Отгр.спец.', 560, 105, 628, 140, '');
+        $b .= $this->box('4 Отгр.спец.', 560, 105, 628, 140, $m['lists']);
         $b .= $this->box('5 Всего т-ов', 497, 140, 560, 172, (string)$m['goodsCount']);
         $b .= $this->box('6 Всего мест', 560, 140, 628, 172, $m['packageCount']);
         $b .= $this->box('7 Справочный номер', 628, 140, 880, 172, $m['reference']);

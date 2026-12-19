@@ -1,4 +1,5 @@
 import {useRef,useState} from 'react';
+import {SourceButton} from './Controls';
 import {DocumentKindSelector,type DocumentKind} from './DocumentKindSelector';
 import {DocumentRecords,type PendingRow} from './DocumentRecords';
 import {ACCEPT,fileSize} from './uploads';
@@ -55,6 +56,7 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
       ?<DocumentRecords session={session} busy={busy} pending={pending} waiting={waiting} onChange={onChange} onRemove={onRemoveBlock} onRemoveFile={onRemoveFile}
         onAttach={(row,file)=>void attach(row,file)} onDiscard={row=>setPending(rows=>rows.filter(other=>other.key!==row.key))}/>
       :!notRecognized&&<p className="muted documents-empty">Документов пока нет. Загрузите файлы или добавьте документ из справочника.</p>}
+    {session.draft.documents.length>0&&<ShippingLists session={session} busy={busy} onChange={onChange}/>}
     {session.intake?.pending&&session.phase!=='uploading'&&<Notification kind="info" id={`intake-pending|${session.dataRevision}`}>Список документов изменён. «Распознать» обработает комплект заново, ваши правки в графах сохранятся.</Notification>}
     {uploadFailures.map((failure,i)=><Notification kind="error" className="upload-file-error" id={`upload|${failure.name}|${failure.message}`} key={`${failure.name}-${i}`}><strong>{failure.name}</strong>: {failure.message}</Notification>)}
     {session.intake?.error&&<Notification kind="error" id={`intake-error|${session.intake.error.message}`}>Виды документов не определены: {session.intake.error.message}</Notification>}
@@ -63,6 +65,37 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
     <div className="tab-footer"><span className="muted">{pending.length>0?'Прикрепите файлы к добавленным документам или удалите эти строки.':''}</span>
       <button type="button" className="primary" disabled={busy||pending.length>0||notRecognized||session.documents.length===0} onClick={()=>void (async()=>{if(failed.length>0&&!await confirm(UNRECOGNIZED_CONFIRM))return;onRecognize();})()}>Распознать</button></div>
   </section>;
+}
+
+/**
+ * Graph 4 under the documents table (prod DT-04, UI-08): «lists / sheets», read only, calculated from the documents of
+ * graph 44 marked as lists submitted with the declaration (RULE-04-01). «Перечни» marks them; a packing list is not marked automatically.
+ */
+function ShippingLists({session,busy,onChange}:{session:Session;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {
+  const [modal,confirm]=useConfirm();const d=session.draft.declaration;const records=session.draft.documents;
+  const marked=records.filter(row=>typeof row.listSheets==='number'&&row.listSheets>0);
+  const value=d.specificationsApplicable===true?`${String(d.specificationDocuments??'')}/${String(d.specificationSheets??'')}`:'';
+  const errors=session.validation.errors.filter(error=>error.graphId==='4');
+  async function edit() {
+    const sheets:Record<string,string>={};
+    for(const row of records)sheets[row.id]=typeof row.listSheets==='number'?String(row.listSheets):'';
+    const body=<><p>Отметьте документы графы 44, которые подаются вместе с декларацией как перечни или отгрузочные спецификации, и укажите число листов. Обычный упаковочный лист не отмечается.</p>
+      <div className="lists-editor">{records.map(row=><label key={row.id} className="lists-editor-row"><span>{String(row.kind??'')} · {String(row.number??'б/н')}</span>
+        <input type="number" min={1} step={1} inputMode="numeric" aria-label={`Листов перечня ${String(row.kind??'')} ${String(row.number??'')}`} defaultValue={sheets[row.id]} placeholder="не перечень" onChange={event=>{sheets[row.id]=event.target.value;}}/></label>)}</div></>;
+    if(!await confirm({title:'Перечни к декларации · графа 4',body,confirm:'Сохранить'}))return;
+    for(const row of records){
+      const next=sheets[row.id].trim()===''?null:Number(sheets[row.id]);const current=typeof row.listSheets==='number'?row.listSheets:null;
+      if(next!==current)await onChange({fieldId:'document.listSheets',entityId:row.id,value:next===null?null:String(next),recordKind:String(row.kind),recordId:row.id});
+    }
+  }
+  const rows=marked.map(row=>({key:row.id,document:`${String(row.kind??'')} · ${String(row.number??'б/н')}`,value:`${String(row.listSheets)} л.`,current:true}));
+  return <div className={`shipping-lists${value?'':' is-omitted'}`} data-graph="4" id="graph-4">{modal}
+    <span className="shipping-lists-label">Графа 4 · Отгрузочные спецификации</span>
+    <span className="shipping-lists-value" aria-label="Значение графы 4">{value||'не заполняется — перечней нет'}</span>
+    {rows.length>0&&<SourceButton rows={rows} label="Источники графы 4"/>}
+    <button type="button" className="text-button" disabled={busy} onClick={()=>void edit()}>Перечни…</button>
+    {errors.map(error=><Notification key={`${error.address}|${error.code}`} kind="error" id={`graph4|${error.address}|${error.code}`} code={error.rule??error.code}>{error.message}</Notification>)}
+  </div>;
 }
 
 function DocumentsIcon() {

@@ -2031,7 +2031,63 @@
     "preferencesFee": [],
     "preferencesDuty": [],
     "preferencesExcise": [],
-    "preferencesVat": []
+    "preferencesVat": [],
+    "features": [
+      {
+        "code": "ПТД",
+        "label": "Предварительное таможенное декларирование в соответствии со статьей 114 Таможенного кодекса Евразийского экономического союза",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "НТД",
+        "label": "Неполное таможенное декларирование в соответствии со статьей 115 Таможенного кодекса Евразийского экономического союза",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "ПДТ",
+        "label": "Периодическое таможенное декларирование в соответствии со статьей 116 Таможенного кодекса Евразийского экономического союза",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "ВТД",
+        "label": "Временное (временное периодическое) таможенное декларирование (временная декларация на товары) (для Республики Казахстан и Российской Федерации)",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "ПВД",
+        "label": "Временное (временное периодическое) таможенное декларирование (полная декларация на товары) (для Республики Казахстан и Российской Федерации)",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "ОКТ",
+        "label": "Особенности таможенного декларирования товаров, перемещаемых через таможенную границу Евразийского экономического союза в несобранном или разобранном виде, в том числе в некомплектном или незавершенном виде (декларация на товары в отношении компонента)",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "ЗПК",
+        "label": "Особенности таможенного декларирования товаров, перемещаемых через таможенную границу Евразийского экономического союза в несобранном или разобранном виде, в том числе в некомплектном или незавершенном виде (декларация на товары в отношении последнего компонента)",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "ВДТ",
+        "label": "Особенности таможенного декларирования товаров при их выпуске до подачи таможенной декларации",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      },
+      {
+        "code": "НВТ",
+        "label": "Особенности таможенного декларирования товаров, незаконно ввезенных на таможенную территорию Евразийского экономического союза",
+        "source": "customs-platform docs/forms/dt/dictionaries/features.json",
+        "status": "prod-dictionary"
+      }
+    ]
   },
   "files": {
     "customsOffices": "customs_offices_kz_29.json",
@@ -2086,7 +2142,8 @@
     "package.code": "packages",
     "container.lengthCode": "containerLengths",
     "container.sizeCode": "containerSizes",
-    "container.typeCode": "containerTypes"
+    "container.typeCode": "containerTypes",
+    "declaration.referenceNumber": "features"
   },
   "preferenceFile": "preferences_36.json",
   "containerFile": "containers_31.json"

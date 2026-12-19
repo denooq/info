@@ -7,9 +7,13 @@
       "graphId": "1",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "readonly",
-      "visibleInputs": [],
-      "typedBindings": [],
+      "editorKind": "fields",
+      "visibleInputs": [
+        "declaration.procedure"
+      ],
+      "typedBindings": [
+        "declaration.procedure"
+      ],
       "textBinding": null,
       "requiredWhen": true,
       "readOnlyWhen": true,
@@ -58,9 +62,12 @@
       "graphId": "4",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "inactive",
+      "editorKind": "readonly",
       "visibleInputs": [],
-      "typedBindings": [],
+      "typedBindings": [
+        "declaration.specificationDocuments",
+        "declaration.specificationSheets"
+      ],
       "textBinding": null,
       "requiredWhen": false,
       "readOnlyWhen": true,
@@ -113,12 +120,18 @@
       "graphId": "7",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "inactive",
-      "visibleInputs": [],
-      "typedBindings": [],
+      "editorKind": "conditional",
+      "visibleInputs": [
+        "declaration.referenceApplicable",
+        "declaration.referenceNumber"
+      ],
+      "typedBindings": [
+        "declaration.referenceApplicable",
+        "declaration.referenceNumber"
+      ],
       "textBinding": null,
       "requiredWhen": false,
-      "readOnlyWhen": true,
+      "readOnlyWhen": false,
       "childPositions": [],
       "presentation": {
         "layout": "framed",

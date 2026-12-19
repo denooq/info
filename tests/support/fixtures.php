@@ -15,7 +15,7 @@ function completeDraftState(int $goodsCount=1): array
         foreach($indices as $i){
             $row=&$draft[$collection??$f['scope']];if($i!==null)$row=&$draft[$collection][$i];
             // The container load follows the containers of the goods item until the user sets it.
-            if(in_array($f['key'],['role','stage','containerLoads'],true)||isset($f['fixedValue']))continue;
+            if(in_array($f['key'],['role','stage','containerLoads','listSheets'],true)||isset($f['fixedValue']))continue;
             $row[$f['key']]=match($f['type']) {
                 'boolean'=>false, 'decimal'=>'0', 'integer'=>1, 'date'=>'2026-10-28',
                 'enum'=>$f['values'][0]??'test', 'code'=>'00', 'identifier'=>'040340007232',
