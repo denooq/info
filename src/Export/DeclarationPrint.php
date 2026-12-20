@@ -74,7 +74,18 @@ final class DeclarationPrint
         foreach ($goods as $row) foreach ($row['payments'] as $payment) $byCode[$payment['code']] = BigDecimal::of($byCode[$payment['code']] ?? '0')->plus(self::raw($payment['amount']));
         $total = array_reduce($byCode, fn(BigDecimal $sum, BigDecimal $amount) => $sum->plus($amount), BigDecimal::zero());
         $kind = array_map('trim', explode(';', $text('1')));
-        $transport = fn(string $graph): array => array_pad(array_map('trim', explode(';', $text($graph))), 3, '');
+        // Graphs 18/21: «число:номера» and the country in its own cell, the mode of 26/25 as the type code (DT-18, DT-21 §2).
+        $transport = function (string $graph, string $modeGraph) use ($text): array {
+            $value = $text($graph);
+            if (!preg_match('/^(.*?)(?:,\s*([A-Z]{2}))?$/u', $value, $m)) return [$value, '', $text($modeGraph)];
+            return [trim($m[1]), $m[2] ?? '', $text($modeGraph)];
+        };
+        $vehicles = fn(array $parts): string => trim($parts[0] . ' ' . $parts[1]);
+        // Graph 29: the full code of every office, for Kazakhstan «398» and five digits (DT-29 §2).
+        $offices = implode(', ', array_values(array_filter(array_map(function (string $line): string {
+            $code = trim(explode(';', $line)[0]);
+            return preg_match('/^\d{5}$/', $code) ? '398' . $code : $code;
+        }, preg_split('/\R/u', $text('29')) ?: []), fn(string $code): bool => $code !== '')));
         return [
             'kind' => array_pad($kind, 3, ''),
             'sheetCount' => (int)$calculation['sheetCount'],
@@ -89,13 +100,13 @@ final class DeclarationPrint
             'dispatchCountry' => $country($d['dispatchCountry'] ?? null), 'dispatchCode' => (string)($d['dispatchCountry'] ?? ''),
             'originCountry' => CompactGraphs::originSummary($draft['goods'])['name'] ?? '',
             'destinationCountry' => $country($d['destinationCountry'] ?? 'KZ'), 'destinationCode' => (string)($d['destinationCountry'] ?? 'KZ'),
-            'arrival' => $text('18'), 'arrivalParts' => $transport('18'), 'container' => $text('19'),
+            'arrival' => $vehicles($transport('18', '26')), 'arrivalParts' => $transport('18', '26'), 'container' => $text('19'),
             'delivery' => str_replace(';', '', $text('20')),
-            'border' => $text('21'), 'borderParts' => $transport('21'),
+            'border' => $vehicles($transport('21', '25')), 'borderParts' => $transport('21', '25'),
             'currency' => (string)($d['invoiceCurrency'] ?? ''), 'invoiceTotal' => self::decimal($d['invoiceTotal'] ?? $calculation['totals']['invoiceTotal'] ?? null, 2), 'rate' => $rate,
             'transaction' => array_pad(array_map('trim', explode(';', $text('24'))), 2, ''),
             'borderMode' => $text('25'), 'inlandMode' => $text('26'),
-            'borderOffice' => $text('29'), 'location' => $text('30'),
+            'borderOffice' => $offices, 'location' => $text('30'),
             'deferment' => $text('48'), 'warehouse' => $text('49'),
             'goods' => $goods,
             // Graph B lists the confirmed payment documents, as in XML; accrued sums stay in graph 47 and the total line.
