@@ -47,13 +47,13 @@ final class XmlProfileValidator
             $this->equal($dx,$dp.'/casdo:StatisticValueAmount',$calc['statisticalValue'],true);
             $this->equal($vx,$vp.'/cacdo:CVDMethod1CalculationDetails/cacdo:Method1BasisCalculationDetails/casdo:TotalAmount',$calc['basisValue'],true);
             $this->equal($vx,$vp.'/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails/casdo:TotalAmount',$calc['additionValue'],true);
-            foreach($d['documents'] as $document)if(in_array($g['id'],$document['goodsIds'],true)){
+            foreach($d['documents'] as $document)if(XmlProfiles::covers($document,(string)$g['id'])){
                 $found=false;foreach($dx->query($dp.'/cacdo:PresentedDocDetails') as $node)if($dx->evaluate('string(csdo:DocId)',$node)===$document['number'] && $dx->evaluate('string(csdo:DocKindCode)',$node)===$document['kind']){
                     if($dx->evaluate('string(cacdo:DocumentPresentingDetails/casdo:DocPresentKindCode)',$node)===$document['presentationCode'])$found=true;
                 }
                 if(!$found)$this->fail($dp.'/cacdo:PresentedDocDetails','Не совпадают документ или код представления.');
             }
-            foreach($calc['payments'] as $p)$this->equal($dx,$dp.'/cacdo:CustomsPaymentDetails[casdo:CustomsTaxModeCode="'.$p['code'].'"]/casdo:CAPaymentNAmount',$p['amount'],true);
+            foreach(XmlProfiles::payments($calc['payments']) as $p)$this->equal($dx,$dp.'/cacdo:CustomsPaymentDetails[casdo:CustomsTaxModeCode="'.$p['code'].'"]/casdo:CAPaymentNAmount',$p['amount'],true);
             $this->equal($dx,'/ccecd:KedenGoodsDeclaration/ccecd:KedenGoodsItemDetails[ccecd:GoodsItemOrder='.$ordinal.']/ccecd:GoodsItemOrder',(string)$ordinal);
         }
         $this->equal($dx,'//gdgdc:GoodsDeclaration/csdo:PageQuantity',(string)$c['sheetCount']);$this->equal($dx,'//gdgdc:GoodsDeclaration/casdo:GoodsQuantity',(string)$c['goodsCount']);$this->equal($dx,'//gdgdc:GoodsDeclaration/casdo:CargoQuantity',(string)$c['packageCount']);

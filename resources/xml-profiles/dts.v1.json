@@ -453,15 +453,33 @@
     "/cvd:CustomsValueDeclaration/cacdo:CVDGoodsItemDetails/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails": {
       "name": "cacdo:Method1AddCostsDetails",
       "children": [
+        "casdo:BrokerageAmount",
         "casdo:PlaceName",
+        "casdo:TransportValueAmount",
         "casdo:TotalAmount"
       ],
       "attributes": {}
+    },
+    "/cvd:CustomsValueDeclaration/cacdo:CVDGoodsItemDetails/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails/casdo:BrokerageAmount": {
+      "name": "casdo:BrokerageAmount",
+      "children": [],
+      "attributes": {
+        "currencyCode": null,
+        "currencyCodeListId": "2022"
+      }
     },
     "/cvd:CustomsValueDeclaration/cacdo:CVDGoodsItemDetails/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails/casdo:PlaceName": {
       "name": "casdo:PlaceName",
       "children": [],
       "attributes": {}
+    },
+    "/cvd:CustomsValueDeclaration/cacdo:CVDGoodsItemDetails/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails/casdo:TransportValueAmount": {
+      "name": "casdo:TransportValueAmount",
+      "children": [],
+      "attributes": {
+        "currencyCode": null,
+        "currencyCodeListId": "2022"
+      }
     },
     "/cvd:CustomsValueDeclaration/cacdo:CVDGoodsItemDetails/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails/casdo:TotalAmount": {
       "name": "casdo:TotalAmount",
@@ -476,5 +494,15 @@
       "children": [],
       "attributes": {}
     }
-  }
+  },
+  "localExtensions": [
+    {
+      "path": "/cvd:CustomsValueDeclaration/cacdo:CVDGoodsItemDetails/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails/casdo:BrokerageAmount",
+      "reason": "dt40-prod-conformance 8.6: графа 11б ДТС — элемент поданных ДТС Keden (примеры 1, 4)"
+    },
+    {
+      "path": "/cvd:CustomsValueDeclaration/cacdo:CVDGoodsItemDetails/cacdo:CVDMethod1CalculationDetails/cacdo:Method1AddCostsDetails/casdo:TransportValueAmount",
+      "reason": "dt40-prod-conformance 8.6: графа 17 ДТС — элемент поданных ДТС Keden (примеры 1, 4, 5)"
+    }
+  ]
 }

@@ -4359,6 +4359,14 @@
             "arg": {
               "op": "eq",
               "field": "preferenceDuty",
+              "value": "ZZ"
+            }
+          },
+          {
+            "op": "not",
+            "arg": {
+              "op": "eq",
+              "field": "preferenceDuty",
               "value": null
             }
           }

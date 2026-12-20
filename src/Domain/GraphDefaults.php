@@ -100,7 +100,7 @@ final class GraphDefaults
                 $goodsIndex=array_search($goods['id'],array_column($draft['goods'],'id'),true);
                 if($goodsIndex!==false) {
                     $draft['goods'][$goodsIndex]['hasPreference']=null;$draft['fieldStates']['goods/'.$goods['id'].'/hasPreference']=DeclarationDate::meta('unknown');
-                    foreach($preferenceKeys as $key)if(in_array($draft['goods'][$goodsIndex][$key]??null,['ОО','Z'],true)){$draft['goods'][$goodsIndex][$key]=null;$draft['fieldStates']['goods/'.$goods['id'].'/'.$key]=DeclarationDate::meta('unknown');}
+                    foreach($preferenceKeys as $key)if(in_array($draft['goods'][$goodsIndex][$key]??null,['ОО','Z','ZZ'],true)){$draft['goods'][$goodsIndex][$key]=null;$draft['fieldStates']['goods/'.$goods['id'].'/'.$key]=DeclarationDate::meta('unknown');}
                     $draft['fieldStates']['goods/'.$goods['id'].'/preferenceBasis']=DeclarationDate::meta('unknown');
                 }
             }

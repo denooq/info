@@ -2005,6 +2005,13 @@
         "source": "reference/expected-output/S116510021328.xml",
         "status": "sample-observed",
         "verifiedOn": "2026-11-12"
+      },
+      {
+        "code": "WTO",
+        "label": "Ставки обязательств Казахстана в ВТО (поданные ДТ примеров 1 и 4)",
+        "source": "reference/examples/example4/result/S135940028149.xml",
+        "status": "sample-observed",
+        "verifiedOn": "2026-12-20"
       }
     ],
     "kedenFillerTypes": [

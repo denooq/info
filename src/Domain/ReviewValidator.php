@@ -172,8 +172,8 @@ final class ReviewValidator
 
     /** The step to calculation: only errors of calculation graphs block it. */
     public function requireValid(array $state):void {$r=$this->validate($state);if(!$r['valid'])throw new ApiError('DECLARATION_INVALID','Заполните графы, участвующие в расчёте.',422,$r);}
-    /** Export keeps the full check: warnings block it too. */
-    public function requireComplete(array $state):void {$r=$this->validate($state);if($r['count']>0)throw new ApiError('DECLARATION_INVALID','Заполните все применимые обязательные исходные графы.',422,$r);}
+    /** CROSS-12: before the files are issued every error blocks; warnings (VAL-xx «Предупреждение») are shown and do not block. */
+    public function requireComplete(array $state):void {$r=$this->validate($state);if(array_filter($r['errors'],fn($e)=>($e['level']??null)!=='warning'))throw new ApiError('DECLARATION_INVALID','Заполните все применимые обязательные исходные графы.',422,$r);}
     /** Cross-checks between graphs and documents: warnings that name both values and never block the calculation. */
     /** Origin certificates: СТ-1, form A, СТ-2, EAV, СТ-3, EAS, EAE, EAM. */
     private const ORIGIN_CERTIFICATES=['06011','06013','06017','06018','06019','06020','06021','06022'];
@@ -353,6 +353,6 @@ final class ReviewValidator
         return $result;
     }
 
-    private function warning(string $address,string $graphId,string $code,string $message,?string $rule=null):void { $severity='warning';$entry=compact('address','graphId','code','message','severity');if($rule!==null)$entry['rule']=$rule;if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
+    private function warning(string $address,string $graphId,string $code,string $message,?string $rule=null):void { $severity='warning';$entry=compact('address','graphId','code','message','severity');if($rule!==null)$entry['rule']=$rule;$entry['level']='warning';if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
     private function error(string $address,string $graphId,string $code,string $message,bool $blocking=false,?string $rule=null):void { $severity=$blocking||in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH,self::FACTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if($rule!==null)$entry['rule']=$rule;if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
 }

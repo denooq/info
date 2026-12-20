@@ -36,6 +36,13 @@ final class TariffDefaults
                     $this->set($state, $goods, $key, $value, $evidence);
                 }
             }
+            // Graph 36 (RULE-36-01): no duty in the RK (ad valorem 0 %) is «ZZ» in the duty element (XML «Z»); a default «ОО» follows the rate.
+            $dutyMeta = $state['draft']['fieldStates'][$prefix.'preferenceDuty']['status'] ?? null;
+            if (in_array($dutyMeta, ['profile', 'reference', null], true)) {
+                $zero = ($goods['dutyFormula'] ?? null) === 'advalorem' && is_numeric($goods['dutyRate'] ?? null) && (float)$goods['dutyRate'] === 0.0;
+                if ($zero && in_array($goods['preferenceDuty'] ?? null, ['ОО', null], true) && ($goods['hasPreference'] ?? null) !== true) $this->set($state, $goods, 'preferenceDuty', 'ZZ', $evidence, 'profile');
+                elseif (!$zero && ($goods['preferenceDuty'] ?? null) === 'ZZ') $this->set($state, $goods, 'preferenceDuty', 'ОО', $evidence, 'profile');
+            }
             $units = $entry['units']['additional_unit_codes'];
             // Graph 41 is one unit: the first one the code allows, or another allowed one the user chose in the arrow window.
             foreach ([['additionalUnitRequired','additionalUnit','additionalQuantity']] as [$flag,$unit,$quantity]) {
