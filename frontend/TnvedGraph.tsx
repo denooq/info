@@ -11,7 +11,7 @@ export type TnvedRow={code:string;candidateId:string|null;current:boolean;valid:
  * (code, full name, reason, confidence, duty, additional units, source) with the search of the full catalogue below it.
  * Choosing a row saves at once; a manual choice is kept (the server does not overwrite it).
  */
-export function TnvedGraph({item,goods,session,busy,onChange}:{item:CompactGraphValue&{tnved?:TnvedRow[]};goods:Entity;session:Session;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {
+export function TnvedGraph({item,goods,session,busy,extra,onChange}:{item:CompactGraphValue&{tnved?:TnvedRow[]};goods:Entity;session:Session;busy:boolean;extra?:React.ReactNode;onChange:(c:FieldChange)=>Promise<void>}) {
   const [open,setOpen]=useState(false);const [error,setError]=useState('');
   const rows=item.tnved??[];const current=rows.find(row=>row.current);
   const code=String(goods.commodityCode??'');
@@ -42,6 +42,8 @@ export function TnvedGraph({item,goods,session,busy,onChange}:{item:CompactGraph
         </tr>)}</tbody>
       </table>}
       <TnvedSearch row={goods} busy={busy} onSelect={onChange}/>
+      {/* 33.3 and other subsections of graph 33 (DT-33 §2): rarely used, so under the pencil. */}
+      {extra&&<div className="compact-controls tnved-extra">{extra}</div>}
     </div>}
     <div className="compact-error" role={message?'alert':undefined}>{message&&<span>{message}</span>}</div>
   </div>;

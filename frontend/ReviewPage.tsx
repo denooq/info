@@ -2,10 +2,8 @@ import {useState} from 'react';
 import {FieldRow,required} from './FieldRow';
 import {GraphCard} from './GraphCard';
 import {GraphTextEditor} from './GraphTextEditor';
-import {SourcePopover} from './SourcePopover';
 import {SourceButton,type SourceRow} from './Controls';
 import {focusReviewIssue,ValidationNotifications} from './ReviewValidation';
-import {TariffInfo} from './TariffInfo';
 import {CurrencyRateGraph} from './GraphRateEditor';
 import {ContainerGraph,GoodsBlocks,GraphPopupEditor,LocationInput,MARK_FACTS} from './GraphBlocks';
 import {ConditionalField} from './RepeatingGroup';
@@ -100,11 +98,11 @@ export function ReviewPage(props:Props) {
     // Graph 30: every requisite is shown; those the kind of place does not use are grey (DT-30 §8).
     if(item.graphId==='30')return <GraphPopupEditor item={item} inputs={(item.popupInputs??[]).filter(input=>rowFor(input))} render={input=><LocationInput key={input.address} input={input} savedCode={String(session.draft.declaration.locationCode??'')} render={fieldRow}/>} busy={busy} onSave={props.onChanges}/>;
     // Graph 33 (UI-11): code and name, the pencil opens the candidates table and the catalogue search.
-    if(item.graphId==='33'&&goods){const extra=inputs.filter(input=>input.fieldId!=='goods.commodityCode');return <><TnvedGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange}/>{extra.length>0&&<div className="compact-controls">{extra.map(fieldRow)}</div>}</>;}
-    // Graph 34 (UI-02): 34a always; 34b is grey until graph 36 claims a duty preference (DT-34 §8).
-    if(item.graphId==='34'&&goods)return <div className="compact-controls">{item.inputs.filter(input=>input.entityId===goods.id).map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId);const row=rowFor(input);if(!field||!row)return null;
-      if(field.key!=='preferentialOrigin')return fieldRow(input);
-      return <ConditionalField key={input.address} available={typeof field.requiredWhen==='boolean'?field.requiredWhen:required(field.requiredWhen,row)} condition="Доступно при заявленной тарифной преференции">{fieldRow(input)}</ConditionalField>;})}</div>;
+    if(item.graphId==='33'&&goods){const extra=inputs.filter(input=>input.fieldId!=='goods.commodityCode');return <TnvedGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange} extra={extra.length>0?extra.map(fieldRow):undefined}/>;}
+    // Graph 34 (UI-02): 34a; 34b only with a duty preference in graph 36 (DT-34 §8). Alone, 34a has no label and takes the row.
+    if(item.graphId==='34'&&goods){const own=item.inputs.filter(input=>{if(input.entityId!==goods.id)return false;const field=registry.fields.fields.find(f=>f.id===input.fieldId);const row=rowFor(input);if(!field||!row)return false;
+        return field.key!=='preferentialOrigin'||(typeof field.requiredWhen==='boolean'?field.requiredWhen:required(field.requiredWhen,row));});
+      return <div className={`compact-controls${own.length===1?' single':''}`}>{own.map(fieldRow)}</div>;}
     // Graph 37 (DT-37 §8): the current procedure comes from graph 1 and is not changed here.
     if(item.graphId==='37')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges} lead={<p className="graph-state">Текущая процедура: {String(session.draft.declaration.procedure??'—')} (из графы 1)</p>}/>;
     if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges}/>;
@@ -132,7 +130,6 @@ export function ReviewPage(props:Props) {
         {(g.id==='8'||g.id==='9')&&<SameAs14Note item={item}/>}
         {g.id==='6'&&<p className="graph-hint">0 — для груза навалом, насыпью или наливом</p>}
         {item.kind==='readonly'&&!['15','16','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
-        {g.id==='33'&&goods&&<>{goods._tariff&&<SourcePopover label="Ставка и единицы ТН ВЭД"><TariffInfo row={goods}/></SourcePopover>}</>}
         {g.id==='41'&&goods?.additionalUnitRequired===false&&<p className="graph-state">Дополнительная единица не требуется.</p>}
       </>}
     </GraphCard>;
