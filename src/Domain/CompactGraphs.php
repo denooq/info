@@ -228,6 +228,26 @@ final class CompactGraphs
         return (string) count(self::vehicles($parsed['vehicles']));
     }
 
+    /** Goods location kinds kept in a register: the certificate number is the requisite of graph 30 (DT-30 §8). */
+    public const LOCATION_REGISTERED = ['11','21','22','25','31','41','60','61','62','80'];
+    /** Goods kept in a vehicle (code 52): «вид ТС:номер;номер» without spaces (DT-30 §2, g30_4). */
+    public const LOCATION_VEHICLE = '52';
+
+    /** Graph 30 as printed: the kind of place, the office and the requisite of that kind (DT-30 §2). */
+    public static function locationText(array $d): ?string
+    {
+        $value = static fn(string $key): string => is_string($d[$key] ?? null) || is_int($d[$key] ?? null) ? trim((string) $d[$key]) : '';
+        $code = $value('locationCode');
+        $requisites = match (true) {
+            $code === self::LOCATION_VEHICLE => [$value('locationVehicles') === '' ? '' : ($value('locationTransportMode') === '' ? '' : $value('locationTransportMode') . ':') . preg_replace('/\s*;\s*/', ';', $value('locationVehicles'))],
+            $code === '99' => [$value('locationAddress'), $value('locationRegistration')],
+            in_array($code, self::LOCATION_REGISTERED, true) => [$value('locationRegistration')],
+            default => [$value('locationRegistration') !== '' ? $value('locationRegistration') : $value('locationAddress')],
+        };
+        $parts = array_values(array_filter([$code, $value('locationOfficeCode'), ...$requisites], static fn(string $part): bool => $part !== ''));
+        return $parts === [] ? null : implode(', ', $parts);
+    }
+
     public static function borderFromArrival(array $draft): ?string
     {
         $rows = []; foreach ($draft['transports'] ?? [] as $row) $rows[$row['stage'] ?? ''] = $row;
@@ -448,7 +468,7 @@ final class CompactGraphs
             '23' => $d['invoiceCurrency'] === 'KZT' ? '1 KZT = 1 KZT' : null,
             '24' => $this->compound($d, ['transactionCode','transactionFeature']),
             '29' => $this->parts($d, ['borderOfficeCode','borderOfficeCountry','borderOfficeName']) ?: null,
-            '30' => str_replace('; ', ', ', $this->parts($d, ['locationCode','locationOfficeCode',Conditions::missing($d['locationRegistration'] ?? null) ? 'locationAddress' : 'locationRegistration'])) ?: null,
+            '30' => self::locationText($d),
             '31' => $goods === null ? null : (Graph31::text($draft, $goods) ?: null),
             '32' => isset($goods['ordinal']) ? (string)$goods['ordinal'] : null,
             '36' => self::preferenceText($goods ?? []),

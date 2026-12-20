@@ -1236,7 +1236,61 @@
         "30"
       ],
       "rule": "DT:15(28)",
-      "requiredWhen": true,
+      "requiredWhen": {
+        "op": "any",
+        "args": [
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "11"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "21"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "22"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "25"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "31"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "41"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "60"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "61"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "62"
+          },
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "80"
+          }
+        ]
+      },
       "validWhen": [],
       "sourceHints": [
         {
@@ -1411,9 +1465,14 @@
       ],
       "rule": "DT:15(28)",
       "requiredWhen": {
-        "op": "eq",
-        "field": "locationCode",
-        "value": "other"
+        "op": "any",
+        "args": [
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "99"
+          }
+        ]
       },
       "validWhen": [],
       "sourceHints": [
@@ -1440,6 +1499,86 @@
           "status": "pending-xsd",
           "path": null,
           "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
+        }
+      },
+      "section": "shipment"
+    },
+    {
+      "id": "declaration.locationTransportMode",
+      "key": "locationTransportMode",
+      "label": "Вид транспортного средства хранения",
+      "type": "code",
+      "requiredWhen": {
+        "op": "any",
+        "args": [
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "52"
+          }
+        ]
+      },
+      "scope": "declaration",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "30"
+      ],
+      "rule": "DT:15(28)",
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "30"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Хранение товаров в транспортном средстве (код 52) не встречается в образцах XML."
+        }
+      },
+      "section": "shipment"
+    },
+    {
+      "id": "declaration.locationVehicles",
+      "key": "locationVehicles",
+      "label": "Номера транспортных средств хранения",
+      "type": "string",
+      "requiredWhen": {
+        "op": "any",
+        "args": [
+          {
+            "op": "eq",
+            "field": "locationCode",
+            "value": "52"
+          }
+        ]
+      },
+      "scope": "declaration",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "30"
+      ],
+      "rule": "DT:15(28)",
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "30"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Хранение товаров в транспортном средстве (код 52) не встречается в образцах XML."
         }
       },
       "section": "shipment"

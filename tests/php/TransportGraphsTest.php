@@ -89,3 +89,26 @@ test('graph 19 (DT-19 VAL-19-01): containers listed while the answer is not «в
     $s['draft']['containers'] = [['id' => 'container-1', 'number' => 'MSKU1234565', 'lengthCode' => '4', 'sizeCode' => '5', 'typeCode' => 'G1']];
     same(['graph/19/_|VAL-19-01'], $rule($s));
 });
+
+test('graph 30 (DT-30 §2, §8): the requisite follows the kind of place; 52 takes the vehicles of graph 18; VAL-30-01', function (): void {
+    $s = completeDraftState();
+    $set = function (array $state, array $values): array { foreach ($values as $key => $value) $state = (new Draft(new Registry()))->edit($state, 'declaration.'.$key, null, $value); $state['draft'] = GraphDefaults::apply($state['draft']); return $state; };
+    $text = fn(array $state): ?string => Customs\Domain\CompactGraphs::locationText($state['draft']['declaration']);
+    $rules = fn(array $state): array => array_values(array_unique(array_map(fn(array $e): string => $e['rule'] ?? '-', array_filter((new Customs\Domain\ReviewValidator())->validate($state)['errors'], fn(array $e): bool => $e['graphId'] === '30'))));
+    $s = $set($s, ['locationCode' => '11', 'locationOfficeCode' => '55301', 'locationRegistration' => 'KZ07VSY00000532', 'locationAddress' => null]);
+    same('11, 55301, KZ07VSY00000532', $text($s));
+    same([], $rules($s));
+    $s = $set($s, ['locationRegistration' => null]);
+    same(['VAL-30-01'], $rules($s));
+    $s = $set($s, ['locationCode' => '99', 'locationAddress' => 'г. Алматы, ул. Складская, 1']);
+    same('99, 55301, г. Алматы, ул. Складская, 1', $text($s));
+    same([], $rules($s));
+    $s = (new GraphEdits())->edit($s, '18', null, '944AKU11/994AQQ11');
+    foreach (['locationTransportMode', 'locationVehicles'] as $key) { $s['draft']['declaration'][$key] = null; unset($s['draft']['fieldStates']['declaration/_/'.$key]); }
+    $s = $set($s, ['locationCode' => '52']);
+    same(['31', '944AKU11;994AQQ11'], [$s['draft']['declaration']['locationTransportMode'], $s['draft']['declaration']['locationVehicles']]);
+    same('52, 55301, 31:944AKU11;994AQQ11', $text($s));
+    $s['confirmed'] = $s['artifactSet'] = null;
+    $calculation = (new Customs\Domain\Calculator())->calculate($s);
+    errorCode('XML_BRANCH_UNSUPPORTED', fn() => (new Customs\Export\XmlProfiles())->requireSupported(['data' => ['draft' => $s['draft'], 'calculation' => $calculation]]));
+});

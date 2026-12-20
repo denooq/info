@@ -72,3 +72,26 @@ test('«Перевозка»: 18/26 and 21/25 are vehicle records with the count
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}
 });
+
+test('«Перевозка»: graph 30 card greys the requisites the kind of place does not use (DT-30 §8, UI-04)',async()=>{
+  const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
+  try{
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await seed(page,{goodsCount:1});
+    await openTab(page,'transport');
+    const card=page.locator('#graph-30');
+    await card.getByRole('button',{name:'Изменить графу 30'}).click();
+    const grey=label=>card.locator('fieldset.conditional-field',{hasText:label});
+    // Kind 11 (fixture): the certificate is open, the address and the vehicles are grey with the condition.
+    await expect(grey('Реестровый номер места хранения')).toHaveCount(0);
+    await expect(grey('Адрес местонахождения товаров')).toHaveAttribute('title','Доступно для вида места 99');
+    await expect(grey('Номера транспортных средств хранения')).toHaveAttribute('title','Доступно для вида места 52 «Транспортное средство»');
+    // Choosing 99 in the open card opens the address at once, before saving.
+    await pick(page,card.getByRole('combobox',{name:/^Код местонахождения/}),'99',/^99/);
+    await expect(grey('Адрес местонахождения товаров')).toHaveCount(0);
+    await card.getByRole('textbox',{name:'Адрес местонахождения товаров'}).fill('г. Алматы, ул. Складская, 1');
+    await card.getByRole('button',{name:'Сохранить',exact:true}).click();
+    await expect(card.locator('input[aria-label="Графа 30: значение"]')).toHaveValue(/^99, .*г\. Алматы, ул\. Складская, 1/);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();await server.stop();}
+});

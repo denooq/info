@@ -20,6 +20,8 @@ final class XmlProfiles
         if(\Customs\Domain\CompactGraphs::transitShort($d))$unsupported[]=\Customs\Domain\CompactGraphs::address('21',null);
         // Graph 29: several crossing points have one office element in the sample XML.
         if(count(array_filter(preg_split('/\R/u',(string)($d['graphTexts'][\Customs\Domain\CompactGraphs::address('29',null)]['value']??''))?:[],fn($line)=>trim($line)!==''))>1)$unsupported[]=\Customs\Domain\CompactGraphs::address('29',null);
+        // Graph 30 kind 52: the vehicles of storage (g30_4) have no element in the sample XML.
+        if((string)($d['declaration']['locationCode']??'')===\Customs\Domain\CompactGraphs::LOCATION_VEHICLE)$unsupported[]='declaration/_/locationVehicles';
         foreach($d['goods'] as $g) {
             foreach(['hasQuota','hasPreviousDocument','additionalUnitRequired','hasPreference'] as $key)if(($g[$key]??null)===true)$unsupported[]='goods/'.$g['id'].'/'.$key;
             if (($g['dutyFormula']??'advalorem')!=='advalorem') $unsupported[]='goods/'.$g['id'].'/dutyFormula';

@@ -3,7 +3,7 @@ import {MultiSelect,SearchSelect,type MultiOption,type SelectOption} from './Con
 import {useConfirm} from './Modal';
 import type {CompactGraphValue,Entity,FieldChange,Session,Value} from './types';
 import {FieldError,Notification} from './Notification';
-import {GraphEditorContext,type GraphEditorBuffer} from './GraphEditorBuffer';
+import {GraphEditorContext,useGraphEditorBuffer,type GraphEditorBuffer} from './GraphEditorBuffer';
 import {ConditionalField,RepeatingGroup} from './RepeatingGroup';
 
 type Input=CompactGraphValue['inputs'][number];
@@ -222,4 +222,25 @@ function ContainerBlock({block,goods,busy,onChange}:{block:NonNullable<CompactGr
     </fieldset>
     {error&&<Notification kind="error" id={`graph31|${error}`}>{error}</Notification>}
   </LockedGraphField>;
+}
+
+/** Kinds of goods location with a register (DT-30 §8): the certificate number is required. */
+const LOCATION_REGISTERED=['11','21','22','25','31','41','60','61','62','80'];
+/** Which requisite of graph 30 a kind of place allows; the condition is the Tooltip of a grey field. */
+function locationAvailability(fieldId:string,code:string):{available:boolean;condition:string} {
+  if(fieldId==='declaration.locationRegistration')return {available:LOCATION_REGISTERED.includes(code)||code==='99',condition:'Доступно для мест с реестром (11, 21, 22, 25, 31, 41, 60, 61, 62, 80) и для 99'};
+  if(fieldId==='declaration.locationAddress')return {available:code==='99',condition:'Доступно для вида места 99'};
+  if(fieldId==='declaration.locationTransportMode'||fieldId==='declaration.locationVehicles')return {available:code==='52',condition:'Доступно для вида места 52 «Транспортное средство»'};
+  return {available:true,condition:''};
+}
+
+/**
+ * Graph 30 (DT-30 §8, UI-04): the card of requisites behind the pencil. Fields the chosen kind of place does not use
+ * are grey with the condition in a Tooltip; the kind is read from the unsaved edit, so the card follows at once.
+ */
+export function LocationInput({input,savedCode,render}:{input:Input;savedCode:string;render:Render}) {
+  const buffer=useGraphEditorBuffer();const pending=buffer?.value('declaration/_/locationCode');
+  const code=String(pending?pending.value??'':savedCode);
+  const {available,condition}=locationAvailability(input.fieldId,code);
+  return <ConditionalField key={input.address} available={available} condition={condition}>{render(input)}</ConditionalField>;
 }

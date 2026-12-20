@@ -71,6 +71,13 @@ final class GraphDefaults
         // certificate come from that document, never from the entry office of graph 29.
         $kinds=array_map(fn(array $row):string=>(string)($row['kind']??''),$draft['documents']);
         self::fill($draft,'declaration',null,'locationCode',in_array(self::STORAGE_DOCUMENT,$kinds,true)?'11':null,'rule',self::STORAGE_RULE);
+        // Kind 52 (goods kept in a vehicle): the vehicle kind and numbers are proposed from graph 18 (DT-30 §8).
+        if((string)($draft['declaration']['locationCode']??'')===CompactGraphs::LOCATION_VEHICLE) {
+            $arrival=[];foreach($draft['transports'] as $row)if(($row['stage']??null)==='arrival')$arrival=$row;
+            $numbers=is_string($arrival['registration']??null)?implode(';',array_values(array_filter(array_map('trim',preg_split('/[\/;]/',$arrival['registration'])?:[]),fn(string $n):bool=>$n!==''))):'';
+            self::fill($draft,'declaration',null,'locationTransportMode',$arrival['mode']??null,'rule',self::VEHICLE_LOCATION_RULE);
+            self::fill($draft,'declaration',null,'locationVehicles',$numbers===''?null:$numbers,'rule',self::VEHICLE_LOCATION_RULE);
+        }
         foreach (self::DTS_DEFAULT_NO as $key) self::fill($draft,'declaration',null,$key,false);
         if (($draft['declaration']['dtsRelatedParties'] ?? null) !== true) foreach (['dtsRelationInfluence','dtsCloseToTestValue'] as $key) $draft['declaration'][$key] = null;
         self::dtsParties($draft);
@@ -140,6 +147,7 @@ final class GraphDefaults
     private const NET_RULE = 'net_total';
     private const BORDER_MODE_RULE = 'border_mode';
     private const STORAGE_RULE = 'temporary_storage';
+    private const VEHICLE_LOCATION_RULE = 'vehicle_location';
     private const CONTAINER_RULE = 'single_container';
     /** Confirmation of placement in temporary storage. */
     public const STORAGE_DOCUMENT = '09026';

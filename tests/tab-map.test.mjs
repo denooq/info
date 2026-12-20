@@ -21,6 +21,8 @@ function uiOf(graphId,placement) {
   if(placement.tab===HIDDEN)return 'UI-10';
   // Vehicle records of 18/21 (VehicleGraph, UI-06); 26 and 25 are lookups inside their rows.
   if(['18','21'].includes(graphId)||PAIRED_GRAPHS[graphId])return 'UI-06';
+  // Graph 30: a card of requisites, each with its own sources (LocationInput, UI-04).
+  if(graphId==='30')return 'UI-04';
   switch(editor.editorKind) {
     case 'text':return 'UI-01';
     case 'code-text':return 'UI-02';
@@ -58,7 +60,6 @@ const SECTIONS={
 
 /** Known differences, each closed by a task of dt40-prod-conformance (tasks.md). */
 const PENDING={
-  '30':{diff:'UI-03 ≠ UI-04',task:'5.7'},
   '41':{diff:'UI-03 ≠ UI-11',task:'6.4'},
   '35':{diff:'UI-01 ≠ UI-04',task:'6.6'},
   '38':{diff:'UI-01 ≠ UI-04',task:'6.6'},

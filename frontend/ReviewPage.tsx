@@ -8,7 +8,7 @@ import {SourceButton,type SourceRow} from './Controls';
 import {focusReviewIssue,ValidationNotifications} from './ReviewValidation';
 import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
-import {ContainerGraph,GoodsBlocks,GraphPopupEditor} from './GraphBlocks';
+import {ContainerGraph,GoodsBlocks,GraphPopupEditor,LocationInput} from './GraphBlocks';
 import {VehicleGraph} from './VehicleGraph';
 import {CostsTable,DeclarationParameters,GoodsParameters,PaymentsBlock} from './CalculationInputs';
 import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,GRAPH_PAIRS,GRAPH_TITLES,PAIRED_GRAPHS,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
@@ -83,6 +83,8 @@ export function ReviewPage(props:Props) {
     if(item.graphId==='19')return <ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChanges={props.onChanges} onEntity={entity} onQuestion={props.onQuestion}/>;
     if(item.graphId==='41'&&goods&&goods.additionalUnitRequired===false&&!item.value)return null;
     if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} onSave={props.onChanges} extra={<UnitChoice item={item} goods={goods} busy={busy}/>}/>;
+    // Graph 30: every requisite is shown; those the kind of place does not use are grey (DT-30 §8).
+    if(item.graphId==='30')return <GraphPopupEditor item={item} inputs={(item.popupInputs??[]).filter(input=>rowFor(input))} render={input=><LocationInput key={input.address} input={input} savedCode={String(session.draft.declaration.locationCode??'')} render={fieldRow}/>} busy={busy} onSave={props.onChanges}/>;
     if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges}/>;
     if(inputs.length===0)return null;
     return <div className={`compact-controls ${inputs.length===1?'single':''}`}>{inputs.map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;})}</div>;
