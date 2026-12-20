@@ -7,29 +7,28 @@ import {graphServer} from './support/graph-server.mjs';
 async function seed(page,body){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async body=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify(body)});if(!response.ok)throw Error(await response.text());},body);await page.reload();}
 const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft);
 
-test('graph 1 is hidden; graph 7 is a question on «Вопросы» with a Modal on «Нет»',async()=>{
+test('graph 1 is hidden; graph 7 is one list «Нет» or a code on «Вопросы» with a Modal on «Нет»',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
     const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await seed(page,{goodsCount:1});
     // Graph 1 is not shown: the MVP declares IM 40 ЭД only.
     await expect(page.locator('#header-procedure')).toHaveCount(0);
-    // Graph 7 (DT-07) is a question on «Вопросы»: «Нет» by default, the code appears with «Да».
+    // Graph 7 (DT-07) is one list on «Вопросы»: «Нет» by default or a feature code.
     await page.getByRole('tab',{name:'Вопросы'}).click();
-    const block=page.locator('[data-graph="7"]');const applicable=block.locator('#header-feature-applicable');
-    await expect(applicable).toHaveValue('no');await expect(block.locator('.feature-code')).toHaveCount(0);
-    await applicable.selectOption('yes');
-    const feature=block.locator('.feature-code input');await expect(feature).toBeEnabled();
-    await expect(page.locator('#notifications')).toContainText('Выберите особенность декларирования');
+    const feature=page.locator('[data-graph="7"] input[role="combobox"]');
+    await expect(feature).toHaveValue('Нет');
     await feature.click();await page.getByRole('option',{name:/^ПТД · /}).click();
     await expect.poll(async()=>(await draft(page)).declaration.referenceNumber).toBe('ПТД');
+    await expect.poll(async()=>(await draft(page)).declaration.referenceApplicable).toBe(true);
     // «Нет» on a filled code asks first; «Отмена» keeps the code, «Исключить» clears it.
-    await applicable.selectOption('no');
+    const none=async()=>{await feature.click();await page.locator('.search-select-options').getByRole('option',{name:'Нет',exact:true}).click();};
+    await none();
     const ask=page.getByRole('dialog',{name:'Исключить данные?'});await expect(ask).toContainText('Графа 7 · особенность ПТД');
-    await ask.getByRole('button',{name:'Отмена'}).click();await expect(applicable).toHaveValue('yes');
+    await ask.getByRole('button',{name:'Отмена'}).click();await expect(feature).toHaveValue(/^ПТД · /);
     assert.equal((await draft(page)).declaration.referenceNumber,'ПТД');
-    await applicable.selectOption('no');await ask.getByRole('button',{name:'Исключить'}).click();
-    await expect.poll(async()=>(await draft(page)).declaration.referenceNumber).toBe(null);await expect(applicable).toHaveValue('no');
+    await none();await ask.getByRole('button',{name:'Исключить'}).click();
+    await expect.poll(async()=>(await draft(page)).declaration.referenceNumber).toBe(null);await expect(feature).toHaveValue('Нет');
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}
 });
