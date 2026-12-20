@@ -123,8 +123,10 @@ test('DTS as filed: invoices, contracts and answers 7-9 in method 1, brokerage a
     same(['0'], filedValues($dts, 'BuyerSellerRelationDetails/RelationIndicator'));
     same(['0', '0'], filedValues($dts, 'GoodsUseRestrictionDetails/*'));
     same(['0', '0', '0'], filedValues($dts, 'BuyerSellerRoyaltyFeeDetails/*'));
-    same(['20.00'], filedValues($dts, 'Method1AddCostsDetails/BrokerageAmount'));
-    same(['1000.00'], filedValues($dts, 'Method1AddCostsDetails/TransportValueAmount'));
+    same(['20'], filedValues($dts, 'Method1AddCostsDetails/BrokerageAmount'));
+    same(['1000'], filedValues($dts, 'Method1AddCostsDetails/TransportValueAmount'));
+    // Amounts as filed: without trailing zeros; only the basis total keeps two decimals.
+    same(filedValues($dts, 'Method1AddCostsDetails/TotalAmount'), array_map(fn(string $v): string => XmlProfiles::number(Brick\Math\BigDecimal::of($v)), filedValues($dts, 'Method1AddCostsDetails/TotalAmount')));
     same([], filedValues($dts, 'Method1AddCostsDetails/PlaceName'));
     same(['2', '2'], filedValues($dts, 'CVDGoodsItemDetails/PageOrdinal'));
 });

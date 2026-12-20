@@ -61,6 +61,11 @@ test('graph 1: only the IM 40 declaration is supported (VAL-01-01); graph 44 che
     same(['document/' . $id . '/date|VAL-44-05'], headerErrors($s, 'DOCUMENT_DATE'));
     $s['draft']['documents'] = array_values(array_filter($s['draft']['documents'], fn(array $row): bool => $row['kind'] !== '03011'));
     truth(in_array('VAL-44-03', array_map(fn(string $e): string => explode('|', $e)[1], headerErrors($s, 'DOCUMENT_REQUIRED')), true));
+    // A retail purchase: the receipt 04022 instead of the invoice, without a contract (VAL-44-03 softened).
+    $s['draft']['documents'][0]['kind'] = '04022';
+    same([], headerErrors($s, 'DOCUMENT_REQUIRED'));
+    $s['draft']['documents'][0]['kind'] = '04023';
+    truth(in_array('VAL-44-03', array_map(fn(string $e): string => explode('|', $e)[1], headerErrors($s, 'DOCUMENT_REQUIRED')), true));
 });
 
 test('examples of group 3 (EX-01-01, EX-07-01, EX-04-01, EX-44-02): printed graphs 1, 7, 4 and presentation 2/3 without a basis', function (): void {
