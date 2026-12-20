@@ -2,14 +2,15 @@ import {useState} from 'react';
 import {FieldRow,required} from './FieldRow';
 import {GraphCard} from './GraphCard';
 import {GraphTextEditor} from './GraphTextEditor';
-import {TnvedSearch} from './TnvedSearch';
 import {SourcePopover} from './SourcePopover';
 import {SourceButton,type SourceRow} from './Controls';
 import {focusReviewIssue,ValidationNotifications} from './ReviewValidation';
 import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
-import {ContainerGraph,GoodsBlocks,GraphPopupEditor,LocationInput} from './GraphBlocks';
+import {ContainerGraph,GoodsBlocks,GraphPopupEditor,LocationInput,MARK_FACTS} from './GraphBlocks';
+import {ConditionalField} from './RepeatingGroup';
 import {VehicleGraph} from './VehicleGraph';
+import {TnvedGraph} from './TnvedGraph';
 import {CostsTable,DeclarationParameters,GoodsParameters,PaymentsBlock} from './CalculationInputs';
 import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,GRAPH_PAIRS,GRAPH_TITLES,PAIRED_GRAPHS,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
 import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry,Session} from './types';
@@ -75,7 +76,14 @@ export function ReviewPage(props:Props) {
   const fieldRow=(input:CompactGraphValue['inputs'][number])=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;};
   function controls(item:CompactGraphValue,goods?:Entity) {
     const inputs=shown(item,item.inputs,goods);
-    if(item.kind==='blocks'&&goods)return <GoodsBlocks item={item} goods={goods} busy={busy} issues={showValidationErrors?session.validation.errors:[]} render={fieldRow} renderRow={rowField} onChange={props.onChange} onEntity={entity}/>;
+    // Block «Марки и маркировка»: each goods question with the subfields it opens, grey until «Да».
+    const marks=(block:NonNullable<CompactGraphValue['blocks']>[number])=>goods&&<div className="marks-block">{MARK_FACTS.map(({fact,fields,condition})=>{
+      const question=session.questions?.find(q=>q.key===`${fact}:${goods.id}`);if(!question)return null;
+      const inputs=block.inputs.filter(input=>fields.includes(input.fieldId));
+      return <div className="marks-fact" key={fact}><QuestionField question={question} session={session} busy={busy} onAnswer={value=>props.onAnswer(question.key,value,false)}/>
+        <ConditionalField available={question.value==='yes'} condition={condition}><div className="compact-controls">{inputs.map(fieldRow)}</div></ConditionalField></div>;
+    })}{block.value&&<p className="graph-hint">{block.value}</p>}</div>;
+    if(item.kind==='blocks'&&goods)return <GoodsBlocks item={item} goods={goods} busy={busy} issues={showValidationErrors?session.validation.errors:[]} render={fieldRow} renderRow={rowField} renderMarks={marks} onChange={props.onChange} onEntity={entity}/>;
     // Graphs 19 and 39 show the answer of their question and a link to it instead of an own switch (DT-Facts, section 7).
     // The quota is a goods question: answered here, next to the TN VED code that decides it (DT-Facts, section 7).
     const quota=item.graphId==='39'&&goods?session.questions?.find(q=>q.key===`quota:${goods.id}`):undefined;
@@ -85,6 +93,8 @@ export function ReviewPage(props:Props) {
     if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} onSave={props.onChanges} extra={<UnitChoice item={item} goods={goods} busy={busy}/>}/>;
     // Graph 30: every requisite is shown; those the kind of place does not use are grey (DT-30 §8).
     if(item.graphId==='30')return <GraphPopupEditor item={item} inputs={(item.popupInputs??[]).filter(input=>rowFor(input))} render={input=><LocationInput key={input.address} input={input} savedCode={String(session.draft.declaration.locationCode??'')} render={fieldRow}/>} busy={busy} onSave={props.onChanges}/>;
+    // Graph 33 (UI-11): code and name, the pencil opens the candidates table and the catalogue search.
+    if(item.graphId==='33'&&goods)return <TnvedGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange}/>;
     if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges}/>;
     if(inputs.length===0)return null;
     return <div className={`compact-controls ${inputs.length===1?'single':''}`}>{inputs.map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;})}</div>;
@@ -110,7 +120,7 @@ export function ReviewPage(props:Props) {
         {(g.id==='8'||g.id==='9')&&<SameAs14Note item={item}/>}
         {g.id==='6'&&<p className="graph-hint">0 — для груза навалом, насыпью или наливом</p>}
         {item.kind==='readonly'&&!['15','16','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
-        {g.id==='33'&&goods&&<><TnvedSearch row={goods} busy={busy} onSelect={props.onChange}/>{goods._tariff&&<SourcePopover label="Ставка и единицы ТН ВЭД"><TariffInfo row={goods}/></SourcePopover>}</>}
+        {g.id==='33'&&goods&&<>{goods._tariff&&<SourcePopover label="Ставка и единицы ТН ВЭД"><TariffInfo row={goods}/></SourcePopover>}</>}
         {g.id==='41'&&goods?.additionalUnitRequired===false&&<p className="graph-state">Дополнительная единица не требуется.</p>}
       </>}
     </GraphCard>;

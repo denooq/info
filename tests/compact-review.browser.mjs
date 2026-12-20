@@ -5,7 +5,8 @@ import { chromium, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
-import { calculateButton, openTab } from './support/tabs.mjs';
+import { calculateButton, openTab } from './support/tabs.mjs';import {chooseTnved,tnvedValue} from './support/tnved.mjs';
+
 
 test('compact review uses one desktop column, single values without choice buttons, sources and mobile reflow', async () => {
   const fixture = JSON.parse(process.env.COMPACT_REVIEW_STATE_PATH
@@ -118,10 +119,11 @@ test('compact review uses one desktop column, single values without choice butto
     await page.getByRole('button', { name: 'Распознать', exact: true }).click(); await page.getByRole('heading', { name: 'Проверьте данные декларации', exact: true }).waitFor();
     // Goods: TN VED search fills graph 33.
     await openTab(page, 'goods');
+    await page.getByRole('button', { name: 'Изменить графу 33' }).first().click();
     const tnved = page.locator('#tnved-search-goods-1');
     await expect(page.locator('.tnved-results')).toHaveCount(0); await tnved.fill('этилацетат'); await page.getByRole('button', { name: 'Найти' }).click();
     await expect(page.locator('.tnved-results')).toContainText('2915310000'); await expect(page.getByRole('link', { name: 'Источник, стр. 20' })).toHaveAttribute('href', 'https://eec.eaeunion.org/');
-    await page.locator('.tnved-result').click(); await expect(page.locator('[data-address="goods/goods-1/commodityCode"] textarea')).toHaveValue('2915310000');
+    await page.locator('.tnved-result').click(); await expect(tnvedValue(page,'goods-1')).toHaveValue(/^2915310000 — /);
     // Costs: graph 23 rates.
     await openTab(page, 'costs');
     const usdRate = page.getByLabel('Курс USD к KZT');

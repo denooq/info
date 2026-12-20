@@ -2144,7 +2144,8 @@
     "container.sizeCode": "containerSizes",
     "container.typeCode": "containerTypes",
     "declaration.referenceNumber": "features",
-    "declaration.locationTransportMode": "transportModes"
+    "declaration.locationTransportMode": "transportModes",
+    "goods.traceUnit": "nomenclatureUnits"
   },
   "preferenceFile": "preferences_36.json",
   "containerFile": "containers_31.json"

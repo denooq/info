@@ -4,7 +4,8 @@ import {newPage} from './support/auth.mjs';
 import { chromium, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { resolve, sep } from 'node:path';import {chooseTnved,tnvedValue} from './support/tnved.mjs';
+
 
 test('second page shows the v3-filled draft and graph 44 as compact code (name) | number | date rows', async () => {
   const session = JSON.parse(execFileSync('.local-tools/php/php.exe', ['tests/support/v3-review-state.php'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).state;
@@ -40,7 +41,7 @@ test('second page shows the v3-filled draft and graph 44 as compact code (name) 
     await expect(page.locator('#graph-8 textarea')).toHaveValue(/^GEOFIX LLP/);
     await expect(page.locator('#graph-2')).not.toContainText('Выберите источник');
     await expect(page.locator('#graph-8')).toContainText('Выберите источник');
-    await expect(page.locator('[data-address="goods/goods-1/commodityCode"] input')).toHaveValue('8483405900');
+    await expect(tnvedValue(page,'goods-1')).toHaveValue(/^8483405900/);
 
     const rows = page.locator('#graph-44 .document-record-row');
     await expect(rows).toHaveCount(10);

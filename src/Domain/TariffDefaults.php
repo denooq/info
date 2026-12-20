@@ -62,7 +62,7 @@ final class TariffDefaults
             elseif ($quantityStatus === 'linked') $this->set($state, $goods, 'dutyQuantity', null, $evidence);
             elseif ($changedCode && ($quantityStatus !== 'manual' || $previousQuantityContext!==[$goods['dutyQuantityBasis']??null,$goods['dutyUnitCode']??null,$entry['units']['qualifier']??null])) $this->set($state, $goods, 'dutyQuantity', null, $evidence);
             $hash = self::contextHash($state['draft'], $goods);
-            $this->confirmation($state, $goods, $evidence);
+            $this->confirmation($state, $goods, $evidence, $changedCode);
             $goods['_tariff']['contextHash'] = $hash;
             unset($goods['_tariff']['coverage']['source_texts']);
         }
@@ -73,11 +73,13 @@ final class TariffDefaults
     /**
      * Standard import is confirmed by default ("Да", status profile); a "Нет" the user chose stays.
      * An excisable goods item is not standard import, so the confirmation turns to "Нет".
+     * A new TN VED code drops the user's choice: the rate check is made again for the new code (DT-TNVED, UI-11).
      */
-    private function confirmation(array &$state, array &$goods, array $evidence): void
+    private function confirmation(array &$state, array &$goods, array $evidence, bool $changedCode = false): void
     {
         $meta = $state['draft']['fieldStates']['goods/'.$goods['id'].'/tariffConfirmed'] ?? [];
-        $userChoice = in_array($meta['status'] ?? null, ['manual','selected'], true) && is_bool($goods['tariffConfirmed'] ?? null);
+        $userChoice = !$changedCode && in_array($meta['status'] ?? null, ['manual','selected'], true) && is_bool($goods['tariffConfirmed'] ?? null);
+        if ($changedCode && ($goods['tariffConfirmed'] ?? null) === true) $goods['tariffConfirmed'] = null;
         if (($goods['exciseApplicable'] ?? null) === true) {
             if (($goods['tariffConfirmed'] ?? null) !== false) $this->set($state, $goods, 'tariffConfirmed', false, $evidence);
             return;

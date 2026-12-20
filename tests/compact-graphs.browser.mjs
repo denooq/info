@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
-import {calculateButton,openTab,pickSource,toCalculation} from './support/tabs.mjs';
+import {calculateButton,openTab,pickSource,toCalculation} from './support/tabs.mjs';import {chooseTnved,tnvedValue} from './support/tnved.mjs';
+
 
 async function seed(page,count=2){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async n=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({goodsCount:n})});if(!response.ok)throw Error(await response.text());},count);await page.reload();await page.locator('#graph-2').waitFor();}
 const text=(page,graph)=>page.locator(`${graph} .graph-text-editor textarea`);
@@ -15,7 +16,7 @@ test('empty and unmatched goods and legacy source metadata do not crash review',
     await openTab(page,'goods');await page.getByRole('button',{name:'+ Добавить товар',exact:true}).click();
     const blocks=page.locator('article.goods-block');await expect(blocks).toHaveCount(2);await expect(blocks.last()).toHaveAttribute('aria-label','Товар 2');
     const id=(await blocks.last().getAttribute('id')).replace('goods-block-','');
-    const code=page.locator(`[data-address="goods/${id}/commodityCode"] textarea`);await expect(code).toHaveValue('');await expect(page.locator('#notifications')).toContainText('Укажите описание товара');
+    const code=tnvedValue(page,id);await expect(code).toHaveValue('');await expect(page.locator('#notifications')).toContainText('Укажите описание товара');
     // An empty description block of graph 31 is open at once; a filled one shows its text in the locked field.
     const description=page.locator(`[data-address="goods/${id}/description"] textarea`);await description.fill('неттакоготовара xyz123');await description.blur();
     await expect(page.locator('#notifications')).toContainText('Код по этому наименованию не найден');
@@ -73,12 +74,12 @@ test('compact review uses one descriptive editor and controlled operands with a 
     await openTab(page,'goods');await expect(page.locator('article.goods-block')).toHaveCount(5);
     const net2=page.locator('[data-address="goods/goods-2/netMass"] textarea');await net2.fill('24000');await net2.blur();await expect(net2).toHaveValue('24000');
     await expect(page.locator('[data-address="goods/goods-1/netMass"] textarea')).toHaveValue('24480');
-    const code=page.locator('[data-address="goods/goods-1/commodityCode"] textarea');await code.fill('3702319100');await code.blur();
+    await chooseTnved(page,'goods-1','3702319100');
     // Graph 41 is a locked field «количество/единица/код»; the pencil opens the quantity.
     await expect(page.locator('#graph-41 input[aria-label="Графа 41: значение"]')).toHaveValue(/\/796$/);
     await page.locator('#graph-41').getByRole('button',{name:'Изменить графу 41'}).click();
     await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toBeVisible();await expect(page.locator('#graph-41 [data-address$="/secondaryAdditionalQuantity"]')).toHaveCount(0);
-    await code.fill('2915310000');await code.blur();await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toHaveCount(0);
+    await chooseTnved(page,'goods-1','2915310000');await expect(page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea')).toHaveCount(0);
     await openTab(page,'goods');const confirmed=page.locator('[data-address="goods/goods-1/tariffConfirmed"] select');await expect(confirmed).toHaveValue('yes');
     await confirmed.selectOption('no');await expect(await calculateButton(page)).toBeDisabled();
     const blocked=await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();return(await fetch('/api/calculate',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision})})).status;});assert.equal(blocked,422);

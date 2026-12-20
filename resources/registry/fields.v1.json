@@ -8058,6 +8058,246 @@
       "section": "goods"
     },
     {
+      "id": "goods.hasExciseStamps",
+      "key": "hasExciseStamps",
+      "scope": "goods",
+      "label": "Товар маркируется акцизными марками",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подполя 31.4, 31.13 и 31.15 не встречаются в образцах XML."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.exciseStamps",
+      "key": "exciseStamps",
+      "scope": "goods",
+      "label": "Акцизные марки: серии, номера или диапазоны, количество",
+      "type": "string",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "hasExciseStamps",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подполя 31.4, 31.13 и 31.15 не встречаются в образцах XML."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.hasMarking",
+      "key": "hasMarking",
+      "scope": "goods",
+      "label": "Товар подлежит маркировке средствами идентификации",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подполя 31.4, 31.13 и 31.15 не встречаются в образцах XML."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.markingCodes",
+      "key": "markingCodes",
+      "scope": "goods",
+      "label": "Коды маркировки",
+      "type": "string",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "hasMarking",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подполя 31.4, 31.13 и 31.15 не встречаются в образцах XML."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.isTraceable",
+      "key": "isTraceable",
+      "scope": "goods",
+      "label": "Товар подлежит прослеживаемости",
+      "type": "boolean",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подполя 31.4, 31.13 и 31.15 не встречаются в образцах XML."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.traceQuantity",
+      "key": "traceQuantity",
+      "scope": "goods",
+      "label": "Количество в единице прослеживаемости",
+      "type": "decimal",
+      "unit": "traceUnit",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "isTraceable",
+        "value": true
+      },
+      "validWhen": [
+        {
+          "op": "decimal",
+          "min": "0",
+          "exclusiveMin": true
+        }
+      ],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подполя 31.4, 31.13 и 31.15 не встречаются в образцах XML."
+        }
+      },
+      "section": "goods"
+    },
+    {
+      "id": "goods.traceUnit",
+      "key": "traceUnit",
+      "scope": "goods",
+      "label": "Единица прослеживаемости",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "31"
+      ],
+      "rule": "DT:15(31)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "isTraceable",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "31"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подполя 31.4, 31.13 и 31.15 не встречаются в образцах XML."
+        }
+      },
+      "section": "goods"
+    },
+    {
       "id": "goods.productionDate",
       "key": "productionDate",
       "scope": "goods",
