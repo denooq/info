@@ -21,6 +21,7 @@ function uiOf(graphId,placement) {
   if(placement.tab===HIDDEN)return 'UI-10';
   switch(editor.editorKind) {
     case 'text':return 'UI-01';
+    case 'code-text':return 'UI-02';
     case 'popup-fields':case 'blocks':return 'UI-03';
     case 'currency':case 'rate':case 'signature':return 'UI-04';
     case 'documents':return 'UI-07';
@@ -55,13 +56,11 @@ const SECTIONS={
 
 /** Known differences, each closed by a task of dt40-prod-conformance (tasks.md). */
 const PENDING={
-  '17':{diff:'UI-08 ≠ UI-02',task:'5.2'},
   '18':{diff:'UI-01 ≠ UI-06',task:'5.3'},
   '26':{diff:'UI-02 ≠ UI-06',task:'5.3'},
   '21':{diff:'UI-01 ≠ UI-06',task:'5.4'},
   '25':{diff:'UI-02 ≠ UI-06',task:'5.4'},
   '19':{diff:'UI-03 ≠ UI-05',task:'5.5'},
-  '29':{diff:'UI-01 ≠ UI-02',task:'5.6'},
   '30':{diff:'UI-03 ≠ UI-04',task:'5.7'},
   '41':{diff:'UI-03 ≠ UI-11',task:'6.4'},
   '35':{diff:'UI-01 ≠ UI-04',task:'6.6'},

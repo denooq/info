@@ -306,12 +306,16 @@
       "graphId": "17",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "readonly",
-      "visibleInputs": [],
-      "typedBindings": [],
+      "editorKind": "fields",
+      "visibleInputs": [
+        "declaration.destinationCountry"
+      ],
+      "typedBindings": [
+        "declaration.destinationCountry"
+      ],
       "textBinding": null,
       "requiredWhen": true,
-      "readOnlyWhen": true,
+      "readOnlyWhen": false,
       "childPositions": [
         "17a"
       ],
@@ -554,9 +558,11 @@
       "graphId": "29",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "text",
+      "editorKind": "code-text",
       "visibleInputs": [],
-      "typedBindings": [],
+      "typedBindings": [
+        "declaration.borderOfficeCode"
+      ],
       "textBinding": "graphTexts/29",
       "requiredWhen": true,
       "readOnlyWhen": false,

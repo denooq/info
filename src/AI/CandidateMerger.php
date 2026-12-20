@@ -158,7 +158,7 @@ final class CandidateMerger
         foreach ($draft[$collection] as &$row) {
             if(isset($row['_sourceSignature']))continue;
             $empty = true;
-            foreach ($this->registry->fields() as $field) if ($field['scope'] === $scope && !isset($field['fixedValue']) && !in_array('calculated', $field['acquisition'], true) && !in_array($field['key'], ['stage','role'], true)) {
+            foreach ($this->registry->fields() as $field) if ($field['scope'] === $scope && !isset($field['fixedValue']) && !isset($field['profileValue']) && !in_array('calculated', $field['acquisition'], true) && !in_array($field['key'], ['stage','role'], true)) {
                 $address = \Customs\Domain\Draft::address($scope,$row['id'],$field['key']);
                 if (($draft['fieldStates'][$address]['status'] ?? null) === 'profile') continue;
                 if (($row[$field['key']] ?? null) !== null && ($row[$field['key']] ?? null) !== []) { $empty = false; break; }

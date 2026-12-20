@@ -234,6 +234,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .compact-graph-card.graph-inactive > legend { font-size: 10px; line-height: 10px; }
 .compact-graph-card.graph-inactive .graph-card-body { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
 .compact-graph-card.graph-inactive .graph-state { margin: 0; }
+.graph-hint { margin: 4px 0 0; font-size: 11px; color: #777; }
 .graph-country-name { margin: 3px 0; font-size: 12px; overflow-wrap: anywhere; }
 .graph-child-card .field-location { display: none; }
 .graph-child-card .field-row { grid-template-columns: minmax(0,1fr); }
