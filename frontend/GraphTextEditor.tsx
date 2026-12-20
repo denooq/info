@@ -25,10 +25,26 @@ export function GraphTextEditor({item,graph,session,registry,busy,hint,onChange,
   const warningOnly=!error&&!item.error&&issues.length>0&&session.validation.errors.filter(e=>e.address===item.address).every(e=>e.severity==='warning');
   return <div className={`graph-text-editor ${message?'has-error':''}${warningOnly?' has-warning':''}${conflict?' has-conflict':''}`} data-address={item.address}>
     <div className="field-input">{suggestions
-      ?<SearchSelect id={domId(item.address)} value={local} options={suggestions} allowText invalid={!!message} disabled={busy||saving} placeholder="Код и наименование таможенного органа" onSelect={value=>void save(undefined,value)}/>
+      ?<OfficePoints id={domId(item.address)} value={local} options={suggestions} invalid={!!message} disabled={busy||saving} onSave={value=>void save(undefined,value)}/>
       :<AutoTextarea id={domId(item.address)} multiline aria-labelledby={titleId??`graph-title-${graph.id}`} aria-invalid={!!message} value={local} disabled={busy||saving} placeholder="не удалось заполнить автоматически" onChange={e=>change(e.target.value)} onBlur={()=>{if(localRef.current!==remote||item.status==='conflict')void save();}}/>}
       <SourceButton rows={sourceRows} disabled={busy||saving}/></div>
     <div className="compact-meta"><span>{item.mirrorOf&&item.status==='mirrored'?`Как в графе ${item.mirrorOf}`:item.status==='manual'?'Введено вручную':item.status==='selected'?'Выбран источник':item.origin==='transport_document'?'По виду транспортного документа':item.origin==='profile'?'По умолчанию':remote?'Из документов':'Не заполнено'}</span>{hint&&<SourcePopover label="Формат">{hint}</SourcePopover>}</div>
     <div className="compact-error" role={message?'alert':undefined}>{message&&<span>{message}</span>}</div>
+  </div>;
+}
+
+/**
+ * Graph 29 (DT-29 §8, UI-02): one customs office lookup per crossing point; «+ Добавить пункт» adds the next point,
+ * «×» removes it. The graph text keeps one point per line.
+ */
+function OfficePoints({id,value,options,invalid,disabled,onSave}:{id:string;value:string;options:SelectOption[];invalid:boolean;disabled:boolean;onSave:(value:string)=>void}) {
+  const saved=value.split('\n').map(line=>line.trim()).filter(Boolean);const [blank,setBlank]=useState(false);
+  const points=saved.length===0||blank?[...saved,'']:saved;
+  const store=(list:string[])=>{setBlank(false);onSave(list.filter(Boolean).join('\n'));};
+  return <div className="office-points">{points.map((point,index)=><div className="office-point" key={`${index}-${point}`}>
+    <SearchSelect id={index===0?id:`${id}-${index+1}`} value={point} options={options} invalid={invalid&&index===0} disabled={disabled} placeholder="Код или название таможенного органа" onSelect={chosen=>store(points.map((old,i)=>i===index?chosen:old))}/>
+    {index>0&&<button type="button" className="icon-button" aria-label={`Удалить пункт ${index+1}`} disabled={disabled} onClick={()=>store(points.filter((_,i)=>i!==index))}>×</button>}
+  </div>)}
+    {!blank&&saved.length>0&&<button type="button" className="text-button add-point" disabled={disabled} onClick={()=>setBlank(true)}>+ Добавить пункт</button>}
   </div>;
 }

@@ -21,7 +21,7 @@ final class Draft
     public function row(string $scope): array
     {
         $row = [];
-        foreach ($this->registry->fields() as $field) if ($field['scope'] === $scope) $row[$field['key']] = $field['fixedValue'] ?? (str_ends_with($field['type'], '-list') ? [] : null);
+        foreach ($this->registry->fields() as $field) if ($field['scope'] === $scope) $row[$field['key']] = $field['fixedValue'] ?? $field['profileValue'] ?? (str_ends_with($field['type'], '-list') ? [] : null);
         return $row;
     }
 

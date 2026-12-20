@@ -29,6 +29,18 @@ final class GraphEdits
                 $state['draft']['fieldStates']['declaration/_/' . $key] = [...DeclarationDate::meta('selected'), 'candidateId' => $candidateId];
             }
         }
+        // Graph 29 (DT-29 §8): offices chosen in the lookup, one point per line «code; KZ; name»; the first point fills the office fields.
+        if ($graphId === '29' && !isset($choice['officeCode'])) {
+            $first = array_values(array_filter(array_map('trim', preg_split('/\R/u', $value) ?: [])))[0] ?? '';
+            [$code, , $officeName] = array_map('trim', explode(';', $first, 3)) + [null, null, null];
+            $known = array_column(Registry::resource('catalogs')['lists']['customsOffices'], 'label', 'code');
+            if ($first !== '' && isset($known[$code])) {
+                foreach (['borderOfficeCode' => $code, 'borderOfficeCountry' => 'KZ', 'borderOfficeName' => $officeName ?? $known[$code]] as $key => $fieldValue) {
+                    $state['draft']['declaration'][$key] = $fieldValue;
+                    $state['draft']['fieldStates']['declaration/_/' . $key] = [...DeclarationDate::meta($candidateId === null ? 'manual' : 'selected'), 'candidateId' => $candidateId];
+                }
+            }
+        }
         if (isset(GraphCodecs::HINTS[$graphId])) {
             try { $state = $graphId==='44'&&isset($choice['recordId']) ? (new GraphCodecs())->documentChoice($state,$choice['recordId'],$choice['recordValues'],$entityId) : (new GraphCodecs())->parse($state,$graphId,$entityId,$value); }
             catch (ApiError $error) { $state['draft']['graphTexts'][$address]['error']=$error->getMessage(); }

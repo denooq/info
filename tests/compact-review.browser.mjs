@@ -102,7 +102,7 @@ test('compact review uses one desktop column, single values without choice butto
     const country = page.locator('[data-address="declaration/_/dispatchCountry"]');
     await expect(country.locator('input[role="combobox"]')).toHaveValue(/^CN/); assert.equal(await country.locator('.candidate-list button').count(), 0);
     await country.getByRole('button', { name: 'Источники значения' }).click(); await expect(page.getByRole('dialog', { name: 'Источники значения' })).toContainText('Экспортная декларация.pdf'); await page.keyboard.press('Escape');
-    await expect(page.locator('#graph-17a input')).toHaveValue(/KZ/);
+    await expect(page.locator('#graph-17').getByRole('combobox')).toHaveValue(/KZ/);
     // Costs: delivery terms and transaction nature are single descriptive editors.
     await openTab(page, 'costs');
     // Graph 20 is composed from its window fields.

@@ -14,6 +14,6 @@ test('graph rules cover 57 source positions with explicit stages and typed visib
     same('auto_unavailable',$r->graph('36')['emptyState']);same('auto_unavailable',$r->graph('37')['emptyState']);
     truth(in_array('goods.additionalQuantity',$r->graph('41')['fieldBindings'],true));
     truth(in_array('declaration.signatoryFirstName',$r->graph('54')['fieldBindings'],true));
-    same('KZ',$fields['declaration.destinationCountry']['fixedValue']);
+    same('KZ',$fields['declaration.destinationCountry']['profileValue']);
     same(hash_file('sha256',dirname(__DIR__,2).'/reference/rules/DT_2026.docx'),$r->data()['instructionSha256']);
 });

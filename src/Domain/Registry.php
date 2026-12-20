@@ -16,7 +16,7 @@ final class Registry
     {
         $this->data = self::resource('fields');
         $this->data['version']='2.0.0';
-        foreach($this->data['fields'] as &$field) if($field['id']==='declaration.destinationCountry')$field['fixedValue']='KZ';
+        foreach($this->data['fields'] as &$field) if($field['id']==='declaration.destinationCountry')$field['profileValue']='KZ';
         unset($field);
         foreach ($this->data['fields'] as &$field) if (StatutoryRules::owns($field['id'])) $field['acquisition'] = ['reference','calculated'];
         unset($field);
@@ -90,6 +90,6 @@ final class Registry
     public function extractable(): array
     {
         $inactive=['3','4','7','10','13','27','28','40','48','49','50','51','52','53'];
-        return array_filter($this->fields,fn($f)=>in_array('extract',$f['acquisition'],true)&&!isset($f['fixedValue'])&&$f['scope']!=='keden'&&($f['dtGraphs']===[]||array_diff($f['dtGraphs'],$inactive)!==[]));
+        return array_filter($this->fields,fn($f)=>in_array('extract',$f['acquisition'],true)&&!isset($f['fixedValue'])&&!isset($f['profileValue'])&&$f['scope']!=='keden'&&($f['dtGraphs']===[]||array_diff($f['dtGraphs'],$inactive)!==[]));
     }
 }

@@ -10,7 +10,7 @@ import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
 import {ContainerGraph,GoodsBlocks,GraphPopupEditor} from './GraphBlocks';
 import {CostsTable,DeclarationParameters,GoodsParameters,PaymentsBlock} from './CalculationInputs';
-import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
+import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,GRAPH_PAIRS,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
 import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry,Session} from './types';
 import {Notification} from './Notification';
 import {useConfirm} from './Modal';
@@ -86,7 +86,8 @@ export function ReviewPage(props:Props) {
     if(inputs.length===0)return null;
     return <div className={`compact-controls ${inputs.length===1?'single':''}`}>{inputs.map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;})}</div>;
   }
-  const customsOffices=(registry.catalogs.lists.customsOffices??[]).map(entry=>({value:`${entry.code} · ${entry.label}`,label:`${entry.code} · ${entry.label}`}));
+  // Graph 29 (UI-02): a point is «code; KZ; name», as the city suggestions of the server; shown as «code — name».
+  const customsOffices=(registry.catalogs.lists.customsOffices??[]).map(entry=>({value:`${entry.code}; KZ; ${entry.label}`,label:`${entry.code} — ${entry.label}`}));
   function graph(id:string,goods?:Entity,goodsIndex=0) {
     const g=graphsById.get(id);if(!g||g.fillMode==='not_applicable')return null;
     const item=session.graphProjection?.editors?.find(e=>e.graphId===g.id&&(e.entityId===null||e.entityId===goods?.id));
@@ -95,29 +96,21 @@ export function ReviewPage(props:Props) {
     const editor=registry.editors?.graphs.find(e=>e.graphId===g.id);const text=item&&['text','code-text','signature'].includes(item.kind);
     const country=['15','16','17'].includes(g.id)?session.graphProjection?.graphs.find(row=>row.id===g.id)?.displayValue as {code?:string;name?:string}|null:null;
     const warning=!!item&&(item.status==='conflict'||session.validation.errors.some(e=>e.address===item.address&&e.code==='SOURCE_CONFLICT'));
-    const card=<GraphCard key={`${g.id}${suffix}`} graph={g} suffix={suffix} note={GRAPH_NOTES[g.id]} warning={warning}>
+    const card=<GraphCard key={`${g.id}${suffix}`} graph={g} suffix={suffix} number={GRAPH_PAIRS[g.id]} note={GRAPH_NOTES[g.id]} warning={warning}>
       {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:<>
         {g.id==='14'&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
-        {['15','16','17'].includes(g.id)?<p className="graph-country-name">{country?.name??item.value??'не удалось заполнить автоматически'}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
+        {g.id==='16'?<p className="graph-country-name">{country?.name??(item.value||'Ожидает данные товаров')}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
         {text&&!(g.id==='14'&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
         {(g.id==='8'||g.id==='9')&&<SameAs14Note item={item}/>}
+        {g.id==='6'&&<p className="graph-hint">0 — для груза навалом, насыпью или наливом</p>}
         {item.kind==='readonly'&&!['15','16','17'].includes(g.id)&&<><input className="graph-readonly" aria-labelledby={titleId} readOnly value={item.value??'не удалось заполнить автоматически'}/><div className="compact-meta"><span>Заполняет система</span></div></>}
         {g.id==='33'&&goods&&<><TnvedSearch row={goods} busy={busy} onSelect={props.onChange}/>{goods._tariff&&<SourcePopover label="Ставка и единицы ТН ВЭД"><TariffInfo row={goods}/></SourcePopover>}</>}
         {g.id==='41'&&goods?.additionalUnitRequired===false&&<p className="graph-state">Дополнительная единица не требуется.</p>}
       </>}
     </GraphCard>;
-    const children=(registry.graphs?.graphs??[]).filter(child=>child.parentGraph===g.id&&['15a','17a'].includes(child.id)).map(childGraph);
     const total=g.id==='22'?<section key="invoice-total" className="graph-row" id="invoice-total"><div className="graph-label"><span className="graph-number">Графа 22</span><h3>Общая сумма по счёту</h3></div><div className="graph-value"><input className="graph-readonly" readOnly aria-label="Общая сумма по счёту" value={`${String(session.draft.declaration.invoiceTotal??'—')} ${String(session.draft.declaration.invoiceCurrency??'')}`.trim()}/></div></section>:null;
-    return [card,...children,total];
-  }
-  function childGraph(g:Graph) {
-    const country=session.graphProjection?.graphs.find(row=>row.id===g.parentGraph)?.displayValue as {code?:string;name?:string}|null;
-    const fieldId=g.id==='15a'?'declaration.dispatchCountry':g.id==='17a'?'declaration.destinationCountry':null;
-    const projected=fieldId?session.graphProjection?.graphs.find(row=>row.id===g.id)?.entries.find(entry=>entry.fieldId===fieldId):undefined;
-    const field=fieldId?registry.fields.fields.find(candidate=>candidate.id===fieldId):undefined;
-    return <GraphCard key={g.id} graph={g}>
-      {g.id==='15a'&&field&&projected?<div className="compact-controls single"><FieldRow field={field} row={{...session.draft.declaration,[field.key]:projected.value}} entityId={null} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/></div>:<input className="graph-readonly" readOnly aria-label={g.title} value={[projected?.value??country?.code,country?.name].filter(Boolean).join(' · ')||'не удалось заполнить автоматически'}/>}
-    </GraphCard>;
+    // Graphs 15/15а and 17/17а are one country lookup that fills the name and the code together (DT-15, DT-17 §8).
+    return [card,total];
   }
   function block(title:string,content:React.ReactNode,action?:React.ReactNode) {
     return <section className="graph-block" key={title} aria-label={title}><div className="graph-block-head"><h2>{title}</h2>{action}</div>{content}</section>;
