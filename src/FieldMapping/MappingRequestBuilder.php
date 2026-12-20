@@ -11,8 +11,8 @@ use Customs\Domain\Registry;
  */
 final class MappingRequestBuilder
 {
-    public const PROMPT_VERSION = 'field-mapping-v4';
-    public const PROMPT = __DIR__ . '/../../resources/prompts/field-mapping.v4.txt';
+    public const PROMPT_VERSION = 'field-mapping-v5';
+    public const PROMPT = __DIR__ . '/../../resources/prompts/field-mapping.v5.txt';
 
     /** Request groups used when the whole set does not fit the context limit. */
     public const GROUPS = ['declaration', 'parties', 'goods'];

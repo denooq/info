@@ -66,7 +66,10 @@ test('a value is verified against its labelled line, a counting slip of up to tw
     same([false, 'value_not_in_line', 'Автомобиль 553AID19'], [$invented['verified'], $invented['reason'], $invented['quote']]);
     same('line_not_found', $verifier->verifyAt(DocumentLines::parse('d1.p1.L40'), '553AID19')['reason']);
     same('line_not_found', $verifier->verifyAt(DocumentLines::parse('d9.p1.L1'), 'x')['reason']);
-    same('line_not_found', $verifier->verifyAt(DocumentLines::parse('d1.p2.L1'), 'x')['reason']);
+    // A one-page document: another page number points at its only page (field-mapping-v5); a value not there is still rejected.
+    same(['value_not_in_line', true], [($p = $verifier->verifyAt(DocumentLines::parse('d1.p2.L1'), 'KC908'))['reason'], $p['pageCorrected']]);
+    $page = $verifier->verifyAt(DocumentLines::parse('d1.p2.L3'), '553AID19');
+    same([true, 1, 'd1.p1.L3', true], [$page['verified'], $page['page'], $page['at'], $page['pageCorrected']]);
     // The amount stands in the goods row (L5), three lines from the cited date line: the page is not searched.
     same('value_not_in_line', $verifier->verifyAt(DocumentLines::parse('d2.p1.L2'), '1380.00', 'decimal')['reason']);
     truth($verifier->verifyAt(DocumentLines::parse('d2.p1.L5'), '1380.00', 'decimal')['verified'], 'Number rules of the quote check apply');
@@ -97,4 +100,13 @@ test('a v3 answer assembles evidence with file, page and source line; graph 44 r
     same(['SD20261122', 'found', '2026-11-16', 'found'], [$records['04021-инвойс.pdf']['number']['value'], $records['04021-инвойс.pdf']['number']['status'], $records['04021-инвойс.pdf']['date']['value'], $records['04021-инвойс.pdf']['date']['status']]);
     // The CMR record points into the invoice: the label of another document is not accepted.
     same(['default', 'other_document'], [$records['02016-СМР.pdf']['number']['status'], $records['02016-СМР.pdf']['number']['reason']]);
+});
+
+test('a block cut from a large file keeps the file page number: the only page 5 is found by «p5» and by «p1»', function (): void {
+    $ocr = ['documents' => [['documentId' => 'a', 'fileName' => '111 Прибывшие документы.pdf, стр. 5', 'documentCode' => '04021', 'documentName' => 'Инвойс', 'status' => 'recognized',
+        'pages' => [['page' => 5, 'text' => "Invoice 2100022829
+| 1 | Electronic Cash Register | 2 | 290.00 |"]]]]];
+    $verifier = new QuoteVerifier($ocr);
+    same([true, 5, false], [($exact = $verifier->verifyAt(DocumentLines::parse('d1.p5.L2'), 'Electronic Cash Register'))['verified'], $exact['page'], $exact['pageCorrected']]);
+    same([true, 5, 'd1.p5.L2', true], [($slip = $verifier->verifyAt(DocumentLines::parse('d1.p1.L2'), 'Electronic Cash Register'))['verified'], $slip['page'], $slip['at'], $slip['pageCorrected']]);
 });
