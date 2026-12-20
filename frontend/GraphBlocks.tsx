@@ -148,16 +148,19 @@ function ContainerNumber({row,busy,onSave}:{row:Entity;busy:boolean;onSave:(valu
 
 /** Graph 31: blocks «Описание», «Упаковка», «Контейнер» one under another, each a locked field with its own fields. */
 export function GoodsBlocks({item,goods,busy,issues,render,renderRow,renderMarks,onChange,onEntity}:{item:CompactGraphValue;goods:Entity;busy:boolean;issues:Issue[];render:Render;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;renderMarks?:(block:GraphBlockValue)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
-  const blocks=item.blocks??[];
+  // Block «Марки и маркировка» is a part of «Описание»: its questions (default «Нет») and the fields they open are under the same pencil.
+  const marks=renderMarks?(item.blocks??[]).find(block=>block.id==='marks'):undefined;
+  const blocks=(item.blocks??[]).filter(block=>block!==marks);
   return <div className="goods-blocks-31">
     {blocks.map(block=><div className={`graph-block-31 block-${block.id}`} key={block.id}>
       <span className="block-title">{block.title}</span>
-      {block.id==='marks'&&renderMarks?renderMarks(block):block.id==='container'
+      {block.id==='container'
         ?<ContainerBlock block={block} goods={goods} busy={busy} onChange={onChange}/>
-        :<LockedGraphField label={`${block.title} (графа 31)`} editLabel={`блок «${block.title}»`} value={block.value} busy={busy} openWhenEmpty={block.id==='description'}>
+        :<LockedGraphField label={`${block.title} (графа 31)`} editLabel={`блок «${block.title}»`} value={block.id==='description'&&marks?.value?[block.value,marks.value].filter(Boolean).join(' '):block.value} busy={busy} openWhenEmpty={block.id==='description'}>
           {block.id==='packaging'
             ?<PackagingFields block={block} goods={goods} busy={busy} issues={issues} render={render} renderRow={renderRow} onChange={onChange} onEntity={onEntity}/>
             :<div className="compact-controls">{block.inputs.map(render)}</div>}
+          {block.id==='description'&&marks&&renderMarks?.(marks)}
         </LockedGraphField>}
     </div>)}
     {blocks.length===0&&<p className="muted">Нет блоков графы 31. Проверьте, что frontend и backend обновлены вместе.</p>}

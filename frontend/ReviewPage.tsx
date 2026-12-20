@@ -78,7 +78,7 @@ export function ReviewPage(props:Props) {
   function controls(item:CompactGraphValue,goods?:Entity) {
     const inputs=shown(item,item.inputs,goods);
     // Block «Марки и маркировка»: each goods question with the subfields it opens, grey until «Да».
-    const marks=(block:NonNullable<CompactGraphValue['blocks']>[number])=>goods&&<div className="marks-block">{MARK_FACTS.map(({fact,fields,condition})=>{
+    const marks=(block:NonNullable<CompactGraphValue['blocks']>[number])=>goods&&<div className="marks-block block-marks"><span className="marks-title">Марки и маркировка</span>{MARK_FACTS.map(({fact,fields,condition})=>{
       const question=session.questions?.find(q=>q.key===`${fact}:${goods.id}`);if(!question)return null;
       const inputs=block.inputs.filter(input=>fields.includes(input.fieldId));
       return <div className="marks-fact" key={fact}><QuestionField question={question} session={session} busy={busy} onAnswer={value=>props.onAnswer(question.key,value,false)}/>

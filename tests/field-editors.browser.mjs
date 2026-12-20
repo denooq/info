@@ -140,7 +140,7 @@ test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one 
 test('graph 31 shows the blocks «Описание», «Упаковка», «Контейнер» top to bottom; the pencil opens the block fields',()=>withPage(async page=>{
   await openTab(page,'goods');
   const graph=page.locator('#goods-block-goods-1 [id^="graph-31"]');
-  await expect(graph.locator('.block-title')).toHaveText(['Описание','Упаковка','Контейнер','Марки и маркировка']);
+  await expect(graph.locator('.block-title')).toHaveText(['Описание','Упаковка','Контейнер']);
   await expect(page.getByText('Состав товара')).toHaveCount(0);
   const pencil=graph.getByRole('button',{name:'Изменить блок «Упаковка»'});
   await expect(pencil).toBeVisible();
