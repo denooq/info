@@ -16,7 +16,7 @@ import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry
 import {Notification} from './Notification';
 import {useConfirm} from './Modal';
 import {useGraphEditorBuffer} from './GraphEditorBuffer';
-import {FactAnswer,QuestionField} from './QuestionsTab';
+import {QuestionField} from './QuestionsTab';
 
 const transportFailureLabels={timeout:'истекло время ожидания ответа',dns:'не удалось найти адрес сервера',connect:'не удалось установить соединение',tls:'ошибка защищённого соединения',send:'не удалось отправить запрос',receive:'ответ не получен',network:'сетевая ошибка'} as const;
 
@@ -80,7 +80,7 @@ export function ReviewPage(props:Props) {
     // The quota is a goods question: answered here, next to the TN VED code that decides it (DT-Facts, section 7).
     const quota=item.graphId==='39'&&goods?session.questions?.find(q=>q.key===`quota:${goods.id}`):undefined;
     if(quota)return <QuestionField question={quota} session={session} busy={busy} onAnswer={value=>props.onAnswer(quota.key,value,false)}/>;
-    if(item.graphId==='19')return <><FactAnswer session={session} factKey="container" label="Пересечение границы:" onOpen={props.onQuestion}/><ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChange={props.onChange} onEntity={entity}/></>;
+    if(item.graphId==='19')return <ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChanges={props.onChanges} onEntity={entity} onQuestion={props.onQuestion}/>;
     if(item.graphId==='41'&&goods&&goods.additionalUnitRequired===false&&!item.value)return null;
     if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} onSave={props.onChanges} extra={<UnitChoice item={item} goods={goods} busy={busy}/>}/>;
     if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges}/>;

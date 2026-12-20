@@ -1,10 +1,10 @@
 import {useMemo,useState} from 'react';
-import {MultiSelect,type MultiOption} from './Controls';
+import {MultiSelect,SearchSelect,type MultiOption,type SelectOption} from './Controls';
 import {useConfirm} from './Modal';
 import type {CompactGraphValue,Entity,FieldChange,Session,Value} from './types';
 import {FieldError,Notification} from './Notification';
 import {GraphEditorContext,type GraphEditorBuffer} from './GraphEditorBuffer';
-import {RepeatingGroup} from './RepeatingGroup';
+import {ConditionalField,RepeatingGroup} from './RepeatingGroup';
 
 type Input=CompactGraphValue['inputs'][number];
 type Render=(input:Input)=>React.ReactNode;
@@ -72,36 +72,75 @@ const PACKAGE_KINDS:{kind:string;title:string}[]=[
 const KIND_OPTIONS:MultiOption[]=[{value:'none',label:'Без упаковки',exclusive:true},...PACKAGE_KINDS.map(kind=>({value:kind.kind,label:kind.title}))];
 type Issue={address:string;code:string;message:string};
 
-/** Graph 19: 0 or 1 with its statement; inside, the container table of the shipment. */
-export function ContainerGraph({item,session,lists,busy,air,onChange,onEntity}:{item:CompactGraphValue;session:Session;lists:Record<string,CatalogEntry[]>;busy:boolean;air:boolean;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
-  const rows=(session.draft.containers??[]) as Entity[];
+/** Usual ISO 6346 size-type codes offered first in «Тип и размер»; any other code of the dictionary can be typed. */
+const COMMON_SIZE_TYPES=['22G1','22R1','22U1','22T1','22P1','25G1','42G1','42R1','42U1','42P1','45G1','45R1','L5G1','L5R1'];
+const UNKNOWN='00';
+
+/** Value of «Тип и размер»: length, width-and-height and type codes of a container (containers_31). */
+export function sizeTypeOptions(lists:Record<string,CatalogEntry[]>,air:boolean,current:{length:string;size:string;type:string}):SelectOption[] {
+  const label=(list:string,code:string)=>(lists[list]??[]).find(entry=>entry.code===code)?.label;
+  const option=(length:string,size:string,type:string):SelectOption|null=>{
+    const typeName=label('containerTypes',type);if(!typeName)return null;
+    if(length===UNKNOWN&&size===UNKNOWN)return {value:`${length}|${size}|${type}`,label:type===UNKNOWN?'Сведения отсутствуют':`${type} — ${typeName}`};
+    const lengthName=label('containerLengths',length);const sizeName=label('containerSizes',size);if(!lengthName||!sizeName)return null;
+    return {value:`${length}|${size}|${type}`,label:`${length}${size}${type} — ${typeName}; ${lengthName.toLocaleLowerCase('ru-RU')}; ${sizeName.toLocaleLowerCase('ru-RU')}`};
+  };
+  const codes:[string,string,string][]=air
+    ?(lists.containerTypes??[]).map(entry=>[UNKNOWN,UNKNOWN,entry.code])
+    :[[current.length,current.size,current.type],[UNKNOWN,UNKNOWN,UNKNOWN],...COMMON_SIZE_TYPES.map(code=>[code[0],code[1],code.slice(2)] as [string,string,string]),
+      // The other types with the current length and size, so that a type can be found by its name.
+      ...(current.length!==UNKNOWN&&current.size!==UNKNOWN?(lists.containerTypes??[]).map(entry=>[current.length,current.size,entry.code] as [string,string,string]):[])];
+  const seen=new Set<string>();const result:SelectOption[]=[];
+  for(const [length,size,type] of codes){const item=option(length,size,type);if(item&&!seen.has(item.value)){seen.add(item.value);result.push(item);}}
+  return result;
+}
+
+/** A typed ISO code «45G1» → the three codes, when each is in the dictionary. */
+export function parseSizeType(text:string,lists:Record<string,CatalogEntry[]>):string|null {
+  const match=/^\s*([0-9A-Z])([0-9A-Z])([0-9A-Z]{2})\s*$/i.exec(text);if(!match)return null;
+  const [length,size,type]=[match[1],match[2],match[3]].map(code=>code.toUpperCase());
+  const has=(list:string,code:string)=>(lists[list]??[]).some(entry=>entry.code===code);
+  return has('containerLengths',length)&&has('containerSizes',size)&&has('containerTypes',type)?`${length}|${size}|${type}`:null;
+}
+
+/**
+ * Graph 19 (DT-19 §8, UI-05 with UI-06 records): the flag 0/1 read-only from the answer about the container with a link
+ * to «Вопросы»; the group «Контейнеры» — number and «Тип и размер» per record — is grey and empty unless the answer is «Да».
+ * Which container belongs to which goods is set in graph 31.
+ */
+export function ContainerGraph({item,session,lists,busy,air,onChanges,onEntity,onQuestion}:{item:CompactGraphValue;session:Session;lists:Record<string,CatalogEntry[]>;busy:boolean;air:boolean;onChanges:(c:FieldChange[])=>Promise<void>;onEntity:EntityAction;onQuestion:(key:string)=>void}) {
+  const question=session.questions?.find(q=>q.key==='container');const inContainer=question?.value==='yes';
+  const rows=inContainer?(session.draft.containers??[]) as Entity[]:[];
   const [error,setError]=useState('');
-  async function save(change:FieldChange){setError('');try{await onChange(change);}catch(e){setError((e as Error).message);}}
-  const select=(row:Entity,key:string,list:string,title:string)=><select aria-label={`${title} контейнера ${String(row.number??'')}`} disabled={busy} value={String(row[key]??'00')} onChange={e=>void save({fieldId:`container.${key}`,entityId:row.id,value:e.target.value})}>
-    {(lists[list]??[]).map(entry=><option key={entry.code} value={entry.code}>{entry.code} · {entry.label}</option>)}
-  </select>;
-  return <LockedGraphField label="Графа 19" editLabel="графу 19" value={item.hint??item.value} busy={busy} openWhenEmpty={false}>
-    <table className="container-table">
-      <thead><tr><th>Номер контейнера</th>{!air&&<><th>Длина</th><th>Ширина и высота</th></>}<th>Тип</th><th/></tr></thead>
-      <tbody>
-        {rows.length===0&&<tr><td colSpan={air?3:5} className="muted">Контейнеров нет: графа 19 = 0.</td></tr>}
-        {rows.map(row=><tr key={row.id}>
-          <td><ContainerNumber row={row} busy={busy} onSave={value=>save({fieldId:'container.number',entityId:row.id,value})}/></td>
-          {!air&&<><td>{select(row,'lengthCode','containerLengths','Длина')}</td><td>{select(row,'sizeCode','containerSizes','Ширина и высота')}</td></>}
-          <td>{select(row,'typeCode','containerTypes','Тип')}</td>
-          <td><button type="button" className="icon-button" disabled={busy} aria-label={`Удалить контейнер ${String(row.number??'')}`} onClick={()=>void onEntity({scope:'container',action:'remove',id:row.id})}>×</button></td>
-        </tr>)}
-      </tbody>
-    </table>
-    {air&&<p className="field-hint">Воздушный транспорт: размеры контейнера не указываются (код 00).</p>}
-    <button type="button" className="secondary" disabled={busy} onClick={()=>void onEntity({scope:'container',action:'add'})}>Добавить контейнер</button>
-    {error&&<Notification kind="error" id={`graph31|${error}`}>{error}</Notification>}
-  </LockedGraphField>;
+  async function save(changes:FieldChange[]){setError('');try{await onChanges(changes);}catch(e){setError((e as Error).message);}}
+  const captions:Record<string,string>={document:'Из документов',user:'Введено вручную',default:'По умолчанию'};
+  const issues=session.validation.errors.filter(e=>e.graphId==='19').map(e=>e.message);const message=error||[...new Set(issues)].join(' ');
+  return <div className={`container-graph${message?' has-error':''}`}>
+    <input className="graph-readonly" readOnly aria-label="Графа 19: значение" value={item.hint??item.value??''}/>
+    <div className="compact-meta"><span>{question?.source&&question.value?captions[question.source]:'Нет ответа'}</span><button type="button" className="text-button" onClick={()=>onQuestion('container')}>Изменить на вкладке «Вопросы»</button></div>
+    <ConditionalField available={inContainer} condition="Доступно, если на вопрос о контейнере ответ «Да»">
+      <RepeatingGroup title="Контейнеры" records={rows} busy={busy} invalid={!!message&&inContainer} emptyHint={inContainer&&rows.length===0?'Добавьте контейнер: нажмите «+»':undefined}
+        onAdd={()=>void onEntity({scope:'container',action:'add'})} onRemove={row=>void onEntity({scope:'container',action:'remove',id:row.id})}
+        filled={row=>String(row.number??'').trim()!==''} describe={row=>`контейнер ${String(row.number??'')}`.trim()}>
+        {row=>{
+          const current={length:String(row.lengthCode??UNKNOWN),size:String(row.sizeCode??UNKNOWN),type:String(row.typeCode??UNKNOWN)};
+          return <>
+            <ContainerNumber row={row} busy={busy} onSave={value=>save([{fieldId:'container.number',entityId:row.id,value}])}/>
+            <SearchSelect id={`container-size-type-${row.id}`} value={`${current.length}|${current.size}|${current.type}`} options={sizeTypeOptions(lists,air,current)} disabled={busy} allowText placeholder="Тип и размер"
+              onSelect={value=>{const code=value.includes('|')?value:parseSizeType(value,lists);if(!code){setError('Тип и размер: введите код вида 45G1 из справочника.');return;}
+                const [lengthCode,sizeCode,typeCode]=code.split('|');void save([{fieldId:'container.lengthCode',entityId:row.id,value:lengthCode},{fieldId:'container.sizeCode',entityId:row.id,value:sizeCode},{fieldId:'container.typeCode',entityId:row.id,value:typeCode}]);}}/>
+          </>;
+        }}
+      </RepeatingGroup>
+    </ConditionalField>
+    {air&&inContainer&&<p className="field-hint">Воздушный транспорт: размеры контейнера не указываются (код 00).</p>}
+    <div className="compact-error" role={message?'alert':undefined}>{message&&<span>{message}</span>}</div>
+  </div>;
 }
 
 function ContainerNumber({row,busy,onSave}:{row:Entity;busy:boolean;onSave:(value:string|null)=>Promise<void>}) {
   const current=String(row.number??'');const [local,setLocal]=useState(current);
-  return <input aria-label="Номер контейнера" placeholder="MSKU1234567" disabled={busy} value={local} onChange={e=>setLocal(e.target.value)} onBlur={()=>{if(local.trim()!==current)void onSave(local.trim()||null);}}/>;
+  return <input className="container-number" aria-label="Номер контейнера" placeholder="Номер контейнера *" disabled={busy} value={local} onChange={e=>setLocal(e.target.value)} onBlur={()=>{if(local.trim()!==current)void onSave(local.trim()||null);}}/>;
 }
 
 /** Graph 31: blocks «Описание», «Упаковка», «Контейнер» one under another, each a locked field with its own fields. */

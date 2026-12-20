@@ -64,6 +64,6 @@ test('an answer that excludes filled graphs asks in a Modal: container → «б�
     await answer(page,'container','Без контейнера');await ask.getByRole('button',{name:'Изменить ответ'}).click();
     await expect(container.locator('select')).toHaveValue('no');await expect(container.locator('.value-status')).toHaveText('Введено вручную');
     await expect.poll(async()=>(await draft(page)).declaration.containerNumbers).toEqual([]);
-    await openTab(page,'transport');await expect(page.locator('#graph-19 .fact-answer')).toContainText('без контейнера');
+    await openTab(page,'transport');await expect(page.locator('#graph-19 input[aria-label="Графа 19: значение"]')).toHaveValue(/^0 — /);
   }finally{await browser.close();await server.stop();}
 });

@@ -178,6 +178,8 @@ final class ReviewValidator
         }
         $unknown=fn(string $what):string=>$what.': ответ «Неизвестно». Уточните ответ на вкладке «Вопросы».';
         if(Facts::value($draft,'container')==='unknown')$this->error('graph/19/_','19','FACT_UNKNOWN',$unknown('Пересечение границы в контейнере'),true);
+        // VAL-19-01: the answer is not «в контейнере» but containers are still listed.
+        if(Facts::value($draft,'container')!==null&&Facts::value($draft,'container')!=='yes'&&(($draft['containers']??[])!==[]||(array)($draft['declaration']['containerNumbers']??[])!==[]))$this->error('graph/19/_','19','CONTAINER_EXCLUDED','Проверьте способ перевозки и привязки контейнеров',false,'VAL-19-01');
         if(Facts::value($draft,'container')==='yes'&&(array)($draft['declaration']['containerNumbers']??[])===[])$this->error('graph/19/_','19','CONTAINER_REQUIRED','Товар перевозился в контейнере: добавьте номера контейнеров в графе 19.',true);
         if(Facts::value($draft,'delay')==='unknown')$this->error('graph/48/_','48','FACT_UNKNOWN',$unknown('Отсрочка или рассрочка платежей'),true);
         if(in_array(Facts::value($draft,'delay'),['deferral','installment'],true))$this->error('graph/48/_','48','DEFERMENT_UNSUPPORTED','Отсрочка и рассрочка платежей (графа 48) пока не оформляются в этой версии.',true);
