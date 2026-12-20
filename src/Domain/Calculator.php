@@ -21,6 +21,17 @@ final class Calculator
     }
 
     /** Largest fractional remainders, ties resolved by item id. Never use binary floating point. */
+    /**
+     * Fee 1010 per goods item as in the filed DT of Keden: an equal share rounded half up for every item,
+     * the last item takes what is left (25950 / 19 → 1365.79 × 18 and 1365.78; 25950 / 11 → 2359.09 × 10 and 2359.10).
+     */
+    public static function feeShares(string $total, array $ids): array
+    {
+        if ($ids === []) return [];
+        $sum=D::of(self::money($total)); $share=$sum->dividedBy(count($ids),2,R::HalfUp); $shares=[];
+        foreach (array_values($ids) as $i=>$id) $shares[$id]=self::money($i===count($ids)-1?$sum->minus($share->multipliedBy(count($ids)-1)):$share);
+        return $shares;
+    }
     public function allocate(string $total, array $weights): array
     {
         $sum=D::zero();
@@ -64,7 +75,7 @@ final class Calculator
         if($count<1)throw new ApiError('GOODS_REQUIRED','Добавьте товары.',422);
         $extra=intdiv(max(0,$count-1)+2,3);
         $feeTotal=$rules['fee'];
-        $fees=$this->allocate($feeTotal,array_fill_keys(array_column($goods,'id'),'1'));
+        $fees=self::feeShares($feeTotal,array_column($goods,'id'));
         $costs=[]; $parts=[];
         foreach ($goods as $g) $parts[$g['id']]=['indirect'=>D::zero(),'addition'=>D::zero(),'deduction'=>D::zero()];
         $deductions=['postImportWork','inlandTransport','importTaxes'];
