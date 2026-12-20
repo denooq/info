@@ -127,7 +127,7 @@ final class DraftFiller
                 'quote' => $candidate['quote'],
                 'kind' => 'document',
             ];
-            $value = $this->draftValue($type, $definition, $candidate);
+            $value = \Customs\Domain\PartyText::normalize($field['field'], $field['entityId'] ?? null, $this->draftValue($type, $definition, $candidate));
             $issues = $candidate['verified'] ? [] : [self::issue($candidate['rejectReason'])];
             if ($candidate['verified'] && $value === null) $issues[] = 'Значение не удалось привести к типу поля.';
             $value ??= $candidate['value'];

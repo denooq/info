@@ -49,6 +49,9 @@ export function focusReviewIssue(issue:Issue,session:Session,registry:Registry):
   target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true});
   },60);
 }
+/** Checks shown only as the state of the graph, without a notification (DT-02 §8: «расхождение источников»). */
+export const QUIET_CODES=['SOURCE_CONFLICT'];
+
 /**
  * Validation results as design-system Notifications: one message per place (graph, field or row), error or warning by
  * the check level, the check code in small print; a click opens the place, switching the tab when needed.
@@ -56,6 +59,7 @@ export function focusReviewIssue(issue:Issue,session:Session,registry:Registry):
 export function ValidationNotifications({issues,session,registry}:{issues:Issue[];session:Session;registry:Registry}) {
   const groups=new Map<string,{issue:Issue;messages:Set<string>;warning:boolean}>();
   for(const issue of issues) {
+    if(QUIET_CODES.includes(issue.code))continue;
     const address=issueAddress(issue,session,registry);const group=groups.get(address)||{issue,messages:new Set<string>(),warning:true};
     group.messages.add(issue.message);group.warning&&=issue.severity==='warning';groups.set(address,group);
   }

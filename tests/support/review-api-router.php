@@ -46,6 +46,12 @@ try {
                 $state['evidence']['evidence-cmr-container']=['documentId'=>$id,'documentName'=>'CMR','page'=>1,'quote'=>'Container MSKU1234565'];
                 $state['draft']['declaration']['containerNumbers']=['MSKU1234565'];$state['draft']['fieldStates']['declaration/_/containerNumbers']=[...Customs\Domain\DeclarationDate::meta('auto'),'evidenceIds'=>['evidence-cmr-container']];
             }
+            // Graph 2: the CMR and the contract give different tax numbers of the consignor (VAL-02-02).
+            if(($body['partyConflict']??false)===true)$state['fieldMapping']=['status'=>'completed','summary'=>[],'provider'=>null,'model'=>null,'promptVersion'=>null,'usage'=>[],'error'=>null,'targets'=>[]];
+            if(($body['partyConflict']??false)===true)foreach(['cmr'=>'123456789012','contract'=>'987654321098'] as $document=>$taxId){
+                $e='evidence-'.$document.'-tax';$state['evidence'][$e]=['documentId'=>'doc-'.$document,'documentName'=>$document.'.pdf','page'=>1,'quote'=>$taxId];
+                $state['candidates'][$e]=['id'=>$e,'address'=>'party/party-consignor/taxId','fieldId'=>'party.taxId','entityId'=>'party-consignor','valid'=>true,'value'=>$taxId,'evidenceIds'=>[$e]];
+            }
             if(($body['documentsStep']??false)===true){
                 // The documents step after a finished run: one graph 44 record per listed document, nothing pending.
                 foreach(Customs\Documents\Intake::activeBlocks($state) as $block)$state['draft']['documents'][]=['id'=>Customs\Documents\Intake::recordId($block['id']),...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('document'),'kind'=>$block['code'],'name'=>(new Customs\Domain\Classifiers())->document($block['code'])['name'],'dateRequired'=>true,'documentIds'=>[$block['fileId']],'goodsIds'=>[],'presentationCode'=>'1'];

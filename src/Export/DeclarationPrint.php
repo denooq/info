@@ -7,6 +7,7 @@ use Brick\Math\RoundingMode;
 use Customs\Domain\Classifiers;
 use Customs\Domain\CompactGraphs;
 use Customs\Domain\MassNormalizer;
+use Customs\Domain\PartyText;
 use Customs\Http\ApiError;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
@@ -82,7 +83,7 @@ final class DeclarationPrint
             // Graph 7: the code of the declaration feature (DT-07); graph 4: «lists/sheets» without spaces (DT-04, CALC-04-01).
             'reference' => ($d['referenceApplicable'] ?? null) === true ? (string)($d['referenceNumber'] ?? '') : '',
             'lists' => ($d['specificationsApplicable'] ?? null) === true ? ($d['specificationDocuments'] ?? '') . '/' . ($d['specificationSheets'] ?? '') : '',
-            'consignor' => $text('2'), 'consignee' => $party('8'), 'financial' => $party('9'), 'declarant' => $graph14,
+            'consignor' => PartyText::foreignAeo($text('2'))[0], 'consignorAeo' => PartyText::foreignAeo($text('2'))[1] ?? '', 'consignee' => $party('8'), 'financial' => $party('9'), 'declarant' => $graph14,
             'tradeCountry' => $text('11'),
             'customsValue' => self::decimal($calculation['totals']['customsValue'] ?? null, 2),
             'dispatchCountry' => $country($d['dispatchCountry'] ?? null), 'dispatchCode' => (string)($d['dispatchCountry'] ?? ''),
@@ -136,6 +137,7 @@ final class DeclarationPrint
     private const CSS = '
         .box{position:absolute;border:0.2mm solid #1f4e79;overflow:hidden;padding:0.4mm 0.6mm}
         .lbl{font-size:5pt;color:#1f4e79;line-height:1.1}
+        .corner{position:absolute;right:1mm;top:0.3mm;font-size:6pt;color:#000}
         .val{font-size:7pt;line-height:1.2;color:#000}
         .title{position:absolute;left:10mm;top:9mm;font-size:9pt;color:#1f4e79}
         table.grid{border-collapse:collapse;width:100%;margin-bottom:4mm}
@@ -151,7 +153,7 @@ final class DeclarationPrint
     {
         $g = $m['goods'][0] ?? null;
         $b = '<div class="title">ДЕКЛАРАЦИЯ НА ТОВАРЫ</div>';
-        $b .= $this->box('2 Отправитель/Экспортер', 107, 68, 497, 172, $m['consignor']);
+        $b .= $this->box('2 Отправитель/Экспортер', 107, 68, 497, 172, $m['consignor'], false, $m['consignorAeo'] !== '' ? '№ '.$m['consignorAeo'] : '');
         $b .= $this->box('1 ДЕКЛАРАЦИЯ', 497, 40, 628, 105, $this->cells($m['kind']), true);
         $b .= $this->box('A', 628, 40, 880, 105, '');
         $b .= $this->box('3 Формы', 497, 105, 560, 140, $this->cells(['1', (string)$m['sheetCount']]), true);
@@ -323,7 +325,8 @@ final class DeclarationPrint
     }
 
     /** Absolutely positioned graph box on the reference grid; plain text is cut to the box size. */
-    private function box(string $label, int $x1, int $y1, int $x2, int $y2, string $content, bool $html = false): string
+    /** $corner: text in the upper right corner of the box after «№» (graph 2: foreign AEO number, DT-02 print format). */
+    private function box(string $label, int $x1, int $y1, int $x2, int $y2, string $content, bool $html = false, string $corner = ''): string
     {
         $k = self::MM; $w = ($x2 - $x1) * $k; $h = ($y2 - $y1) * $k;
         if (!$html) {
@@ -331,7 +334,7 @@ final class DeclarationPrint
             $content = $this->text(self::fit($content, $chars, $lines));
         }
         $style = sprintf('left:%.1fmm;top:%.1fmm;width:%.1fmm;height:%.1fmm', $x1 * $k, $y1 * $k, $w - 1.2, $h - 0.8);
-        return '<div class="box" style="'.$style.'">'.($label !== '' ? '<div class="lbl">'.$this->e($label).'</div>' : '').'<div class="val">'.$content.'</div></div>';
+        return '<div class="box" style="'.$style.'">'.($corner !== '' ? '<div class="corner">'.$this->e($corner).'</div>' : '').($label !== '' ? '<div class="lbl">'.$this->e($label).'</div>' : '').'<div class="val">'.$content.'</div></div>';
     }
 
     /** Cuts text to the lines that fit; the last kept line ends with an ellipsis when text was dropped. */
