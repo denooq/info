@@ -693,3 +693,6 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .lists-editor { display: grid; gap: 6px; margin-top: 10px; }
 .lists-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; gap: 10px; }
 @media (max-width: 600px) { .conditional-details { min-width: 0; width: 100%; } .header-graph { flex-wrap: wrap; } }
+/* Graph 19 (DT-19 §8): «Номер контейнера *» and the wider lookup «Тип и размер» in one record. */
+.container-graph .package-section .package-row{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 30px;align-items:center}
+.container-graph .repeating-row .search-select input{width:100%}

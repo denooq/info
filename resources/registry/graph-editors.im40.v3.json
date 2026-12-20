@@ -346,7 +346,7 @@
       "graphId": "19",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "popup-fields",
+      "editorKind": "conditional",
       "visibleInputs": [],
       "typedBindings": [
         "declaration.container",
@@ -364,8 +364,7 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(19)",
-      "popupFields": []
+      "ruleSource": "DT:15(19)"
     },
     {
       "graphId": "20",

@@ -58,7 +58,6 @@ const SECTIONS={
 
 /** Known differences, each closed by a task of dt40-prod-conformance (tasks.md). */
 const PENDING={
-  '19':{diff:'UI-03 ≠ UI-05',task:'5.5'},
   '30':{diff:'UI-03 ≠ UI-04',task:'5.7'},
   '41':{diff:'UI-03 ≠ UI-11',task:'6.4'},
   '35':{diff:'UI-01 ≠ UI-04',task:'6.6'},

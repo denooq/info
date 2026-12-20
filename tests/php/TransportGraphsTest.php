@@ -80,3 +80,12 @@ function vehicleErrors(array $state): array
 {
     return array_values(array_map(fn(array $e): string => $e['address'].'|'.$e['rule'], array_filter((new Customs\Domain\ReviewValidator())->validate($state)['errors'], fn(array $e): bool => in_array($e['code'], ['VEHICLE_COUNT', 'TRANSIT_SHORT'], true))));
 }
+
+test('graph 19 (DT-19 VAL-19-01): containers listed while the answer is not «в контейнере»', function (): void {
+    $s = completeDraftState();
+    $s['draft']['facts']['container'] = ['value' => 'no', 'source' => 'user', 'evidenceIds' => []];
+    $rule = fn(array $state): array => array_values(array_map(fn(array $e): string => $e['address'].'|'.$e['rule'], array_filter((new Customs\Domain\ReviewValidator())->validate($state)['errors'], fn(array $e): bool => $e['code'] === 'CONTAINER_EXCLUDED')));
+    same([], $rule($s));
+    $s['draft']['containers'] = [['id' => 'container-1', 'number' => 'MSKU1234565', 'lengthCode' => '4', 'sizeCode' => '5', 'typeCode' => 'G1']];
+    same(['graph/19/_|VAL-19-01'], $rule($s));
+});
