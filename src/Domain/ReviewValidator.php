@@ -76,6 +76,7 @@ final class ReviewValidator
             if(!is_bool($draft['declaration'][$key]??null))$this->error('declaration/_/'.$key,self::DTS_GRAPH,'REQUIRED','Ответьте на вопрос '.$question.' опросника ДТС.');
         $this->facts($draft);
         $this->header($draft);
+        $this->parties($state);
         $currency=$draft['declaration']['invoiceCurrency']??null;
         if($currency!==null&&$currency!=='KZT') {
             $rates=array_values(array_filter($draft['rates'],fn($r)=>$r['currency']===$currency));
@@ -187,6 +188,14 @@ final class ReviewValidator
      * Header and graph 4 (prod DT-01, DT-07, DT-04): only the IM 40 electronic declaration is supported (VAL-01-01);
      * the feature of graph 7 must be a Kazakhstan feature for procedure 40 (VAL-07-01); a list needs at least one sheet (VAL-04-01).
      */
+    /** Party graphs: the same sub-field differs between documents (VAL-02-02, 08-02, 09-02, 14-02) — a warning shown only as the yellow graph. */
+    private function parties(array $state):void
+    {
+        $titles=['2'=>'Отправитель / Экспортёр','8'=>'Получатель','9'=>'Лицо, ответственное за финансовое урегулирование','14'=>'Декларант'];
+        $compact=new CompactGraphs();$graphs=new GraphRegistry();
+        foreach($titles as $id=>$title)if($compact->sourceConflict($state,$graphs->graph((string)$id)))$this->error(CompactGraphs::address((string)$id,null),(string)$id,'SOURCE_CONFLICT','Сверьте источники для «'.$title.'»',false,'VAL-'.str_pad((string)$id,2,'0',STR_PAD_LEFT).'-02');
+    }
+
     private function header(array $draft):void
     {
         $d=$draft['declaration'];

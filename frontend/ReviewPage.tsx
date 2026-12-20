@@ -94,7 +94,7 @@ export function ReviewPage(props:Props) {
     const suffix=goods&&goodsIndex>0?`-goods-${goodsIndex+1}`:'';const titleId=`graph-title-${g.id}${suffix}`;
     const editor=registry.editors?.graphs.find(e=>e.graphId===g.id);const text=item&&['text','code-text','signature'].includes(item.kind);
     const country=['15','16','17'].includes(g.id)?session.graphProjection?.graphs.find(row=>row.id===g.id)?.displayValue as {code?:string;name?:string}|null:null;
-    const warning=!!item&&item.status==='conflict';
+    const warning=!!item&&(item.status==='conflict'||session.validation.errors.some(e=>e.address===item.address&&e.code==='SOURCE_CONFLICT'));
     const card=<GraphCard key={`${g.id}${suffix}`} graph={g} suffix={suffix} note={GRAPH_NOTES[g.id]} warning={warning}>
       {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:<>
         {g.id==='14'&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}

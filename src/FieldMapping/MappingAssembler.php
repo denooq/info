@@ -47,6 +47,8 @@ final class MappingAssembler
             // A field of exactly one graph under another graph number («goods.grossMass» marked 31) belongs to its own graph.
             if ($target === null && count($byField[$candidate['field']] ?? []) === 1) { $target = $byField[$candidate['field']][0]; $candidate['graphId'] = $target['graphId']; $key = $target['graphId'] . '|' . $candidate['field']; }
             if ($target === null) { $unmatched[] = [...$candidate, 'rejectReason' => 'unknown_field']; continue; }
+            // A tax number quoted with its label («БИН 1503…») is checked and kept as the number itself.
+            if ($candidate['field'] === 'party.taxId' && is_string($candidate['value'] ?? null)) $candidate['value'] = \Customs\Domain\PartyText::normalize('party.taxId', null, $candidate['value']);
             $check = ($candidate['at'] ?? null) !== null
                 ? $verifier->verifyAt($candidate['at'], $candidate['value'], $target['type'])
                 : $verifier->verify($candidate['fileName'], $candidate['documentCode'], $candidate['page'], $candidate['quote'], $candidate['value'], $target['type']);

@@ -480,7 +480,29 @@ final class CompactGraphs
         return in_array('transport_document', $origins, true) ? 'transport_document' : 'profile';
     }
 
+    /**
+     * Party graphs 2, 8, 9, 14 (VAL-02-02, 08-02, 09-02, 14-02): two documents give different values of the same
+     * sub-field after normalization (case, spaces, punctuation). A sub-field missing in one document is not a conflict.
+     */
+    public function sourceConflict(array $state, array $graph, ?string $goodsId = null): bool
+    {
+        [, $all] = $this->documentParts($state, $graph, $goodsId);
+        return array_filter($all, fn($values) => count($values) > 1) !== [];
+    }
+
     private function choices(array $state, array $graph, ?string $goodsId): array
+    {
+        [$documents, $all, $order] = $this->documentParts($state, $graph, $goodsId);
+        if ($documents === []) return [];
+        // Compatible partial documents combine; a disagreement keeps whole source proposals.
+        if (array_filter($all, fn($values)=>count($values)>1) === []) {
+            $documents = ['merged'=>['parts'=>$all,'evidenceIds'=>array_merge(...array_column($documents,'evidenceIds')),'rank'=>min(array_column($documents,'rank'))]];
+        }
+        return $this->documentChoicesText($state, $graph, $goodsId, $documents, $order);
+    }
+
+    /** Candidate values of the graph fields per source document and per sub-field, keyed by the normalized value. */
+    private function documentParts(array $state, array $graph, ?string $goodsId): array
     {
         $registry = new Registry(); $graphs = new GraphRegistry(); $addresses = []; $order = [];
         foreach ($graph['fieldBindings'] as $fieldId) {
@@ -506,11 +528,11 @@ final class CompactGraphs
                 $all[$key][$signature] = $value;
             }
         }
-        if ($documents === []) return [];
-        // Compatible partial documents combine; a disagreement keeps whole source proposals.
-        if (array_filter($all, fn($values)=>count($values)>1) === []) {
-            $documents = ['merged'=>['parts'=>$all,'evidenceIds'=>array_merge(...array_column($documents,'evidenceIds')),'rank'=>min(array_column($documents,'rank'))]];
-        }
+        return [$documents, $all, $order];
+    }
+
+    private function documentChoicesText(array $state, array $graph, ?string $goodsId, array $documents, array $order): array
+    {
         $choices = [];
         foreach ($documents as $document) {
             if (array_filter($document['parts'], fn($values)=>count($values)>1) !== []) continue;

@@ -35,7 +35,7 @@ test('draft receives selected values with source evidence for parties, declarati
     same('Shandong Xilong Machinery Equipment Co. LTD', fillerParty($state, 'consignor')['name']);
     same('CN', fillerParty($state, 'consignor')['country']);
     // Graph 8: the contract and the invoice come before the waybills (DT-08 SRC-08-11), so the contract name stands.
-    same('Товарищество с ограниченной ответственностью «GeoFix»', fillerParty($state, 'consignee')['name']);
+    same('ТОО «GeoFix»', fillerParty($state, 'consignee')['name']);
     same('Tole bi street, building 49, office No. 1', fillerParty($state, 'consignee')['street']);
     $meta = $draft['fieldStates']['party/party-consignee/street'];
     same(['auto', true, true], [$meta['status'], $meta['conflict'], $meta['needsReview']]);
