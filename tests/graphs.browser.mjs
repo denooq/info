@@ -33,7 +33,7 @@ test('graphs are split over tabs, graph 8 warning, five goods and a third calcul
     const card2=await massCard(page,2);await card2.locator('[data-address="goods/goods-2/grossMass"] textarea').fill('28100');await saveMass(card2);
     await expect(card2.locator('input[aria-label="Графа 35: значение"]')).toHaveValue(/^28100,000 \//);
     await expect(page.locator('#graph-35 input[aria-label="Графа 35: значение"]')).toHaveValue(/^27860,000 \//);
-    await openTab(page,'costs');assert.deepEqual((await shown()).slice(0,5),['54','22','20','24','11']);await expect(page.locator('#graph-22 #graph-23')).toBeVisible();
+    await openTab(page,'costs');assert.deepEqual((await shown()).slice(0,4),['22','20','24','11']);await expect(page.locator('#graph-22 #graph-23')).toBeVisible();
     await openTab(page,'parties');const consignee=page.locator('[data-address="graph/8/_"] textarea');await consignee.fill('');await consignee.blur();await expect(page.locator('.review-footer strong')).toHaveText('предупреждений: 1');
     const review=await page.evaluate(async()=>(await(await fetch('/api/session')).json()).reviewValidation);assert.deepEqual(review.errors.map(e=>[e.address,e.severity]),[['graph/8/_','warning']]);
     await consignee.fill('Проверочный получатель');await consignee.blur();const calculate=await calculateButton(page);await expect(calculate).toBeEnabled();await calculate.click();await page.getByRole('heading',{name:'Расчёт декларации',exact:true}).waitFor();

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "customs-platform docs/forms/dt/DT-Structure.md @ 6d0085f",
+ "source": "customs-platform docs/forms/dt/DT-Structure.md @ baaf149",
  "note": "Copy of the prod tab map (tab, block, UI type per graph). Refresh from the prod table; tests/tab-map.test.mjs compares the MVP with it.",
  "rows": [
   {
@@ -319,17 +319,6 @@
   },
   {
    "graphs": [
-    "54"
-   ],
-   "tab": "Стоимость и платежи",
-   "block": "Сделка",
-   "name": "Место и дата",
-   "level": "шапка",
-   "ui": "UI-04",
-   "file": "fields/05-cost-payments/01-deal/DT-54.md"
-  },
-  {
-   "graphs": [
     "22",
     "23"
    ],
@@ -459,6 +448,17 @@
    "level": "товар",
    "ui": "UI-10",
    "file": "fields/07-calculated/DT-32.md"
+  },
+  {
+   "graphs": [
+    "54"
+   ],
+   "tab": "Не показываются, заполняются автоматически",
+   "block": "—",
+   "name": "Место и дата",
+   "level": "шапка",
+   "ui": "UI-10",
+   "file": "fields/05-cost-payments/01-deal/DT-54.md"
   },
   {
    "graphs": [

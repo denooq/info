@@ -61,6 +61,7 @@ final class Application
             return $this->view($state);
         }
         if ($method === 'GET' && $path === '/api/print/declaration') return $this->printDeclaration($state);
+        if ($method === 'GET' && $path === '/api/export/xml') return $this->exportXml($state, (string) ($_GET['file'] ?? 'dt'), $login);
         if ($method === 'GET' && $path === '/api/session/ocr.json') {
             // Live view of the OCR caches, so the result is inspectable while recognition is still running.
             return (new \Customs\FieldMapping\OcrAssembler($this->config))->assemble($state, $this->store->directory($state['id']));
@@ -234,6 +235,25 @@ final class Application
     }
 
     /** Printed declaration (project) from the current review texts and the current calculation; not an export. */
+    /**
+     * XML of the DT (Keden) or of the DTS for the current calculation. Graph 54 is not shown in the MVP: the person who
+     * fills the DT is taken from the EDS login (name, IIN) when graph 54 is empty; nothing of it is stored in the draft.
+     */
+    private function exportXml(array $state, string $file, array $login): PdfResponse
+    {
+        if (!in_array($file, ['dt', 'dts'], true)) throw new ApiError('XML_FILE', 'Выберите XML декларации или ДТС.', 422);
+        $calculation = $state['calculation'] ?? null;
+        if (!is_array($calculation) || $calculation['dataRevision'] !== $state['dataRevision'] || !($calculation['consistent'] ?? false)) throw new ApiError('CALC_STALE', 'Пересчитайте текущие данные.', 409);
+        $state['draft'] = \Customs\Domain\GraphDefaults::apply($state['draft']);
+        $state['draft'] = \Customs\Domain\Graph54::fromLogin($state['draft'], $login);
+        $state['calculation'] = (new \Customs\Domain\Calculator())->calculate($state);
+        $state['confirmed'] = $state['artifactSet'] = null;
+        $snapshot = (new \Customs\Export\Snapshot())->confirm($state, $state['calculation']['hash'])['confirmed'];
+        $files = (new \Customs\Export\XmlProfiles())->serialize($snapshot);
+        $name = $file === 'dt' ? 'declaration.xml' : 'customs-value-declaration.xml';
+        return new PdfResponse($files[$name], $name, 'application/xml', false);
+    }
+
     private function printDeclaration(array $state): PdfResponse
     {
         $calculation=$state['calculation']??null;
