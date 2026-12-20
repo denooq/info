@@ -42,3 +42,33 @@ test('«Перевозка»: 15/15а and 17/17а are one country lookup each, 2
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}
 });
+
+test('«Перевозка»: 18/26 and 21/25 are vehicle records with the country and mode lookups in the row (UI-06)',async()=>{
+  const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
+  try{
+    const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await seed(page,{goodsCount:1});
+    await openTab(page,'transport');
+    await expect(page.locator('#graph-18 .graph-number')).toHaveText('Графа 18/26');
+    await expect(page.locator('#graph-21 .graph-number')).toHaveText('Графа 21/25');
+    await expect(page.locator('#graph-26')).toHaveCount(0);await expect(page.locator('#graph-25')).toHaveCount(0);
+    const arrival=page.locator('#graph-18');
+    // The fixture has one vehicle record: change its number, then add a trailer with «+».
+    const numbers=arrival.locator('input.vehicle-number');
+    await expect(numbers).toHaveCount(1);
+    await numbers.first().fill('944AKU11');await numbers.first().blur();
+    await expect.poll(async()=>(await draft(page)).transports.find(row=>row.stage==='arrival').registration).toBe('944AKU11');
+    await arrival.getByRole('button',{name:'Добавить: Транспортные средства'}).click();
+    await numbers.last().fill('994AQQ11');
+    const role=arrival.getByRole('combobox',{name:/^Роль ТС/}).last();
+    if(await role.count())await role.selectOption('trailer');else await numbers.last().blur();
+    await expect.poll(async()=>(await draft(page)).graphTexts['graph/18/_']?.value).toMatch(/^2:944AKU11\/994AQQ11/);
+    await expect(arrival.locator('.graph-readonly')).toHaveValue(/^2:944AKU11\/994AQQ11.* · 26 = /);
+    await arrival.getByRole('button',{name:'Удалить: 994AQQ11'}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'Удалить'}).click();
+    await expect.poll(async()=>(await draft(page)).transports.find(row=>row.stage==='arrival').registration).toBe('944AKU11');
+    // Graph 21 has no trailer role.
+    await expect(page.locator('#graph-21').getByRole('combobox',{name:/^Роль ТС/})).toHaveCount(0);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();await server.stop();}
+});

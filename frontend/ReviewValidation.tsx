@@ -1,6 +1,6 @@
 import {questionId} from './QuestionsTab';
 import {domId,roles} from './FieldRow';
-import {tabOfError} from './tabs';
+import {PAIRED_GRAPHS,tabOfError} from './tabs';
 import type {Registry,Session} from './types';
 import {Notification} from './Notification';
 
@@ -42,7 +42,7 @@ export function focusReviewIssue(issue:Issue,session:Session,registry:Registry):
   window.dispatchEvent(new CustomEvent('customs-open-tab',{detail:tabOfError(issue)}));
   window.setTimeout(()=>{
   const quota=/^goods\/([^/]+)\/hasQuota$/.exec(address);
-  const target=(scope==='fact'?document.getElementById(questionId(address.slice(5))):quota?document.getElementById(questionId(`quota:${quota[1]}`)):null) || document.getElementById(domId(address)) || document.getElementById(`graph-${issue.graphId??''}`) || document.getElementById(`calculation-goods-${entityId}`) || document.getElementById(sections[scope]?.id || 'section-declaration');
+  const target=(scope==='fact'?document.getElementById(questionId(address.slice(5))):quota?document.getElementById(questionId(`quota:${quota[1]}`)):null) || document.getElementById(domId(address)) || document.getElementById(`graph-${PAIRED_GRAPHS[issue.graphId??'']??issue.graphId??''}`) || document.getElementById(`calculation-goods-${entityId}`) || document.getElementById(sections[scope]?.id || 'section-declaration');
   if(!target)return;
   for(let node:HTMLElement|null=target;node;node=node.parentElement)if(node instanceof HTMLDetailsElement)node.open=true;
   if(!target.hasAttribute('tabindex') && !/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(target.tagName))target.tabIndex=-1;

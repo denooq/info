@@ -18,6 +18,9 @@ final class GraphEdits
             $value = $choice['value']; $evidence = $choice['evidenceIds'];
         }
         if (!is_string($value) || mb_strlen($value) > 20000) throw new ApiError('GRAPH_VALUE','Введите текст графы допустимой длины.',422);
+        // Graph 21 after a confirmed transit: only the number of vehicles at the border (RULE-21-01, DT-21 §8).
+        $short = $graphId === '21' && CompactGraphs::transitShort($state['draft']);
+        if ($short && $candidateId === null && !preg_match('/^\d{1,3}$/', trim($value))) throw new ApiError('GRAPH_FORMAT','После транзита укажите только количество транспортных средств на границе.',422);
         $value = trim($value); $address = CompactGraphs::address($graphId,$entityId);
         $state['draft']['graphTexts'][$address] = ['value'=>$value,'status'=>$candidateId === null?'manual':'selected','evidenceIds'=>$evidence,'reviewedCandidateIds'=>array_column($item['choices'],'id'),'editorVersion'=>GraphEditors::VERSION,'error'=>null];
         if(($choice['kind']??null)==='manual')$state['draft']['graphTexts'][$address]['status']='manual';
@@ -41,7 +44,7 @@ final class GraphEdits
                 }
             }
         }
-        if (isset(GraphCodecs::HINTS[$graphId])) {
+        if (isset(GraphCodecs::HINTS[$graphId]) && !$short) {
             try { $state = $graphId==='44'&&isset($choice['recordId']) ? (new GraphCodecs())->documentChoice($state,$choice['recordId'],$choice['recordValues'],$entityId) : (new GraphCodecs())->parse($state,$graphId,$entityId,$value); }
             catch (ApiError $error) { $state['draft']['graphTexts'][$address]['error']=$error->getMessage(); }
             // Graphs 18/21 show the recomputed vehicle count: "944AKU11/994AQQ11, KZ" is saved as "2:944AKU11/994AQQ11, KZ".

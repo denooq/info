@@ -28,7 +28,7 @@ test('graphs are split over tabs, graph 8 warning, five goods and a third calcul
     await page.reload();await page.getByRole('heading',{name:'Проверьте данные декларации',exact:true}).waitFor();
     const shown=async()=>page.locator('.review-page [data-graph-id]').evaluateAll(rows=>rows.map(row=>row.dataset.graphId));
     assert.deepEqual(await shown(),['2','8','9','14']);
-    await openTab(page,'transport');assert.deepEqual(await shown(),['15','16','17','18','21','25','26','19','29','30','6']);
+    await openTab(page,'transport');assert.deepEqual(await shown(),['15','16','17','18','21','19','29','30','6']);
     await openTab(page,'goods');await expect(page.locator('article.goods-block')).toHaveCount(5);assert.equal((await shown()).filter(id=>id==='35').length,5);
     const mass=page.locator('[data-address="goods/goods-2/grossMass"] textarea');await mass.fill('28100');await mass.blur();await expect(mass).toHaveValue('28100');
     await expect(page.locator('[data-address="goods/goods-1/grossMass"] textarea')).toHaveValue('27860');

@@ -217,14 +217,25 @@ final class CompactGraphs
     }
 
     /** Graph 21 derived from the arrival transport (graph 18) without trailers; null when graph 21 is not filled at all. */
+    /** Graph 21 short form: the answer «Да» to the transit question (RULE-21-01). */
+    public static function transitShort(array $draft): bool { return Facts::value($draft, 'transit') === 'yes'; }
+
+    /** Graph 21 under transit: a saved full text gives its vehicle count; a saved number stays. */
+    public static function shortCount(string $text): string
+    {
+        if (preg_match('/^\s*(\d+)\s*$/', $text, $m)) return $m[1];
+        try { $parsed = self::parseVehicles($text); } catch (\Throwable) { return $text; }
+        return (string) count(self::vehicles($parsed['vehicles']));
+    }
+
     public static function borderFromArrival(array $draft): ?string
     {
         $rows = []; foreach ($draft['transports'] ?? [] as $row) $rows[$row['stage'] ?? ''] = $row;
         $arrival = $rows['arrival'] ?? []; $border = $rows['border'] ?? [];
         if (in_array((string)($border['mode'] ?? ''), self::NO_BORDER_VEHICLE_MODES, true)) return null;
         $vehicles = self::vehicles(is_string($arrival['registration'] ?? null) ? $arrival['registration'] : null);
-        if (in_array(self::TRANSIT_DOCUMENT, array_map(fn(array $d): string => (string)($d['kind'] ?? ''), $draft['documents'] ?? []), true))
-            return $vehicles === [] ? null : (string)count(array_merge(...$vehicles));
+        // After a confirmed transit only the number of active vehicles (no trailers) is written (RULE-21-01).
+        if (self::transitShort($draft)) return $vehicles === [] ? null : (string)count($vehicles);
         $text = self::vehicleText([...$arrival, 'mode' => $border['mode'] ?? ($arrival['mode'] ?? null)], '21');
         return $text === '' ? null : $text;
     }

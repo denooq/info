@@ -22,6 +22,7 @@ final class Facts
         'delay' => ['level' => 'declaration', 'question' => 'Предоставлена отсрочка или рассрочка платежей?', 'graphs' => ['48', 'B'],
             'options' => [['value' => 'no', 'label' => 'нет'], ['value' => 'deferral', 'label' => 'отсрочка'], ['value' => 'installment', 'label' => 'рассрочка'], ['value' => 'unknown', 'label' => 'неизвестно']]],
         'paid' => ['level' => 'declaration', 'question' => 'Есть подтверждение уплаты платежей?', 'graphs' => ['B'], 'options' => self::YES_NO_UNKNOWN],
+        'transit' => ['level' => 'declaration', 'question' => 'Был ли транзит непосредственно перед текущим помещением?', 'graphs' => ['21'], 'options' => self::YES_NO_UNKNOWN],
         'quota' => ['level' => 'goods', 'question' => 'Нужна квота на этот товар?', 'graphs' => ['39'], 'options' => self::YES_NO_UNKNOWN],
     ];
 
@@ -104,6 +105,12 @@ final class Facts
         $evidence = $draft['fieldStates']['declaration/_/containerNumbers']['evidenceIds'] ?? [];
         if ($numbers !== [] && ($current === null || in_array($current['source'], ['document', 'default'], true))) $draft['facts']['container'] = ['value' => 'yes', 'source' => 'document', 'evidenceIds' => array_values($evidence)];
         elseif ($numbers === [] && ($current['source'] ?? null) === 'document') unset($draft['facts']['container']);
+        // Transit (DT-Facts §6, DT-21 RULE-21-01): without a transit declaration 09013 in the set the answer is «Нет» by
+        // default; with one the question is asked, since the document alone does not prove the transit right before.
+        $transitDocument = in_array(CompactGraphs::TRANSIT_DOCUMENT, array_map(fn(array $d): string => (string) ($d['kind'] ?? ''), $draft['documents'] ?? []), true);
+        $transit = self::answer($draft, 'transit');
+        if (!$transitDocument && ($transit === null || $transit['source'] === 'default')) $draft['facts']['transit'] = ['value' => 'no', 'source' => 'default', 'evidenceIds' => []];
+        elseif ($transitDocument && ($transit['source'] ?? null) === 'default') unset($draft['facts']['transit']);
         foreach ($draft['goods'] as $goods) self::fromField($draft, self::key('quota', $goods['id']), 'goods/' . $goods['id'] . '/hasQuota', $goods['hasQuota'] ?? null, fn(bool $v): string => $v ? 'yes' : 'no');
         self::fromField($draft, 'delay', 'declaration/_/deferment', $draft['declaration']['deferment'] ?? null, fn(bool $v): string => $v ? 'deferral' : 'no');
     }

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DOCUMENT_GRAPHS,GOODS_GRAPHS,HEADER_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
+import {DOCUMENT_GRAPHS,GOODS_GRAPHS,HEADER_GRAPHS,PAIRED_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
 
 // The tab map of the MVP is compared with the prod table DT-Structure (copy in resources/registry):
 // tab, block and UI type of every graph. Differences not yet closed by dt40-prod-conformance are listed in PENDING
@@ -19,6 +19,8 @@ function uiOf(graphId,placement) {
   const editor=editors.get(graphId);
   if(!editor)return null;
   if(placement.tab===HIDDEN)return 'UI-10';
+  // Vehicle records of 18/21 (VehicleGraph, UI-06); 26 and 25 are lookups inside their rows.
+  if(['18','21'].includes(graphId)||PAIRED_GRAPHS[graphId])return 'UI-06';
   switch(editor.editorKind) {
     case 'text':return 'UI-01';
     case 'code-text':return 'UI-02';
@@ -56,10 +58,6 @@ const SECTIONS={
 
 /** Known differences, each closed by a task of dt40-prod-conformance (tasks.md). */
 const PENDING={
-  '18':{diff:'UI-01 ≠ UI-06',task:'5.3'},
-  '26':{diff:'UI-02 ≠ UI-06',task:'5.3'},
-  '21':{diff:'UI-01 ≠ UI-06',task:'5.4'},
-  '25':{diff:'UI-02 ≠ UI-06',task:'5.4'},
   '19':{diff:'UI-03 ≠ UI-05',task:'5.5'},
   '30':{diff:'UI-03 ≠ UI-04',task:'5.7'},
   '41':{diff:'UI-03 ≠ UI-11',task:'6.4'},

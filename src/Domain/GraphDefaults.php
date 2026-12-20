@@ -25,6 +25,30 @@ final class GraphDefaults
         self::set($draft,'declaration',null,'specificationSheets',$count>0?array_sum(array_column($lists,'listSheets')):null,'rule');
     }
 
+    /**
+     * Graphs 18/21 are edited as vehicle records (DT-18 §8): an old saved free text becomes the registration and the
+     * country of its transport row, and the graph shows the text composed from them. A text that does not parse stays.
+     */
+    private static function vehicleTexts(array &$draft): void
+    {
+        foreach (['18' => 'arrival', '21' => 'border'] as $key => $stage) {
+            $graphId = (string) $key; // PHP turns numeric keys into integers
+            $address = CompactGraphs::address($graphId, null); $saved = $draft['graphTexts'][$address] ?? null;
+            if (!is_array($saved) || !is_string($saved['value'] ?? null) || ($saved['error'] ?? null) !== null) continue;
+            if ($graphId === '21' && CompactGraphs::transitShort($draft)) continue;
+            foreach ($draft['transports'] as $index => $row) {
+                if (($row['stage'] ?? null) !== $stage) continue;
+                try { $parsed = CompactGraphs::parseVehicles($saved['value']); } catch (\Throwable) { break; }
+                if ($parsed['vehicles'] === '') break;
+                $draft['transports'][$index]['registration'] = $parsed['vehicles'];
+                if ($parsed['country'] !== null) $draft['transports'][$index]['country'] = $parsed['country'];
+                $composed = CompactGraphs::vehicleText($draft['transports'][$index], $graphId);
+                if ($composed !== $saved['value']) $draft['graphTexts'][$address]['value'] = $composed;
+                break;
+            }
+        }
+    }
+
     public static function apply(array $draft): array
     {
         // Graphs 17/17a: Kazakhstan unless the user chose otherwise; another country of the documents is only a warning.
@@ -38,6 +62,7 @@ final class GraphDefaults
         // Graph 54 place of signing is a default the user may change; the payment confirmation of graph B is the fact «paid».
         self::fill($draft,'declaration',null,'signatoryPlace',self::SIGNATORY_PLACE);
         self::transport($draft);
+        self::vehicleTexts($draft);
         self::arrivalFromBorder($draft);
         // Graph 19: container rows from the recognised numbers and sizes, then the containers of each goods item.
         Graph31::seedContainers($draft);
