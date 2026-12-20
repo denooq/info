@@ -3,10 +3,11 @@ import {tariffFieldVisible} from './TariffInfo';
 import {AllocationEditor} from './DraftEditors';
 import type {Entity,Field,FieldChange,Registry,Session} from './types';
 import {FactAnswer} from './QuestionsTab';
+import {DeferralGraph} from './DeferralGraph';
 
 type Base={session:Session;registry:Registry;busy:boolean;showValidationErrors:boolean;onChange:(c:FieldChange)=>Promise<void>};
 
-const INACTIVE_GRAPHS=new Set(['3','4','7','10','13','27','28','40','48','49','50','51','52','53']);
+const INACTIVE_GRAPHS=new Set(['3','4','7','10','13','27','28','40','49','50','51','52','53']);
 
 /** Calculation inputs that are not part of any review graph: tariff confirmation, excise, statistical corrections and fees. */
 export function calculationParameters(registry:Registry):Field[] {
@@ -68,5 +69,7 @@ export function PaymentsBlock(props:Base&{onEntity:(b:Record<string,unknown>)=>P
     <FactAnswer session={session} factKey="paid" label="Подтверждение уплаты:" onOpen={props.onQuestion}/>
     {open&&<><div className="graph-block-head"><h3>Платёжные документы</h3><button type="button" className="secondary" disabled={busy} onClick={()=>void onEntity({scope:'payment',action:'add'})}>+ Добавить платёж</button></div>
       <EntityTable {...props} scope="payment" rows={session.draft.payments} columns={PAYMENT_COLUMNS} empty="Добавьте платёжные документы, по которым уплачены платежи."/></>}
+    <FactAnswer session={session} factKey="delay" label="Отсрочка или рассрочка:" onOpen={props.onQuestion}/>
+    <DeferralGraph session={session} busy={busy} onChange={props.onChange}/>
   </div>;
 }

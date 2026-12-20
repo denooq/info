@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DOCUMENT_GRAPHS,GOODS_GRAPHS,HEADER_GRAPHS,PAIRED_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
+import {DOCUMENT_GRAPHS,GOODS_GRAPHS,HEADER_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
 
 // The tab map of the MVP is compared with the prod table DT-Structure (copy in resources/registry):
 // tab, block and UI type of every graph. Differences not yet closed by dt40-prod-conformance are listed in PENDING
@@ -20,9 +20,9 @@ function uiOf(graphId,placement) {
   if(!editor)return null;
   if(placement.tab===HIDDEN)return 'UI-10';
   // Vehicle records of 18/21 (VehicleGraph, UI-06); 26 and 25 are lookups inside their rows.
-  if(['18','21'].includes(graphId)||PAIRED_GRAPHS[graphId])return 'UI-06';
-  // Graph 30: a card of requisites, each with its own sources (LocationInput, UI-04).
-  if(graphId==='30')return 'UI-04';
+  if(['18','21','26','25','40'].includes(graphId))return 'UI-06';
+  // Graph 30 and the 35/38 card: requisites, each with its own sources (UI-04).
+  if(['30','35','38'].includes(graphId))return 'UI-04';
   switch(editor.editorKind) {
     case 'text':return 'UI-01';
     case 'code-text':return 'UI-02';
@@ -60,12 +60,7 @@ const SECTIONS={
 
 /** Known differences, each closed by a task of dt40-prod-conformance (tasks.md). */
 const PENDING={
-  '41':{diff:'UI-03 ≠ UI-11',task:'6.4'},
-  '35':{diff:'UI-01 ≠ UI-04',task:'6.6'},
-  '38':{diff:'UI-01 ≠ UI-04',task:'6.6'},
-  '39':{diff:'UI-01 ≠ UI-05',task:'6.8'},
-  '40':{diff:'вкладка «Не показываются» ≠ «Товары»; UI-10 ≠ UI-06',task:'6.9'},
-  '48':{diff:'вкладка «Не показываются» ≠ «Стоимость и платежи»; UI-10 ≠ UI-07',task:'7.6'},
+  '41':{diff:'UI-03 ≠ UI-11',task:'исключение MVP Q41: окно со стрелкой и первая допустимая единица'},
 };
 
 function differences() {
@@ -74,8 +69,8 @@ function differences() {
     const expectedTab=row.tab.startsWith(HIDDEN)?HIDDEN:row.tab;
     const expectedBlock=row.tab.startsWith(HIDDEN)?'—':row.block;
     const items=row.graphs?row.graphs.filter(id=>editors.has(id)||id==='B').map(id=>{
-      const placement=id==='B'?{tab:tabLabel('costs'),block:'Уплата'}:placementOf(id);
-      return [id,{...placement,ui:id==='B'?'UI-07':uiOf(id,placement)}];
+      const placement=id==='B'||id==='48'?{tab:tabLabel('costs'),block:'Уплата'}:placementOf(id);
+      return [id,{...placement,ui:id==='B'||id==='48'?'UI-07':uiOf(id,placement)}];
     }):[[row.key,SECTIONS[row.key]??{tab:'нет',block:'—',ui:'нет'}]];
     for(const [id,actual] of items) {
       const diff=[];

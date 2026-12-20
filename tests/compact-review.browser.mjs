@@ -5,7 +5,7 @@ import { chromium, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
-import { calculateButton, openTab } from './support/tabs.mjs';import {chooseTnved,tnvedValue} from './support/tnved.mjs';
+import { calculateButton, massCard, openTab, saveMass } from './support/tabs.mjs';import {chooseTnved,tnvedValue} from './support/tnved.mjs';
 
 
 test('compact review uses one desktop column, single values without choice buttons, sources and mobile reflow', async () => {
@@ -80,7 +80,7 @@ test('compact review uses one desktop column, single values without choice butto
         const row = field.scope === 'declaration' ? session.draft.declaration : session.draft.goods.find(row => row.id === change.entityId);
         row[field.key] = candidate ? candidate.value : change.value;
         session.draft.fieldStates[address] = { status: candidate ? 'selected' : 'manual', candidateId: candidate?.id ?? null, evidenceIds: candidate?.evidenceIds ?? [] };
-        for (const editor of session.graphProjection.editors) for (const input of editor.inputs) if (input.address === address) input.value = row[field.key];
+        for (const editor of session.graphProjection.editors) for (const input of [...editor.inputs, ...(editor.popupInputs ?? [])]) if (input.address === address) input.value = row[field.key];
         session.validation.errors = session.validation.errors.filter(error => error.address !== address);
         session.validation.count = session.validation.errors.length; session.validation.valid = session.validation.count === 0; session.graphProjection.dataRevision = session.dataRevision + 1;
         session.dataRevision++;
@@ -108,7 +108,7 @@ test('compact review uses one desktop column, single values without choice butto
     await openTab(page, 'costs');
     // Graph 20 is composed from its window fields.
     await expect(page.locator('#graph-20 input[aria-label="Графа 20: значение"]')).toHaveValue('CPT Алматы');
-    await expect(page.locator('#graph-24 input[aria-label="Графа 24: значение"]')).toHaveValue('010; 00');
+    await expect(page.locator('#graph-24 input[aria-label="Графа 24: значение"]')).toHaveValue('010 00');
     // Graph 44 lives on the documents tab.
     await page.locator('#tab-documents').click(); await page.locator('.documents-table').waitFor();
     const invoiceRow = page.locator('.documents-table [data-block="blk-invoice"]');
@@ -145,13 +145,15 @@ test('compact review uses one desktop column, single values without choice butto
     await reason.fill('НБРК недоступен'); await reason.blur(); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную при сбое НБРК'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
     // Goods: gross mass alternatives are offered in the source panel, by click only.
     await openTab(page, 'goods');
-    const gross = page.locator('[data-address="goods/goods-1/grossMass"]'); const panel = page.getByRole('dialog', { name: 'Источники значения' });
+    // Graphs 35/38 are one card of requisites (UI-04): the pencil opens gross, net and the mass without packaging.
+    let card = await massCard(page); const gross = card.locator('[data-address="goods/goods-1/grossMass"]'); const panel = page.getByRole('dialog', { name: 'Источники значения' });
     assert.equal(await gross.locator('.candidate-list button').count(), 0);
     await gross.getByRole('button', { name: 'Источники значения' }).hover(); await expect(panel).toHaveCount(0);
     await gross.getByRole('button', { name: 'Источники значения' }).click(); await expect(panel.getByRole('row').filter({ hasText: '27860 кг' })).toContainText('CMR'); await expect(panel.getByRole('button', { name: 'Изменить' })).toHaveCount(2);
-    await panel.getByRole('row').filter({ hasText: '27860 кг' }).getByRole('button', { name: 'Изменить' }).click(); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange)); await expect(gross.locator('textarea')).toHaveValue('27860');
-    await gross.locator('textarea').fill('28000'); await gross.locator('textarea').press('Tab');
-    await expect(gross.getByText('Введено вручную', { exact: true })).toBeVisible();
+    await panel.getByRole('row').filter({ hasText: '27860 кг' }).getByRole('button', { name: 'Изменить' }).click(); await expect(gross.locator('textarea')).toHaveValue('27860');
+    await saveMass(card); assert.equal(session.draft.goods[0].grossMass, '27860', JSON.stringify(session.testLastDraftChange));
+    card = await massCard(page); await gross.locator('textarea').fill('28000'); await saveMass(card);
+    card = await massCard(page); await expect(gross.getByText('Введено вручную', { exact: true })).toBeVisible();
     await page.screenshot({ path: '.local-tools/compact-review-desktop.png', fullPage: false });
     await page.setViewportSize({ width: 390, height: 844 });
     const offenders = () => page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: innerWidth, offenders: [...document.querySelectorAll('body *')].map(node => ({ tag: node.tagName, cls: String(node.className), right: Math.round(node.getBoundingClientRect().right) })).filter(item => item.right > innerWidth + 1).slice(0, 12) }));

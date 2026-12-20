@@ -72,7 +72,7 @@ test('graph texts made only of defaults are labelled by origin in the projection
     $state = ['draft' => defaultsDraft(['02016']), 'dataRevision' => 1, 'calculation' => null, 'candidates' => [], 'evidence' => []];
     $compact = new Customs\Domain\CompactGraphs();
     $graph24 = $compact->item($state, '24', null);
-    same(['010; 00', 'auto', 'profile'], [$graph24['value'], $graph24['status'], $graph24['origin']]);
+    same(['010 00', 'auto', 'profile'], [$graph24['value'], $graph24['status'], $graph24['origin']]);
     $state['draft'] = GraphDefaults::apply($state['draft']);
     same('transport_document', $state['draft']['fieldStates']['transport/transport-border/mode']['rule']);
 });

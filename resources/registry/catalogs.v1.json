@@ -2145,7 +2145,9 @@
     "container.typeCode": "containerTypes",
     "declaration.referenceNumber": "features",
     "declaration.locationTransportMode": "transportModes",
-    "goods.traceUnit": "nomenclatureUnits"
+    "goods.traceUnit": "nomenclatureUnits",
+    "goods.preferentialOrigin": "countries",
+    "goods.quotaUnit": "nomenclatureUnits"
   },
   "preferenceFile": "preferences_36.json",
   "containerFile": "containers_31.json"

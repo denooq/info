@@ -655,7 +655,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .notification-code { display: block; margin-top: 4px; font-size: 11px; opacity: .75; }
 .notification-close { flex: 0 0 auto; border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; padding: 0 2px; cursor: pointer; }
 /* GraphEditor (pencil): «Отмена» on the left, «Сохранить» on the right under the fields. */
-.graph-editor-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e4e7ec; }
+.graph-editor-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e4e7ec; }
 /* Conditional field: grey and unavailable until its condition is met; the Tooltip names the condition. */
 .conditional-field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .conditional-field.is-unavailable { color: #9aa1ad; }
@@ -699,7 +699,7 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 /* Graph 31, block «Марки и маркировка»: a question per kind of marks and the subfields it opens. */
 .marks-block { display: grid; gap: 10px; min-width: 0; }
 .marks-fact { display: grid; gap: 6px; min-width: 0; }
-@media (max-width: 600px) { .graph-row .marks-block .field-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+@media (max-width: 600px) { .graph-row .field-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 /* Graph 33 (UI-11): read-only code with a pencil; the panel holds the candidate table and the catalogue search. */
 .tnved-graph { display: grid; gap: 4px; min-width: 0; }
 .tnved-editor { display: grid; gap: 8px; min-width: 0; overflow-x: auto; padding: 8px; border: 1px solid #dedede; background: #fafafa; }
@@ -707,3 +707,23 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .tnved-table th, .tnved-table td { padding: 4px 6px; border-bottom: 1px solid #e6e6e6; text-align: left; vertical-align: top; }
 .tnved-table th { color: #666; font-weight: 600; white-space: nowrap; }
 .tnved-table tr.is-current td { background: #eef3ff; }
+/* Graph 40 (UI-06): a previous document is «registration number / item number» with × on the right. */
+.previous-docs { display: grid; gap: 4px; min-width: 0; }
+.previous-docs .repeating-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.previous-docs label { display: grid; gap: 2px; min-width: 0; font-size: 12px; color: #555; }
+.previous-docs input { width: 100%; min-width: 0; height: 34px; border: 1px solid #dedede; padding: 6px 10px; font-size: 13px; }
+@media (max-width: 600px) { .previous-docs .repeating-row { grid-template-columns: minmax(0, 1fr) auto; } .previous-docs .previous-docs-item { grid-column: 1; } }
+.deferral-graph { display: grid; gap: 6px; min-width: 0; margin-top: 16px; }
+.deferral-graph h3 { margin: 0; font-size: 14px; }
+.deferral-graph .repeating-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.deferral-graph label { display: grid; gap: 2px; min-width: 0; max-width: 260px; font-size: 12px; color: #555; }
+.deferral-graph input { width: 100%; min-width: 0; height: 34px; border: 1px solid #dedede; padding: 6px 10px; font-size: 13px; }
+/* Graph 22/23 (UI-04): currency, the invoice total of graphs 42 and the rate as requisites of one card. */
+.graph-subrow { display: grid; grid-template-columns: minmax(110px, 200px) minmax(0, 1fr); gap: 8px; align-items: start; min-width: 0; }
+.graph-subrow > .muted { grid-column: 2; font-size: 12px; }
+.graph-subrow-label { font-size: 13px; color: #555; padding-top: 8px; }
+@media (max-width: 600px) { .graph-subrow { grid-template-columns: minmax(0, 1fr); gap: 2px; } .graph-subrow > .muted { grid-column: 1; } }
+.results-47 { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+.results-47 th, .results-47 td { padding: 4px 8px; border-bottom: 1px solid #eee; text-align: left; }
+.results-47 .n { text-align: right; white-space: nowrap; }
+@media (max-width: 600px) { .results-47 { display: block; overflow-x: auto; } }

@@ -75,13 +75,13 @@ export const TAB_BLOCKS:Record<'parties'|'transport'|'costs',GraphBlock[]>={
 };
 /** Graphs shown only as calculation results on «Расчёт и печать». */
 export const RESULT_GRAPHS=['12','45','46','47'];
-export const GOODS_GRAPHS=['31','33','34','35','36','37','38','39','41','42','43'];
+export const GOODS_GRAPHS=['31','33','34','35','36','37','38','39','40','41','42','43'];
 /** Graph pairs shown as one row: the number in the row label. */
-export const GRAPH_PAIRS:Record<string,string>={'15':'15/15а','17':'17/17а','18':'18/26','21':'21/25'};
+export const GRAPH_PAIRS:Record<string,string>={'15':'15/15а','17':'17/17а','18':'18/26','21':'21/25','22':'22/23','35':'35/38'};
 /** Graphs shown inside the row of another graph (DT-18, DT-21 §8): 26 in 18, 25 in 21. */
-export const PAIRED_GRAPHS:Record<string,string>={'26':'18','25':'21'};
+export const PAIRED_GRAPHS:Record<string,string>={'26':'18','25':'21','38':'35','23':'22'};
 /** Row titles of graph pairs (DT-Structure, «Перевозка»). */
-export const GRAPH_TITLES:Record<string,string>={'18':'Транспорт при отправлении / прибытии','21':'Активный транспорт на границе'};
+export const GRAPH_TITLES:Record<string,string>={'18':'Транспорт при отправлении / прибытии','21':'Активный транспорт на границе','35':'Вес брутто и вес нетто','22':'Валюта, общая сумма по счёту и курс'};
 export const GRAPH_NOTES:Record<string,string>={'2':'он же продавец для ДТС','8':'он же покупатель для ДТС'};
 export const DATA_TABS:Tab[]=['parties','transport','goods','costs'];
 

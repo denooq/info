@@ -1134,7 +1134,8 @@
             "fieldBindings": [
                 "goods.commodityCode",
                 "goods.prohibitionCodes",
-                "goods.intellectualPropertyCode"
+                "goods.intellectualPropertyCode",
+                "goods.additionalInfoCode"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1164,7 +1165,8 @@
             "parentGraph": null,
             "scope": "goods",
             "fieldBindings": [
-                "goods.originCountry"
+                "goods.originCountry",
+                "goods.preferentialOrigin"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1293,7 +1295,8 @@
             "scope": "goods",
             "fieldBindings": [
                 "goods.netMass",
-                "declaration.netMassTotal"
+                "declaration.netMassTotal",
+                "goods.massWithoutPackage"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1323,7 +1326,10 @@
             "parentGraph": null,
             "scope": "goods",
             "fieldBindings": [
-                "goods.hasQuota"
+                "goods.hasQuota",
+                "goods.quotaRemainder",
+                "goods.quotaUnit",
+                "goods.quotaWriteOff"
             ],
             "fillMode": "extract",
             "requiredWhen": true,
@@ -1352,8 +1358,10 @@
             },
             "parentGraph": null,
             "scope": "goods",
-            "fieldBindings": [],
-            "fillMode": "not_applicable",
+            "fieldBindings": [
+                "goods.previousDocuments"
+            ],
+            "fillMode": "extract",
             "requiredWhen": false,
             "applicabilityRule": "profile_not_filled",
             "ruleSource": "DT:15(40)",
@@ -1634,8 +1642,11 @@
             },
             "parentGraph": null,
             "scope": "declaration",
-            "fieldBindings": [],
-            "fillMode": "not_applicable",
+            "fieldBindings": [
+                "declaration.deferredPaymentCode",
+                "declaration.deferredDeadlines"
+            ],
+            "fillMode": "extract",
             "requiredWhen": false,
             "applicabilityRule": "profile_not_filled",
             "ruleSource": "DT:15(48)",
@@ -1817,7 +1828,8 @@
                 "declaration.authorityRequired",
                 "declaration.authorityNumber",
                 "declaration.authorityDate",
-                "declaration.authorityValidUntil"
+                "declaration.authorityValidUntil",
+                "declaration.signatoryIdentityDocument"
             ],
             "fillMode": "mixed",
             "requiredWhen": true,

@@ -37,8 +37,8 @@ final class Facts
     /** Goods facts of graph 31 => the goods flag that opens the subfield. */
     public const GOODS_SUBFIELDS = ['exciseStamps' => 'hasExciseStamps', 'marking' => 'hasMarking', 'traceable' => 'isTraceable'];
     /** Subfields that an answer other than «Да» excludes. */
-    private const SUBFIELD_VALUES = ['exciseStamps' => ['exciseStamps'], 'marking' => ['markingCodes'], 'traceable' => ['traceQuantity', 'traceUnit']];
-    private const SUBFIELD_TITLES = ['exciseStamps' => 'Графа 31 · акцизные марки', 'marking' => 'Графа 31 · коды маркировки', 'traceable' => 'Графа 31 · прослеживаемость'];
+    private const SUBFIELD_VALUES = ['exciseStamps' => ['exciseStamps'], 'marking' => ['markingCodes'], 'traceable' => ['traceQuantity', 'traceUnit'], 'quota' => ['quotaRemainder', 'quotaUnit', 'quotaWriteOff']];
+    private const SUBFIELD_TITLES = ['exciseStamps' => 'Графа 31 · акцизные марки', 'marking' => 'Графа 31 · коды маркировки', 'traceable' => 'Графа 31 · прослеживаемость', 'quota' => 'Графа 39 · квота'];
 
     public static function key(string $fact, ?string $goodsId = null): string { return $goodsId === null ? $fact : $fact . ':' . $goodsId; }
 

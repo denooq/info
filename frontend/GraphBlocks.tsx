@@ -58,8 +58,8 @@ export function GraphEditor({label,editLabel,value,busy,onSave,children}:{label:
 }
 
 /** Graphs 20, 24, 30, 36, 37, 41: the graph text is composed from the fields of its editor. */
-export function GraphPopupEditor({item,inputs,render,busy,extra,onSave}:{item:CompactGraphValue;inputs:Input[];render:Render;busy:boolean;extra?:React.ReactNode;onSave:(changes:FieldChange[])=>Promise<void>}) {
-  return <GraphEditor label={`Графа ${item.graphId}`} editLabel={`графу ${item.graphId}`} value={item.value} busy={busy} onSave={onSave}><div className="compact-controls">{inputs.map(render)}</div>{extra}</GraphEditor>;
+export function GraphPopupEditor({item,inputs,render,busy,lead,extra,onSave}:{item:CompactGraphValue;inputs:Input[];render:Render;busy:boolean;lead?:React.ReactNode;extra?:React.ReactNode;onSave:(changes:FieldChange[])=>Promise<void>}) {
+  return <GraphEditor label={`Графа ${item.graphId}`} editLabel={`графу ${item.graphId}`} value={item.value} busy={busy} onSave={onSave}>{lead}<div className="compact-controls">{inputs.map(render)}</div>{extra}</GraphEditor>;
 }
 
 type CatalogEntry={code:string;label:string};

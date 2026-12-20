@@ -11,7 +11,7 @@ test('compact projection is additive and deduplicates party names without invent
     same('Ручной отправитель и адрес',$compact->item($state,'2',null)['value']);
     $state['draft']['parties'][2]['name']='После remap';same('Ручной отправитель и адрес',$compact->item($state,'2',null)['value']);
     $state['draft']['goods'][0]['grossMass']='12.5';
-    same('12.5',$compact->item($state,'35','goods-1')['inputs'][0]['value']);
+    same('12.5',$compact->item($state,'35','goods-1')['popupInputs'][0]['value']);
     same(54,count($compact->project($state)));same('pending_calculation',$compact->item($state,'45','goods-1')['status']);
 });
 

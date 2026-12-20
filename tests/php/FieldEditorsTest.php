@@ -143,7 +143,7 @@ test('graph 41 sets the first allowed unit; another allowed unit clears the quan
     $s['calculation'] = [...(new Customs\Domain\Calculator())->calculate($s), 'consistent' => true];
     $print = (new Customs\Export\DeclarationPrint())->model($s);
     same('5.000000/М/006', $print['goods'][0]['additionalUnit']);
-    same('Нет', $print['goods'][0]['quota']);
+    same('', $print['goods'][0]['quota']); // graph 39 is empty without a quota (DT-39 §2)
 });
 
 test('a code with a single reporting unit offers no other unit', function (): void {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {authCookie,newContext,newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
-import {answer,openTab,pickSource,toCalculation} from './support/tabs.mjs';
+import {answer,massCard,openTab,pickSource,saveMass,toCalculation} from './support/tabs.mjs';
 
 test('DTS questionnaire on «Вопросы» defaults to "Нет", 7a unlocks 7b/7c; the calculation tab reconciles payments and serves the printed PDF',async()=>{
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
@@ -27,7 +27,7 @@ test('DTS questionnaire on «Вопросы» defaults to "Нет", 7a unlocks 7
   await fill('amount','1000');await fill('source','Платёжное поручение');await fill('documentNumber','ПП-1187');
   const date=payment.locator('[data-address$="/date"] input[type="date"]');await date.fill('2026-12-10');await date.blur();
   await expect.poll(()=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft.payments?.[0]?.documentNumber)).toBe('ПП-1187');
-  await openTab(page,'goods');await pickSource(page.locator('[data-address="goods/goods-1/grossMass"]'),'27860 кг');
+  await openTab(page,'goods');const card=await massCard(page);await pickSource(card.locator('[data-address="goods/goods-1/grossMass"]'),'27860 кг');await saveMass(card);
   await toCalculation(page);
   // "Расчёт и печать": amount payable with the PDF link on top, read-only blocks, reconciliation and the printed form.
   const banner=page.getByRole('region',{name:'Всего начислено к уплате'});await expect(banner).toContainText('KZT');

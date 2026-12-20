@@ -36,7 +36,8 @@ function completeDraftState(int $goodsCount=1): array
     foreach($draft['transports'] as &$p){$p['mode']='31';$p['country']='KZ';$p['transportType']='31';}unset($p);
     foreach($draft['goods'] as $i=>&$g){
         $line='manual-line-'.($i+1);$draft['sourceLines'][$line]=['id'=>$line,'origin'=>'manual','quote'=>'Проверочная строка '.($i+1)];
-        $g=array_replace($g,['description'=>'Проверочный товар '.($i+1),'commodityCode'=>'2915310000','originCountry'=>'CN','grossMass'=>'27860','netMass'=>'24480','invoiceValue'=>'37454.40','sourceLineIds'=>[$line],'packageKind'=>'PX','packageQuantity'=>$i===0?34:0,'preferenceFee'=>'ОО','preferenceDuty'=>'ОО','preferenceExcise'=>'ОО','preferenceVat'=>'ОО','previousProcedure'=>'00','movementFeature'=>'000','prohibitionCodes'=>['000'],'intellectualPropertyCode'=>'0','dutyRate'=>'5','vatRate'=>'16','groupConfirmed'=>true]);
+        $g=array_replace($g,['description'=>'Проверочный товар '.($i+1),'commodityCode'=>'2915310000','originCountry'=>'CN','grossMass'=>'27860','netMass'=>'24480','invoiceValue'=>'37454.40','sourceLineIds'=>[$line],'packageKind'=>'PX','packageQuantity'=>$i===0?34:0,'preferenceFee'=>'ОО','preferenceDuty'=>'ОО','preferenceExcise'=>'ОО','preferenceVat'=>'ОО','previousProcedure'=>'00','movementFeature'=>'000','prohibitionCodes'=>['000'],'intellectualPropertyCode'=>'0','dutyRate'=>'5','vatRate'=>'16','groupConfirmed'=>true,'additionalInfoCode'=>null,'preferentialOrigin'=>null,'massWithoutPackage'=>null,'quotaRemainder'=>null,'quotaUnit'=>null,'quotaWriteOff'=>null,'previousDocuments'=>[]]);
+        $draft['declaration']['signatoryIdentityDocument']=null;
         // Graph 31 block 2: the packaging kind follows the package rows of the item, as after recognition.
         unset($draft['fieldStates']['goods/'.$g['id'].'/packageKinds']);
     }unset($g);

@@ -46,34 +46,47 @@ final class ReviewValidator
                 }
             }
         }
-        if($draft['goods']===[])$this->error('goods','31','GOODS_REQUIRED','Добавьте хотя бы один товар.');
+        if($draft['goods']===[])$this->error('goods','31','GOODS_REQUIRED','Добавьте хотя бы один товар.',false,'VAL-31-08');
         // Graph 31: the container of a goods item is one of the shipment containers; with several, each item needs its own.
         $containers=(array)($draft['declaration']['containerNumbers']??[]);
         foreach($draft['goods'] as $g){
             $own=(array)($g['containerNumbers']??[]);$address=Draft::address('goods',$g['id'],'containerNumbers');
-            if(array_diff($own,$containers)!==[])$this->error($address,'31','CONTAINER_UNKNOWN','Контейнера '.implode(', ',array_diff($own,$containers)).' нет в списке контейнеров поставки.');
-            elseif(count($containers)>1&&$own===[])$this->warning($address,'31','CONTAINER_UNLINKED','Выберите контейнер товара.');
+            if(array_diff($own,$containers)!==[])$this->error($address,'31','CONTAINER_UNKNOWN','Контейнера '.implode(', ',array_diff($own,$containers)).' нет в списке контейнеров поставки.',false,'VAL-31-05');
+            elseif(count($containers)>1&&$own===[])$this->warning($address,'31','CONTAINER_UNLINKED','Выберите контейнер товара.','VAL-31-06');
         }
         // Graph 31 block 2: a kind of packaging is chosen and each ticked kind has its rows.
         $kindTitles=['package'=>'Упаковка','pallet'=>'Поддон','tara'=>'Тара'];
         foreach($draft['goods'] as $g){
             $address=Draft::address('goods',$g['id'],'packageKinds');
-            if(($g['noPackage']??false)!==true&&(array)($g['packageKinds']??[])===[])$this->error($address,'31','PACKAGE_KIND_REQUIRED','Выберите вид упаковки.');
-            foreach((array)($g['packageKinds']??[]) as $kind)if(Graph31::packages($draft,$g['id'],$kind)===[])$this->error($address,'31','PACKAGE_KIND_EMPTY','«'.($kindTitles[$kind]??$kind).'»: добавьте упаковку: нажмите «+» или снимите отметку.');
+            if(($g['noPackage']??false)!==true&&(array)($g['packageKinds']??[])===[])$this->error($address,'31','PACKAGE_KIND_REQUIRED','Выберите вид упаковки.',false,'VAL-31-03');
+            // VAL-31-01: «Без упаковки» together with kinds of packaging.
+            if(($g['noPackage']??false)===true&&(array)($g['packageKinds']??[])!==[])$this->error($address,'31','PACKAGE_KIND_CONFLICT','Проверьте упаковку и характеристики товара: «Без упаковки» не сочетается с видами упаковки.',false,'VAL-31-01');
+            foreach((array)($g['packageKinds']??[]) as $kind)if(Graph31::packages($draft,$g['id'],$kind)===[])$this->error($address,'31','PACKAGE_KIND_EMPTY','«'.($kindTitles[$kind]??$kind).'»: добавьте упаковку: нажмите «+» или снимите отметку.',false,'VAL-31-04');
         }
         if(($draft['declaration']['packageCount']??null)===null)$this->error('declaration/_/packageCount','6','PACKAGE_REQUIRED','Укажите общее количество грузовых мест (0 — для груза навалом, насыпью или наливом).',true,'VAL-06-04');
         $used=[];
         foreach($draft['goods'] as $g) {
             $a=CompactGraphs::address('31',$g['id']);
             foreach($g['sourceLineIds']??[] as $line) {
-                if(!isset($draft['sourceLines'][$line])||isset($used[$line]))$this->error($a,'31','SOURCE_LINE','Проверьте состав товара: исходная строка отсутствует или повторяется; объедините повторы или разделите товар.');
+                if(!isset($draft['sourceLines'][$line])||isset($used[$line]))$this->error($a,'31','SOURCE_LINE','Проверьте состав товара: исходная строка отсутствует или повторяется; объедините повторы или разделите товар.',false,'VAL-31-07');
                 $used[$line]=true;
             }
-            try{if($g['grossMass']!==null&&$g['netMass']!==null&&BigDecimal::of($g['netMass'])->isGreaterThan($g['grossMass']))$this->error('goods/'.$g['id'].'/grossMass','35','GROSS_LESS_THAN_NET','Вес брутто ('.$g['grossMass'].' кг) меньше веса нетто ('.$g['netMass'].' кг) в графе 38.');}catch(\Throwable){}
+            try{if($g['grossMass']!==null&&$g['netMass']!==null&&BigDecimal::of($g['netMass'])->isGreaterThan($g['grossMass']))$this->error('goods/'.$g['id'].'/grossMass','35','GROSS_LESS_THAN_NET','Проверьте веса и единицы измерения товара: брутто ('.$g['grossMass'].' кг) меньше нетто ('.$g['netMass'].' кг).',false,'VAL-35-01');}catch(\Throwable){}
+            // VAL-37-01: the previous procedure 80 is not allowed; the current one always comes from graph 1.
+            if(($g['previousProcedure']??null)==='80')$this->error('goods/'.$g['id'].'/previousProcedure','37','PREVIOUS_PROCEDURE','Исправьте процедуру или предшествующий код: предшествующая процедура 80 не допускается.',true,'VAL-37-01');
+            // VAL-36-03: a document of origin is loaded, but graph 36 claims no duty preference.
+            if(self::originProof($draft,(string)$g['id'])&&in_array($g['preferenceDuty']??null,['ОО',null],true)){$kinds=implode(', ',array_unique(array_map(fn($r)=>(string)$r['kind'],array_filter($draft['documents'],fn($r)=>preg_match('/^060(1[1-9]|20)$/D',(string)($r['kind']??''))))));$this->warning(CompactGraphs::address('36',$g['id']),'36','ORIGIN_WITHOUT_PREFERENCE','Загружен сертификат происхождения ('.$kinds.'): проверьте возможность тарифной преференции в графе 36.','VAL-36-03');}
+            // VAL-42-01: a negative price of the goods item.
+            try{if(($g['invoiceValue']??null)!==null&&$g['invoiceValue']!==''&&BigDecimal::of((string)$g['invoiceValue'])->isNegative())$this->error('goods/'.$g['id'].'/invoiceValue','42','PRICE_NEGATIVE','Сверьте валюту цены и сумму позиции: цена не может быть отрицательной.',false,'VAL-42-01');}catch(\Throwable){}
+            // VAL-43-01: the method of valuation is one of the six methods; the MVP values by method 1 (transaction value).
+            if(($g['valuationMethod']??null)!==null&&!in_array((string)$g['valuationMethod'],['1','2','3','4','5','6'],true))$this->error('goods/'.$g['id'].'/valuationMethod','43','VALUATION_METHOD','Проверьте выбранный метод и наличие таможенной стоимости.',true,'VAL-43-01');
+            // VAL-39-01: the quantity written off now is more than the remainder of the quota.
+            try{if(($g['hasQuota']??null)===true&&($g['quotaRemainder']??null)!==null&&($g['quotaWriteOff']??null)!==null&&BigDecimal::of((string)$g['quotaWriteOff'])->isGreaterThan((string)$g['quotaRemainder']))$this->error('goods/'.$g['id'].'/quotaWriteOff','39','QUOTA_EXCEEDED','Сверьте доступную квоту и единицу лицензии: списание ('.$g['quotaWriteOff'].') больше остатка ('.$g['quotaRemainder'].').',true,'VAL-39-01');}catch(\Throwable){}
+            try{if(($g['massWithoutPackage']??null)!==null&&$g['netMass']!==null&&BigDecimal::of((string)$g['massWithoutPackage'])->isGreaterThan($g['netMass']))$this->error('goods/'.$g['id'].'/massWithoutPackage','35','CLEAN_MORE_THAN_NET','Проверьте веса и единицы измерения товара: масса без упаковки ('.$g['massWithoutPackage'].' кг) больше нетто ('.$g['netMass'].' кг).',false,'VAL-35-01');}catch(\Throwable){}
             $this->documents($state,$g['id']);
         }
         if(($draft['declaration']['dtsRelatedParties']??null)===true)foreach(['dtsRelationInfluence'=>'7б','dtsCloseToTestValue'=>'7в'] as $key=>$question)
-            if(!is_bool($draft['declaration'][$key]??null))$this->error('declaration/_/'.$key,self::DTS_GRAPH,'REQUIRED','Ответьте на вопрос '.$question.' опросника ДТС.');
+            if(!is_bool($draft['declaration'][$key]??null))$this->error('declaration/_/'.$key,self::DTS_GRAPH,'REQUIRED','Ответьте на вопрос '.$question.' опросника ДТС.',false,'VAL-DTS-03');
         $this->facts($draft);
         $this->header($draft);
         $this->parties($state);
@@ -81,12 +94,16 @@ final class ReviewValidator
         $currency=$draft['declaration']['invoiceCurrency']??null;
         if($currency!==null&&$currency!=='KZT') {
             $rates=array_values(array_filter($draft['rates'],fn($r)=>$r['currency']===$currency));
-            if(count($rates)!==1)$this->error('graph/23/_','23','RATE_REQUIRED','Нужен один курс '.$currency.' на дату составления. Получите курсы НБК или заполните ручной резерв.');
+            if(count($rates)!==1)$this->error('graph/23/_','23','RATE_REQUIRED','Нужен один курс '.$currency.' на дату составления. Получите курсы НБК или заполните ручной резерв.',false,'VAL-22-01');
             foreach($rates as $rate) {
-                if(($rate['date']??null)!==$draft['declaration']['signatureDate'])$this->error('graph/23/_','23','RATE_DATE','Курс должен соответствовать дате составления.');
-                if(($rate['value']??null)===null||($rate['nominal']??null)===null)$this->error('graph/23/_','23','RATE_REQUIRED','Нет курса '.$currency.' на дату составления. Получите курс НБРК или, при сбое источника, введите курс вручную с обоснованием.');
+                if(($rate['date']??null)!==$draft['declaration']['signatureDate'])$this->error('graph/23/_','23','RATE_DATE','Курс должен соответствовать дате составления.',false,'VAL-22-01');
+                if(($rate['value']??null)===null||($rate['nominal']??null)===null)$this->error('graph/23/_','23','RATE_REQUIRED','Нет курса '.$currency.' на дату составления. Получите курс НБРК или, при сбое источника, введите курс вручную с обоснованием.',false,'VAL-22-01');
             }
         }
+        // VAL-B-01: a deferral or instalment (graph 48) needs the decision of the customs or tax authority in graph 44 (07021, 07022).
+        if(($draft['declaration']['deferment']??null)===true&&!array_filter($draft['documents']??[],fn($r)=>in_array((string)($r['kind']??''),['07021','07022'],true)))$this->error('graph/48/_','48','DEFERRAL_DECISION','Подтвердите уплату или укажите решение о переносе срока: в графе 44 нет решения об отсрочке или рассрочке (07021, 07022).',true,'VAL-B-01');
+        $this->deal($draft);
+        $this->expenses($draft);
         $this->reconcile($state);
         $blocking=count(array_filter($this->errors,fn($e)=>$e['severity']==='blocking'));
         return ['valid'=>$blocking===0,'errors'=>$this->errors,'count'=>count($this->errors),'blocking'=>$blocking,'warnings'=>count($this->errors)-$blocking,'registryVersion'=>GraphEditors::VERSION,'stage'=>'review'];
@@ -100,18 +117,35 @@ final class ReviewValidator
         if(isset($state['draft']['invalidInputs'][$address])){$this->error($target,$graphId,'VALUE',$state['draft']['invalidInputs'][$address]['message']);return;}
         $meta=$state['draft']['fieldStates'][$address]??[];$value=$row[$field['key']]??null;
         if(Conditions::missing($value)||$value===GraphProjection::UNAVAILABLE){
-            if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($target,$graphId,'CONFLICT','Выберите источник или подтвердите значение в этой графе.');
+            if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($target,$graphId,'CONFLICT','Выберите источник или подтвердите значение в этой графе.',false,['20'=>'VAL-20-02','22'=>'VAL-22-02','23'=>'VAL-22-02','24'=>'VAL-24-02','54'=>'VAL-54-02'][$graphId]??null);
             // VAL-30-01: the requisite that the kind of goods location needs (certificate, address or vehicles).
             if($required&&$field['id']==='declaration.dispatchCountry'){$this->error($target,$graphId,'REQUIRED','Укажите страну отправления по документам перевозки.',false,'VAL-15-03');return;}
+            // VAL-34-01: a duty preference in graph 36 needs the preferential origin in 34b.
+            if($required&&$field['id']==='goods.preferentialOrigin'){$this->error($target,$graphId,'REQUIRED','Проверьте происхождение и преференцию: укажите код преференциального происхождения (34b).',false,'VAL-34-01');return;}
+            // VAL-20-01: the agreed place of delivery of graph 20.2 (one basis for the whole declaration).
+            if($required&&$field['id']==='declaration.deliveryPlace'){$this->error($target,$graphId,'REQUIRED','Укажите согласованное место поставки.',false,'VAL-20-01');return;}
             if($required&&$graphId==='30'&&is_array($field['requiredWhen'])){$this->error($target,$graphId,'REQUIRED','Заполните сведения о месте, доступном для контроля: '.mb_strtolower($field['label']).'.',false,'VAL-30-01');return;}
             if($required)$this->error($target,$graphId,'REQUIRED','Заполните обязательное значение графы.');return;}
+        // Graph 40 (RULE-40-01): each record is «registration number/item number».
+        if($field['id']==='goods.previousDocuments')foreach((array)$value as $entry)if(!is_string($entry)||!preg_match('~^\S.*/[1-9][0-9]*$~uD',trim($entry))){$this->error($target,$graphId,'VALUE','Укажите регистрационный номер и номер товара каждого предшествующего документа.');break;}
+        // VAL-34-01: the preferential origin needs a document of origin (06011-06020) in graph 44.
+        if($required&&$field['id']==='goods.preferentialOrigin'&&!self::originProof($state['draft'],(string)$row['id']))$this->error($target,$graphId,'VALUE','Проверьте происхождение и преференцию: в графе 44 нет документа о происхождении товара.',false,'VAL-34-01');
         foreach((new Normalizer())->issues($field,$value) as $message) {
             $catalog=Registry::resource('catalogs')['fieldCatalogs'][$field['id']]??null;
             if(str_contains($message,'справочник')&&!in_array($catalog,Registry::COMPLETE_CATALOGS,true)&&$field['id']!=='goods.commodityCode'&&(in_array($meta['status']??'',['manual','selected'],true)||($meta['status']??'')==='nbk'))continue;
             // VAL-15-04: the code of graph 15 is not in the countries dictionary.
+            if($field['id']==='goods.commodityCode'){$this->error($target,$graphId,'VALUE','Выберите действующий код ТН ВЭД и предусмотренную единицу: '.$message,false,'VAL-33-01');continue;}
+            if(in_array($field['id'],['goods.preferenceFee','goods.preferenceDuty','goods.preferenceExcise','goods.preferenceVat'],true)){$this->error($target,$graphId,'VALUE','Проверьте вид платежа и основание льготы: '.$message,false,'VAL-36-01');continue;}
             if($field['id']==='declaration.dispatchCountry'&&str_contains($message,'справочник')){$this->error($target,$graphId,'VALUE','Выберите действующий код страны отправления.',false,'VAL-15-04');continue;}
             $this->error($target,$graphId,'VALUE',$message);
         }
+    }
+
+    /** A document of origin (06011-06020) that belongs to the goods item or to the whole declaration. */
+    public static function originProof(array $draft,string $goodsId):bool
+    {
+        foreach($draft['documents']??[] as $record)if(preg_match('/^060(1[1-9]|20)$/D',(string)($record['kind']??''))&&(($record['goodsIds']??[])===[]||in_array($goodsId,$record['goodsIds'],true)))return true;
+        return false;
     }
 
     private function documents(array $state,string $goodsId):void
@@ -187,7 +221,6 @@ final class ReviewValidator
         if(Facts::value($draft,'container')!==null&&Facts::value($draft,'container')!=='yes'&&(($draft['containers']??[])!==[]||(array)($draft['declaration']['containerNumbers']??[])!==[]))$this->error('graph/19/_','19','CONTAINER_EXCLUDED','Проверьте способ перевозки и привязки контейнеров',false,'VAL-19-01');
         if(Facts::value($draft,'container')==='yes'&&(array)($draft['declaration']['containerNumbers']??[])===[])$this->error('graph/19/_','19','CONTAINER_REQUIRED','Товар перевозился в контейнере: добавьте номера контейнеров в графе 19.',true);
         if(Facts::value($draft,'delay')==='unknown')$this->error('graph/48/_','48','FACT_UNKNOWN',$unknown('Отсрочка или рассрочка платежей'),true);
-        if(in_array(Facts::value($draft,'delay'),['deferral','installment'],true))$this->error('graph/48/_','48','DEFERMENT_UNSUPPORTED','Отсрочка и рассрочка платежей (графа 48) пока не оформляются в этой версии.',true);
         if(Facts::value($draft,'paid')==='unknown')$this->error('graph/B/_','B','FACT_UNKNOWN',$unknown('Подтверждение уплаты'),true);
         foreach($draft['goods'] as $g)if(Facts::value($draft,'quota',$g['id'])==='unknown')$this->error('goods/'.$g['id'].'/hasQuota','39','FACT_UNKNOWN','Квота на товар: ответ «Неизвестно». Уточните ответ в графе 39.',true);
     }
@@ -236,13 +269,44 @@ final class ReviewValidator
     {
         $draft=$state['draft'];
         $proposal=GrossDistribution::proposal($draft);
-        if($proposal!==null)$this->warning('declaration/_/grossMassTotal','35','GROSS_DISTRIBUTION','Вес брутто по товарам не указан. Общий вес брутто '.$proposal['total'].' кг можно распределить пропорционально весу нетто: '.implode(' / ',$proposal['values']).' кг.');
-        foreach(['grossMass'=>['grossMassTotal','35','GROSS_TOTAL_MISMATCH','брутто','транспортной накладной'],'netMass'=>['netMassTotal','38','NET_TOTAL_MISMATCH','нетто','упаковочного листа']] as $key=>[$totalKey,$graphId,$code,$name,$source]) {
+        if($proposal!==null)$this->warning('declaration/_/grossMassTotal','35','GROSS_DISTRIBUTION','Вес брутто по товарам не указан. Общий вес брутто '.$proposal['total'].' кг можно распределить пропорционально весу нетто: '.implode(' / ',$proposal['values']).' кг.','VAL-35-05');
+        foreach(['grossMass'=>['grossMassTotal','35','GROSS_TOTAL_MISMATCH','брутто','транспортной накладной','VAL-35-03'],'netMass'=>['netMassTotal','38','NET_TOTAL_MISMATCH','нетто','упаковочного листа','VAL-35-04']] as $key=>[$totalKey,$graphId,$code,$name,$source,$rule]) {
             $total=$draft['declaration'][$totalKey]??null;
             $sum=self::sum(array_map(fn($g)=>$g[$key]??null,$draft['goods']));
             if($total===null||$sum===null)continue;
             try{$differs=!BigDecimal::of((string)$total)->isEqualTo($sum);}catch(\Throwable){continue;}
-            if($differs)$this->warning('declaration/_/'.$totalKey,$graphId,$code,'Сумма веса '.$name.' товаров в графе '.$graphId.' ('.MassNormalizer::format($sum).' кг) не совпадает с весом '.$name.' '.$source.' ('.MassNormalizer::format($total).' кг).');
+            if($differs)$this->warning('declaration/_/'.$totalKey,$graphId,$code,'Сумма веса '.$name.' товаров в графе '.$graphId.' ('.MassNormalizer::format($sum).' кг) не совпадает с весом '.$name.' '.$source.' ('.MassNormalizer::format($total).' кг).',$rule);
+        }
+    }
+
+    /** Checks of the deal graphs 22, 24, 54 and of the DTS (VAL-22-01, VAL-24-01, VAL-54-01, VAL-DTS-01). */
+    private function deal(array $draft):void
+    {
+        $d=$draft['declaration'];
+        // VAL-22-01: the invoice total of graph 22 is the sum of graph 42 rounded to two places.
+        $sum=self::sum(array_map(fn($g)=>$g['invoiceValue']??null,$draft['goods']));
+        if($sum!==null&&($d['invoiceTotal']??null)!==null&&$d['invoiceTotal']!=='')try{if(!BigDecimal::of((string)$d['invoiceTotal'])->isEqualTo($sum->toScale(2,\Brick\Math\RoundingMode::HalfUp)))$this->error('declaration/_/invoiceTotal','22','INVOICE_TOTAL','Сверьте цены товаров, валюту и дату курса: общая сумма по счёту ('.$d['invoiceTotal'].') не равна сумме граф 42 ('.$sum->toScale(2,\Brick\Math\RoundingMode::HalfUp).').',false,'VAL-22-01');}catch(\Throwable){}
+        // VAL-24-01: the nature of the deal is three digits, the feature two digits (classifier of the RK).
+        foreach(['transactionCode'=>'~^[0-9]{3}$~D','transactionFeature'=>'~^[0-9]{2}$~D'] as $key=>$pattern)if(($d[$key]??null)!==null&&$d[$key]!==''&&!preg_match($pattern,(string)$d[$key]))$this->error('declaration/_/'.$key,'24','TRANSACTION_CODE','Сверьте оба кода сделки по классификатору РК: код «'.$d[$key].'» недопустим.',false,'VAL-24-01');
+        // VAL-54-01: the authority of the signatory expired before the date of the declaration, or the place is only the country.
+        $signed=$d['signatureDate']??null;
+        if(($d['authorityRequired']??null)===true&&is_string($d['authorityValidUntil']??null)&&is_string($signed)&&$d['authorityValidUntil']<$signed)$this->error('declaration/_/authorityValidUntil','54','AUTHORITY_EXPIRED','Проверьте сведения о подписанте и срок полномочий: доверенность действовала до '.$d['authorityValidUntil'].'.',false,'VAL-54-01');
+        if(preg_match('~^\s*(республика\s+)?казахстан\s*$~iuD',(string)($d['signatoryPlace']??'')))$this->error('declaration/_/signatoryPlace','54','SIGNATORY_PLACE','Проверьте сведения о подписанте: укажите населённый пункт, а не только страну.',false,'VAL-54-01');
+        // VAL-DTS-01: this version declares the customs value by method 1 with the form DTS-1; methods 2-6 need DTS-2.
+        foreach($draft['goods'] as $g)if(in_array((string)($g['valuationMethod']??''),['2','3','4','5','6'],true))$this->error('goods/'.$g['id'].'/valuationMethod',self::DTS_GRAPH,'DTS_FORM','Проверьте основание заполнения и форму ДТС: метод '.$g['valuationMethod'].' оформляется формой ДТС-2, а в этой версии — только метод 1 и ДТС-1.',true,'VAL-DTS-01');
+    }
+
+    /** VAL-Expenses-01: a cost counted twice, or a manual allocation that does not add up to the cost. */
+    private function expenses(array $draft):void
+    {
+        $seen=[];
+        foreach($draft['costs']??[] as $c) {
+            $key=implode('|',[$c['kind']??'',$c['direction']??'',$c['amount']??'',$c['currency']??'',$c['basis']??'']);
+            if(($c['amount']??null)!==null&&isset($seen[$key]))$this->error('cost/'.$c['id'].'/amount','DTS','COST_TWICE','Проверьте участок маршрута, включение и сумму распределения: расход учтён дважды.',true,'VAL-Expenses-01');
+            $seen[$key]=true;
+            if(($c['allocationBasis']??'')!=='manual'||($c['amount']??null)===null)continue;
+            $sum=self::sum(array_map(fn($id)=>$c['allocations'][$id]??null,$c['goodsIds']??[]));
+            try{if($sum!==null&&!$sum->isEqualTo((string)$c['amount']))$this->error('cost/'.$c['id'].'/allocationBasis','DTS','ALLOCATION_SUM','Проверьте участок маршрута, включение и сумму распределения: доли ('.$sum.') не равны сумме расхода ('.$c['amount'].').',true,'VAL-Expenses-01');}catch(\Throwable){}
         }
     }
 
@@ -252,12 +316,12 @@ final class ReviewValidator
         $declaration=$state['draft']['declaration'];
         $currency=$declaration['invoiceCurrency']??null;
         if($currency!==null)foreach(self::otherSources($state,'declaration/_/invoiceCurrency',fn($v)=>strtoupper(trim((string)$v))===strtoupper((string)$currency)) as $source)
-            $this->warning('declaration/_/invoiceCurrency','22','CURRENCY_MISMATCH','В документе '.$source['document'].' валюта '.$source['value'].', в графе 22 — '.$currency.' (валюта цены договора). Проверьте валюту контракта и инвойса.');
+            $this->warning('declaration/_/invoiceCurrency','22','CURRENCY_MISMATCH','В документе '.$source['document'].' валюта '.$source['value'].', в графе 22 — '.$currency.' (валюта цены договора). Проверьте валюту контракта и инвойса.','VAL-22-04');
         $total=$declaration['invoiceTotal']??null;
         if($total===null)return;
         foreach($state['sourceValues']['declaration/_/invoiceTotal']??[] as $source) {
             try{$differs=!BigDecimal::of((string)$source['value'])->isEqualTo((string)$total);}catch(\Throwable){continue;}
-            if($differs)$this->warning('declaration/_/invoiceTotal','22','INVOICE_TOTAL_MISMATCH','Сумма граф 42 ('.$total.') не совпадает с итогом в документе '.$source['document'].' ('.$source['value'].').');
+            if($differs)$this->warning('declaration/_/invoiceTotal','22','INVOICE_TOTAL_MISMATCH','Сумма граф 42 ('.$total.') не совпадает с итогом в документе '.$source['document'].' ('.$source['value'].').','VAL-22-03');
         }
     }
 
