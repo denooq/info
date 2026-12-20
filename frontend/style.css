@@ -698,6 +698,8 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 .container-graph .repeating-row .search-select input{width:100%}
 /* Graph 31, block «Марки и маркировка»: a question per kind of marks and the subfields it opens. */
 .marks-block { display: grid; gap: 10px; min-width: 0; }
+.graph-editor-panel .marks-block, .locked-field-panel .marks-block { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e3e6eb; }
+.marks-title { font-size: 12px; font-weight: 600; color: #555; }
 .marks-fact { display: grid; gap: 6px; min-width: 0; }
 @media (max-width: 600px) { .graph-row .field-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 /* Graph 33 (UI-11): read-only code with a pencil; the panel holds the candidate table and the catalogue search. */
