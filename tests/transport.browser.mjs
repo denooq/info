@@ -38,7 +38,7 @@ test('«Перевозка»: 15/15а and 17/17а are one country lookup each, 2
     // Graph 16 before the goods give an origin: «Ожидает данные товаров» (DT-16 §8).
     await page.route('**/api/session',async route=>{const response=await route.fetch();const s=await response.json();for(const row of s.graphProjection.graphs)if(row.id==='16')row.displayValue=null;for(const item of s.graphProjection.editors)if(item.graphId==='16')item.value=null;await route.fulfill({response,json:s});});
     await page.reload();await openTab(page,'transport');
-    await expect(page.locator('#graph-16 .graph-country-name')).toHaveText('Ожидает данные товаров');
+    await expect(page.locator('#graph-16 .graph-country-name')).toHaveValue('Ожидает данные товаров');
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}
 });
