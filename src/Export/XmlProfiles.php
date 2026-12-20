@@ -13,6 +13,8 @@ final class XmlProfiles
     public function requireSupported(array $snapshot):void
     {
         $d=$snapshot['data']['draft'];$unsupported=[];
+        // The Keden header takes the clearing office from graph 30 (CustomsOfficeCode is mandatory in Keden).
+        if(($d['keden']['officeCode']??null)===null)throw new ApiError('XML_OFFICE_REQUIRED','Для XML укажите таможенный орган места хранения в графе 30.',422,['address'=>'declaration/_/locationOfficeCode']);
         foreach(['specificationsApplicable','referenceApplicable','deferment'] as $key)if($d['declaration'][$key]===true)$unsupported[]='declaration/_/'.$key;
         // DTS graph 7б/7в: the sample XML has the relation indicator only.
         if(($d['declaration']['dtsRelatedParties']??null)===true)$unsupported[]='declaration/_/dtsRelatedParties';
@@ -103,7 +105,7 @@ final class XmlProfiles
         if($v['representativeUsed']===true){$rep=$x->add($gd,'cacdo:SignatoryRepresentativeDetails');$r=$x->add($rep,'cacdo:RegisterDocumentIdDetails');$x->add($r,'casdo:RegistrationNumberId',$v['representativeRegistry']);$contract=$x->add($rep,'cacdo:RepresentativeContractDetails');if(($v['representativeContractNumber']??null)!==null){$x->add($contract,'csdo:DocName','ДОГОВОР');$x->add($contract,'csdo:DocId',$v['representativeContractNumber']);$x->optional($contract,'csdo:DocCreationDate',$v['representativeContractDate']??null);}}
         $this->signatory($x,$gd,$v);
         foreach($d['goods'] as $i=>$g){$ki=$x->add($root,'ccecd:KedenGoodsItemDetails');$x->add($ki,'ccecd:GoodsItemOrder',$i+1);}
-        $x->add($root,'ccecd:CustomsOfficeCode',$d['keden']['officeCode']);$x->add($root,'ccecd:RateType',$d['keden']['rateType']);$f=$x->add($root,'ccecd:FillerInformation');foreach(['FillerType'=>'fillerType','FilledBy'=>'filledBy','PersonId'=>'personId'] as $name=>$key)$x->add($f,'ccecd:'.$name,$d['keden'][$key]);
+        $x->add($root,'ccecd:CustomsOfficeCode',$d['keden']['officeCode']);$x->add($root,'ccecd:RateType',$d['keden']['rateType']);$f=$x->add($root,'ccecd:FillerInformation');foreach(['FillerType'=>'fillerType','FilledBy'=>'filledBy','PersonId'=>'personId'] as $name=>$key)if(($d['keden'][$key]??null)!==null)$x->add($f,'ccecd:'.$name,$d['keden'][$key]);
         return $x->bytes();
     }
     private function valuation(array $snapshot):string

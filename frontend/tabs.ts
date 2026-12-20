@@ -71,7 +71,7 @@ export type GraphBlock={title:string;graphs:string[]};
 export const TAB_BLOCKS:Record<'parties'|'transport'|'costs',GraphBlock[]>={
   parties:[{title:'Отправитель и получатель',graphs:['2','8']},{title:'Лица по декларации',graphs:['9','14']}],
   transport:[{title:'Страны',graphs:['15','16','17']},{title:'Транспорт',graphs:['18','21','25','26','19']},{title:'Место и грузовые места',graphs:['29','30','6']}],
-  costs:[{title:'Сделка',graphs:['54','22','23','20','24','11']}],
+  costs:[{title:'Сделка',graphs:['22','23','20','24','11']}],
 };
 /** Graphs shown only as calculation results on «Расчёт и печать». */
 export const RESULT_GRAPHS=['12','45','46','47'];

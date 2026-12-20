@@ -2021,6 +2021,13 @@
         "source": "reference/expected-output/S116510021328.xml",
         "status": "sample-observed",
         "verifiedOn": "2026-11-12"
+      },
+      {
+        "code": "FILLER_DECLARANT",
+        "label": "Декларант (поданные ДТ примеров 3 и 6)",
+        "source": "reference/examples/example3/result",
+        "status": "sample-observed",
+        "verifiedOn": "2026-12-20"
       }
     ],
     "kedenFilledBy": [

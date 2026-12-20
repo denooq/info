@@ -125,6 +125,10 @@ final class Facts
             }
         }
         $draft['keden']['rateType'] = self::rateType($draft);
+        // Keden header (no UI, graph 54 is filled automatically): the clearing office of graph 30, who fills the DT.
+        $draft['keden']['officeCode'] ??= $draft['declaration']['locationOfficeCode'] ?? null;
+        $draft['keden']['fillerType'] ??= ($draft['declaration']['representativeUsed'] ?? null) === true ? 'FILLER_CUSTOMS_REPRESENTATIVE' : 'FILLER_DECLARANT';
+        $draft['keden']['filledBy'] ??= 'EMPLOYEE';
         $paid = self::value($draft, 'paid');
         $draft['declaration']['paymentFactsAvailable'] = $paid === 'yes' ? true : ($paid === 'no' ? false : null);
         $draft['fieldStates']['declaration/_/paymentFactsAvailable'] = self::meta($draft, 'paid');
