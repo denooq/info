@@ -24,8 +24,8 @@ test('calculation page shows a calculated result as read-only text blocks with o
   await expect(page.getByRole('region',{name:'Итоги'}).locator('.kv')).toHaveCount(4);await expect(page.getByRole('region',{name:'Итоги'})).not.toContainText('По инвойсу');
   await expect(page.getByRole('region',{name:'Нормативные ставки'})).toContainText('6 МРП = 25 950,00 KZT');await expect(page.getByText('Источники и период действия')).toHaveCount(0);
   const goods=page.getByRole('region',{name:/^Товар 1 · /});await expect(goods).toContainText('× 455,63 =');await expect(goods.locator('.kv').filter({hasText:'Пошлина 2010'})).toContainText(/% от [\d\s ]+,\d{2} = [\d\s ]+,\d{2} KZT/);await expect(goods).toContainText('(графа 46)');
-  // UI-09 (8.2): graph 47 of the goods item as a table «Вид | Основа | Ставка | Сумма | СП», the fee at «6 МРП».
-  const g47=goods.getByRole('table',{name:'Графа 47 · исчисление платежей'});await expect(g47.locator('thead th')).toHaveText(['Вид','Основа начисления','Ставка','Сумма, KZT','СП']);await expect(g47.locator('tr[data-code="1010"]')).toContainText('6 МРП');await expect(g47.locator('tr[data-code="5060"]')).toContainText('16 %');
+  // The graph 47 table repeated the text lines and is not shown.
+  await expect(goods.getByRole('table')).toHaveCount(0);
   await expect(page.locator('.calculation-summary, .tariff-info')).toHaveCount(0);
   await expect(page.locator('#section-print')).toHaveCount(0);
   await expect(page.locator('.calculation-page input, .calculation-page select, .calculation-page textarea')).toHaveCount(0);

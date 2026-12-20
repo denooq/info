@@ -13,9 +13,9 @@ test('DTS questionnaire on «Вопросы» defaults to "Нет", 7a unlocks 7
   await context.addCookies([{name:'customs_session',value:fixture.token,url:'http://127.0.0.1:8080',httpOnly:true,sameSite:'Strict'},authCookie(fixture.authToken)]);
   const page=await context.newPage();await page.goto('http://127.0.0.1:8080/#dt40');await page.locator('#graph-2').waitFor();await openTab(page,'questions');
   const related=page.locator('[data-question="dtsRelatedParties"]');const influence=page.locator('[data-question="dtsRelationInfluence"]');
-  await expect(related.locator('select')).toHaveValue('no');await expect(influence.locator('select')).toBeDisabled();
+  await expect(related.locator('select')).toHaveValue('no');await expect(influence).toHaveCount(0);
   await answer(page,'dtsRelatedParties','Да');await expect(influence.locator('select')).toBeEnabled({timeout:20000});
-  await answer(page,'dtsRelatedParties','Нет');await expect(influence.locator('select')).toBeDisabled({timeout:20000});
+  await answer(page,'dtsRelatedParties','Нет');await expect(influence).toHaveCount(0,{timeout:20000});
   // Payment facts: one payment document of 1000 KZT against the fee leaves an underpayment.
   await answer(page,'paid','Да');await openTab(page,'costs');
   await page.getByRole('button',{name:'+ Добавить платёж',exact:true}).click();

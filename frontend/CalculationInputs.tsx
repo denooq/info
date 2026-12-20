@@ -7,11 +7,15 @@ import {DeferralGraph} from './DeferralGraph';
 
 type Base={session:Session;registry:Registry;busy:boolean;showValidationErrors:boolean;onChange:(c:FieldChange)=>Promise<void>};
 
+/** Goods flags set by the questions of block «Марки и маркировка» and graph 39 (Facts), not by a field. */
+const ANSWERED_BY_QUESTIONS=['goods.hasExciseStamps','goods.hasMarking','goods.isTraceable','goods.hasQuota'];
 const INACTIVE_GRAPHS=new Set(['3','4','7','10','13','27','28','40','49','50','51','52','53']);
 
 /** Calculation inputs that are not part of any review graph: tariff confirmation, excise, statistical corrections and fees. */
 export function calculationParameters(registry:Registry):Field[] {
-  const reviewIds=new Set(registry.graphs?.graphs.filter(g=>g.calculationStage==='review'&&g.fillMode!=='not_applicable').flatMap(g=>g.fieldBindings)??[]);
+  // Fields a graph editor already shows (graph 31 blocks and their questions) and the answers of the questions are not repeated.
+  const reviewIds=new Set([...(registry.graphs?.graphs.filter(g=>g.calculationStage==='review'&&g.fillMode!=='not_applicable').flatMap(g=>g.fieldBindings)??[]),
+    ...(registry.editors?.graphs.flatMap(g=>(g as {typedBindings?:string[]}).typedBindings??[])??[]),...ANSWERED_BY_QUESTIONS]);
   return registry.fields.fields.filter(f=>['declaration','goods'].includes(f.scope)&&!reviewIds.has(f.id)&&!f.acquisition.includes('calculated')&&f.id!=='goods.sourceLineIds'&&f.id!=='declaration.calculationDate'&&!f.id.startsWith('declaration.dts')&&!(f.dtGraphs.length>0&&f.dtGraphs.every(id=>INACTIVE_GRAPHS.has(id))));
 }
 

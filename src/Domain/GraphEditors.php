@@ -29,6 +29,8 @@ final class GraphEditors
     public function hidden(string $fieldId, ?string $role): bool
     {
         if (in_array($fieldId,$this->fields(),true)) return false;
+        // Graphs 18/21: the registration country has its own field under the pencil; the vehicles stay in the graph text.
+        if ($fieldId === 'transport.country') return false;
         foreach ((new GraphRegistry())->graphs() as $graph) {
             if ($graph['parentGraph'] !== null || !in_array($fieldId,$graph['fieldBindings'],true)) continue;
             if (str_starts_with($fieldId,'party.') || str_starts_with($fieldId,'transport.')) {

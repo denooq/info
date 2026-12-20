@@ -28,7 +28,7 @@ const AUTOHIDE:Record<NotificationKind,number>={success:5000,info:5000,error:100
 const ICONS:Record<NotificationKind,string>={error:'!',warning:'!',success:'✓',info:'i'};
 
 /**
- * Design-system Notification: every error, warning and result is a block at the top left, under the tabs, over the content.
+ * Design-system Notification: every error, warning and result is a block at the top right, under the tabs, over the content.
  * Several messages stack, the newest on top. Success and info disappear after 5 seconds, errors and warnings after 10;
  * the time stops while the pointer or the focus is on the message (WCAG 2.2.1). A message with an action button stays
  * until closed. A message about a field opens the field on click. The check ID is shown in small print.

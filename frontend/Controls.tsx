@@ -20,9 +20,9 @@ export type SourceRow={key:string;document:string;files?:{label:string;href:stri
 export function SourceButton({rows,disabled=false,label='Источники значения'}:{rows:SourceRow[];disabled?:boolean;label?:string}) {
   const [host,setHost]=useState<Element|null>(null);const open=host!==null;const panel=useRef<HTMLDivElement>(null);const button=useRef<HTMLButtonElement>(null);const id=useId();
   // A field of a graph's own table (a block window, several fields of one graph) gets the panel right under it, from its
-  // label to the end of its input; a graph with one value gets it at the end of the graph row.
+  // label to the end of its input; a cell of an entity table gets it under the whole table row; a graph with one value gets it at the end of the graph row.
   const anchor=()=>{const node=button.current;const row=node?.closest('.field-row');const own=row&&!row.closest('.compact-controls.single')&&row.closest('.graph-row')?row:null;
-    return own??node?.closest('.graph-row')??row??node?.parentElement??null;};
+    return node?.closest('.entity-table-row')??own??node?.closest('.graph-row')??row??node?.parentElement??null;};
   const setOpen=(value:boolean|((current:boolean)=>boolean))=>{const next=typeof value==='function'?value(open):value;setHost(next?anchor():null);};
   useEffect(()=>{
     if(!open)return;

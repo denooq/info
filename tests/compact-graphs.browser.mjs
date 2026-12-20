@@ -63,16 +63,19 @@ test('compact review uses one descriptive editor and controlled operands with a 
     await expect(page.locator('#graph-2 textarea')).toHaveCount(1);await expect(page.locator('#graph-2 input, #graph-2 select')).toHaveCount(0);
     const sender=text(page,'#graph-2');await sender.fill('Ручной отправитель и полный адрес');await sender.blur();await page.reload();await expect(text(page,'#graph-2')).toHaveValue('Ручной отправитель и полный адрес');
     await openTab(page,'costs');
+    // Graphs 22 and 23 show a summary; the currency, the total and the rates are under the pencil.
+    await expect(page.locator('#graph-22 .graph-summary')).toContainText('сумма по счёту');await page.getByRole('button',{name:'Изменить графы 22 и 23'}).click();
     await expect(page.locator('#graph-22 [data-address="declaration/_/invoiceCurrency"] input[role="combobox"]')).toBeVisible();
-    // An error of graph 22 is a Notification at the top left; a click on it moves the focus to the field (design system).
+    // An error of graph 22 is a Notification at the top right; a click on it moves the focus to the field (design system).
     const currency=page.locator('#graph-22 [data-address="declaration/_/invoiceCurrency"] input[role="combobox"]');
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();const r=await fetch('/api/draft',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({revision:s.dataRevision,changes:[{fieldId:'declaration.invoiceCurrency',entityId:null,value:null}]})});if(!r.ok)throw Error(await r.text());});
     await page.reload();await openTab(page,'costs');
     const message=page.locator('#notifications [role="alert"]').filter({hasText:'Валюта инвойса'});await expect(message).toHaveCount(1);
     await page.locator('#graph-23 input[aria-label="Курс USD к KZT"]').focus();await message.locator('.notification-body').click();await expect(currency).toBeFocused();
-    await currency.fill('USD');await page.getByRole('option',{name:/^USD/}).first().click();await expect(message).toHaveCount(0);
-    await expect(page.locator('#graph-23 input[aria-label="Курс USD к KZT"]')).toBeVisible();await expect(page.locator('#graph-23').getByText('Кратность',{exact:true})).toHaveCount(0);
-    await expect(page.locator('#graph-54 [data-address="declaration/_/signatureDate"] input[type="date"]')).toBeVisible();await expect(text(page,'#graph-54')).toHaveCount(1);
+    await currency.fill('USD');await page.getByRole('option',{name:/^USD/}).first().click();await page.locator('#graph-22').getByRole('button',{name:'Сохранить'}).click();await expect(message).toHaveCount(0);
+    await page.getByRole('button',{name:'Изменить графы 22 и 23'}).click();await expect(page.locator('#graph-23 input[aria-label="Курс USD к KZT"]')).toBeVisible();await expect(page.locator('#graph-23').getByText('Кратность',{exact:true})).toHaveCount(0);
+    // Graph 54 is filled automatically and is not shown (DT-54 §8).
+    await expect(page.locator('#graph-54')).toHaveCount(0);
     await openTab(page,'goods');await expect(page.locator('article.goods-block')).toHaveCount(5);
     const card2=await massCard(page,2);await card2.locator('[data-address="goods/goods-2/netMass"] textarea').fill('24000');await saveMass(card2);
     await expect(card2.locator('input[aria-label="Графа 35: значение"]')).toHaveValue(/ \/ 24000,000$/);

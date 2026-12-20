@@ -3,7 +3,8 @@ import {SourceButton,type SourceRow} from './Controls';
 import {Notification} from './Notification';
 import {useConfirm} from './Modal';
 import {sourceLinks} from './sourceFiles';
-import type {Question,Session} from './types';
+import type {FieldChange,Question,Registry,Session} from './types';
+import {DeclarationFeature} from './DeclarationHeader';
 import type {Tab} from './tabs';
 
 const SOURCE_CAPTIONS:Record<NonNullable<Question['source']>,string>={document:'Из документов',user:'Введено вручную',default:'По умолчанию'};
@@ -28,7 +29,7 @@ export function useFactAnswer(onAnswer:(key:string,value:string,exclude:boolean)
  * Blocks «По декларации» and «Таможенная стоимость (ДТС)», questions in two columns as fields with a select.
  * The goods questions (quota) are answered in graph 39 on «Товары».
  */
-export function QuestionsTab({session,busy,onAnswer,onTab}:{session:Session;busy:boolean;onAnswer:(key:string,value:string,exclude:boolean)=>Promise<void>;onTab:(tab:Tab)=>void}) {
+export function QuestionsTab({session,registry,busy,onAnswer,onChange,onTab}:{session:Session;registry:Registry;busy:boolean;onAnswer:(key:string,value:string,exclude:boolean)=>Promise<void>;onChange:(c:FieldChange)=>Promise<void>;onTab:(tab:Tab)=>void}) {
   const questions=session.questions??[];const [modal,answer]=useFactAnswer(onAnswer);const [error,setError]=useState('');
   const open=session.access?.graphs==='open';
   const declaration=questions.filter(q=>q.group==='declaration');const dts=questions.filter(q=>q.group==='dts');
@@ -38,7 +39,7 @@ export function QuestionsTab({session,busy,onAnswer,onTab}:{session:Session;busy
     <h2 className="visually-hidden">Вопросы</h2>
     <p className="questions-intro muted">Ответьте на вопросы, которых нет в документах. Найденные в документах ответы можно изменить.</p>
     {error&&<Notification kind="error" id={`facts|${error}`}>{error}</Notification>}
-    {declaration.length>0&&<section className="graph-block" aria-label="По декларации"><div className="graph-block-head"><h2>По декларации</h2></div><div className="fields-grid questions-grid">{declaration.map(field)}</div></section>}
+    <section className="graph-block" aria-label="По декларации"><div className="graph-block-head"><h2>По декларации</h2></div><div className="fields-grid questions-grid"><DeclarationFeature session={session} registry={registry} busy={busy} onChange={onChange}/>{declaration.map(field)}</div></section>
     {dts.length>0&&<section className="graph-block" aria-label="Таможенная стоимость (ДТС)" id="section-dts"><div className="graph-block-head"><h2>Таможенная стоимость (ДТС)</h2></div><div className="fields-grid questions-grid">{dts.map(field)}</div></section>}
     <div className="review-footer"><div>{waiting>0?<strong>Вопросов без ответа: {waiting}</strong>:<span className="muted">На все вопросы есть ответ.</span>}</div>
       <div className="review-footer-actions"><button type="button" className="secondary" onClick={()=>onTab('documents')}>← Документы</button><button type="button" className="primary" disabled={!open} onClick={()=>onTab('parties')}>Далее: Участники →</button></div></div>
@@ -57,6 +58,8 @@ export function QuestionField({question,session,busy,onAnswer,label}:{question:Q
   const files=question.source==='document'?sourceLinks(question.evidenceIds,session.evidence):[];
   const rows:SourceRow[]=files.length>0?[{key:'document',document:files.map(file=>file.label).join(', '),files,value:question.options.find(o=>o.value===question.value)?.label??'',current:true}]:[];
   const graphs=question.graphs.includes('ДТС')?`ДТС ${question.number??''}`.trim():`ДТ ${question.graphs.join(', ')}`;
+  // A question opened by «Да» to another one is hidden until that answer (as the fields of graphs 19, 31, 39, 48).
+  if(!question.available)return null;
   const waiting=question.value===null&&question.available;
   return <div className={`field-row question-field${waiting?' is-waiting':''}${question.available?'':' is-unavailable'}`} data-question={question.key} title={question.available?undefined:'Доступно при ответе «Да» на вопрос 7а'}>
     <label className="field-label" htmlFor={id}>{label??question.question}{question.available&&<span className="required" aria-label="обязательное поле"> *</span>}<span className="field-location">{graphs}</span></label>

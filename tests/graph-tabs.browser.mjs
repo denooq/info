@@ -31,7 +31,7 @@ test('graph tabs: blocks per tab, graph 14 follows graph 8, graphs 8/9 refer to 
     await openTab(page,'costs');assert.deepEqual(await page.locator('.review-page .graph-block h2').allTextContents(),['Сделка','Таможенная стоимость','Уплата']);
     // Costs: an expense is a table row with its own delete button.
     await expect(page.locator('#section-cost')).toContainText('Расходов нет');await page.getByRole('button',{name:'+ Добавить расход',exact:true}).click();
-    const costs=page.getByRole('table',{name:'Расходы'});await expect(costs.locator('.entity-table-row:not(.entity-table-head)')).toHaveCount(1);await expect(costs.getByRole('columnheader').first()).toBeVisible();
+    const costs=page.getByRole('table',{name:'Расходы'});await expect(costs.locator('.entity-table-row:not(.entity-table-head)')).toHaveCount(1);await expect(costs.locator('.entity-cell .field-label').first()).toContainText('Вид корректировки');
     await costs.getByRole('button',{name:'Удалить строку 1'}).click();await expect(page.locator('#section-cost')).toContainText('Расходов нет');
     // Payments: graph B shows the answer of «Есть подтверждение уплаты платежей?»; the link opens the question, «Да» opens the table.
     const paid=page.locator('[data-question="paid"]');

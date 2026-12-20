@@ -113,6 +113,15 @@ final class Draft
         // Graphs 20, 30, 36 are composed from their window fields: an old saved text gives way to the edited field.
         foreach ((new GraphEditors())->data()['graphs'] as $editor) if ($editor['editorKind'] === 'popup-fields' && in_array($fieldId, $editor['popupFields'] ?? [], true))
             unset($state['draft']['graphTexts'][CompactGraphs::address($editor['graphId'], $editor['scope'] === 'goods' ? $entityId : null)]);
+        // Graphs 18/21 keep the vehicles and the country in one saved text: a country chosen in its field rewrites that text,
+        // otherwise the text would put the old country back.
+        if ($fieldId === 'transport.country') foreach ($state['draft']['transports'] as $transport) {
+            if (($transport['id'] ?? null) !== $entityId) continue;
+            $graphId = ($transport['stage'] ?? null) === 'arrival' ? '18' : (($transport['stage'] ?? null) === 'border' ? '21' : null);
+            $textAddress = $graphId === null ? null : CompactGraphs::address($graphId, null);
+            if ($textAddress !== null && is_string($state['draft']['graphTexts'][$textAddress]['value'] ?? null) && ($state['draft']['graphTexts'][$textAddress]['error'] ?? null) === null)
+                $state['draft']['graphTexts'][$textAddress]['value'] = CompactGraphs::vehicleText($transport, $graphId);
+        }
         // A container removed from the shipment list leaves the container rows of graph 19 and the goods items too;
         // a new number gets its row when the defaults run.
         if ($fieldId === 'declaration.containerNumbers') $state['draft']['containers'] = array_values(array_filter($state['draft']['containers'] ?? [], fn(array $c): bool => in_array($c['number'] ?? null, (array) $value, true)));
