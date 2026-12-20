@@ -143,7 +143,7 @@ final class SessionStore
         $copy['ready'] = false;
         $copy['limits'] = $this->config->clientLimits();
         $copy['reviewValidation']=(new \Customs\Domain\ReviewValidator())->validate($state);
-        // «Вопросы» tab and the access to the tabs are computed here; the browser only shows them.
+        // «Опросник» tab and the access to the tabs are computed here; the browser only shows them.
         $copy['questions']=\Customs\Domain\Facts::questions(\Customs\Domain\GraphDefaults::apply($state['draft']));
         $copy['access']=\Customs\Domain\Facts::access($state);
         $copy['calculationValidation']=(new \Customs\Domain\Validator(new \Customs\Domain\Registry()))->validate($state);

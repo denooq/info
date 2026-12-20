@@ -172,12 +172,12 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
       ?request<Session>('/api/entities',{method:'POST',body:JSON.stringify({revision:active.dataRevision,scope:'document',action:change.recordKind?'record':'required',kind:change.recordKind??change.requiredDocumentKind,...(change.recordId?{recordId:change.recordId}:{}),...(change.recordFileId?{fileId:change.recordFileId}:{}),fieldId:change.fieldId,value:change.value})},active.csrfToken)
       :request<Session>('/api/draft',{method:'PATCH',body:JSON.stringify({revision:active.dataRevision,changes:[change]})},active.csrfToken),false);
   }
-  /** An answer on the «Вопросы» tab; `exclude` confirms that filled graphs go to OMIT. */
+  /** An answer on the «Опросник» tab; `exclude` confirms that filled graphs go to OMIT. */
   async function answerFact(key:string,value:string,exclude:boolean) {
     setErrors([]);
     await mutate(active=>request<Session>('/api/facts',{method:'PATCH',body:JSON.stringify({revision:active.dataRevision,key,value,exclude})},active.csrfToken),false);
   }
-  /** A dependent graph links to its question: open «Вопросы» and focus it. */
+  /** A dependent graph links to its question: open «Опросник» and focus it. */
   function openQuestion(key:string) {
     void openTab('questions').then(()=>window.setTimeout(()=>{const target=document.getElementById(questionId(key));target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});},0));
   }

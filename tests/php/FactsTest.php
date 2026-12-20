@@ -62,18 +62,18 @@ test('tabs: documents first, then the questions; the graph tabs open together an
     same(['questions' => 'locked', 'graphs' => 'locked'], array_intersect_key(Facts::access($s), ['questions' => 1, 'graphs' => 1]));
     $s['phase'] = 'reviewing';
     $access = Facts::access($s);
-    same(['wait', 'locked', 'Ответьте на вопросы на вкладке «Вопросы»'], [$access['questions'], $access['graphs'], $access['reason']]);
+    same(['wait', 'locked', 'Ответьте на вопросы на вкладке «Опросник»'], [$access['questions'], $access['graphs'], $access['reason']]);
     same(['fact/container|blocking', 'fact/delay|blocking'], factErrors($s, 'FACT_REQUIRED'));
     // «Неизвестно» is an answer: the graph tabs open.
     $s['draft']['facts']['container'] = $s['draft']['facts']['delay'] = ['value' => 'unknown', 'source' => 'user', 'evidenceIds' => []];
     $s['draft'] = GraphDefaults::apply($s['draft']);
     same(['ok', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
-    // A new goods item brings a quota question to graph 39 on «Товары»: «Вопросы» stays answered, the graph tabs stay open,
+    // A new goods item brings a quota question to graph 39 on «Товары»: «Опросник» stays answered, the graph tabs stay open,
     // the unanswered quota is a blocking error of graph 39 and closes the calculation.
     $s['draft']['goods'][] = ['id' => 'goods-2', ...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('goods')];
     same(['ok', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
     same(['goods/goods-2/hasQuota|blocking'], factErrors($s, 'FACT_REQUIRED'));
-    // A declaration question that appears later puts «Вопросы» back to waiting; the graph tabs stay open.
+    // A declaration question that appears later puts «Опросник» back to waiting; the graph tabs stay open.
     unset($s['draft']['facts']['delay']);
     same(['wait', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
 });
@@ -92,7 +92,7 @@ test('an answer that excludes filled graphs needs a confirmation; then graph 19 
     same(['value' => 'no', 'source' => 'user', 'evidenceIds' => []], $draft['facts']['container']);
 });
 
-test('DTS questions are on the «Вопросы» tab with «Нет» by default; 7b and 7c open after «Да» in 7a and need an answer (VAL-DTS-03)', function (): void {
+test('DTS questions are on the «Опросник» tab with «Нет» by default; 7b and 7c open after «Да» in 7a and need an answer (VAL-DTS-03)', function (): void {
     $questions = array_column(Facts::questions(GraphDefaults::apply((new Customs\Domain\Draft(new Customs\Domain\Registry()))->empty())), null, 'key');
     same(['no', 'default', true], [$questions['dtsRelatedParties']['value'], $questions['dtsRelatedParties']['source'], $questions['dtsRelatedParties']['available']]);
     same([null, false], [$questions['dtsRelationInfluence']['value'], $questions['dtsRelationInfluence']['available']]);

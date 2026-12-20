@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import type {CompactGraphValue,FieldChange,Session} from './types';
 import {displayDate,formatRate,neededCurrencies,perUnit} from './rates';
 import {GraphEditor} from './GraphBlocks';
@@ -22,16 +22,25 @@ export function GraphRateEditor({session,busy,loading,error,onManual}:{session:S
     if(!reason){setSaveErrors(current=>({...current,[currency]:'Укажите обоснование ручного курса.'}));return;}
     try{await onManual(currency,value,reason);setSaveErrors(current=>({...current,[currency]:''}));}catch(cause){setSaveErrors(current=>({...current,[currency]:(cause as Error).message||'Не удалось сохранить курс.'}));}
   }
-  return <div className="graph-rates" aria-label="Курсы валют за одну единицу">{session.draft.declaration.invoiceCurrency==='KZT'&&<span className="graph-rate-row"><span>1 KZT = 1 KZT</span><small>Задано правилом</small></span>}{rows.map(currency=>{
+  const invoice=String(session.draft.declaration.invoiceCurrency??'').toUpperCase();
+  // The invoice currency first, then USD and the other currencies (DT-22-23 §8).
+  const ordered=[...rows].sort((a,b)=>a===invoice?-1:b===invoice?1:0);
+  return <div className="graph-rates" aria-label="Курсы валют за одну единицу">
+    <p className="graph-rate-heading">{allOfficial?`Курс НБРК${officialDate?` на ${officialDate}`:''}`:'Курс'}</p>
+    {invoice==='KZT'&&<div className="field-row graph-rate-row"><span className="field-label">KZT</span><div className="field-control"><div className="field-input"><input className="graph-readonly" readOnly value="1" aria-label="Курс KZT к KZT"/></div><div className="field-meta"><span className="value-status">Задано правилом</span></div></div></div>}
+    {ordered.map(currency=>{
     const status=statusOf(currency);const official=status==='nbk';const manual=status==='manual';
     const note=manual?'Введено вручную при сбое НБРК':official?(allOfficial?'':'НБРК'):'Курс НБРК не получен — введите вручную с обоснованием';
-    return <div className={`graph-rate-row${manual?' is-manual':''}`} key={currency}>
-      <label><span>1 {currency} = <input aria-label={`Курс ${currency} к KZT`} value={values[currency]??''} readOnly={official} disabled={busy||loading} inputMode="decimal" onChange={event=>{setSaveErrors(current=>({...current,[currency]:''}));setValues(current=>({...current,[currency]:event.target.value}));}} onBlur={()=>{if(!official&&(reasons[currency]??'').trim())void save(currency);}}/> KZT</span></label>
-      {note&&<small>{note}</small>}
-      {!official&&<label className="graph-rate-reason"><span>Обоснование</span><input id={`rate-reason-${currency}`} aria-label={`Обоснование курса ${currency}`} aria-invalid={!!saveErrors[currency]} value={reasons[currency]??''} disabled={busy||loading} maxLength={500} placeholder="Почему курс НБРК не получен" onChange={event=>{setSaveErrors(current=>({...current,[currency]:''}));setReasons(current=>({...current,[currency]:event.target.value}));}} onBlur={()=>void save(currency)}/></label>}
-      {saveErrors[currency]&&<Notification kind="error" id={`rate-${currency}|${saveErrors[currency]}`} onOpen={()=>focusElement(official?'':`rate-reason-${currency}`)}><b>Графа 23, курс {currency}. </b>{saveErrors[currency]}</Notification>}
-    </div>;
-  })}{allOfficial&&<small className="graph-rate-source">{officialDate?`НБРК на ${officialDate}`:'НБРК'}</small>}{loading&&<p className="muted">Получаем курсы НБРК…</p>}{error&&<Notification kind="error" id={`rates|${error}`}><b>Курсы НБРК. </b>{error}</Notification>}</div>;
+    return <React.Fragment key={currency}><div className={`field-row graph-rate-row${manual?' is-manual':''}`}>
+      <label className="field-label" htmlFor={`rate-value-${currency}`}>{currency}</label>
+      <div className="field-control"><div className="field-input"><input id={`rate-value-${currency}`} className={official?'graph-readonly':undefined} aria-label={`Курс ${currency} к KZT`} value={values[currency]??''} readOnly={official} disabled={busy||loading} inputMode="decimal" onChange={event=>{setSaveErrors(current=>({...current,[currency]:''}));setValues(current=>({...current,[currency]:event.target.value}));}} onBlur={()=>{if(!official&&(reasons[currency]??'').trim())void save(currency);}}/></div>
+        <div className="field-meta"><span className="value-status">{note||'KZT за 1 '+currency}</span></div>
+        {saveErrors[currency]&&<Notification kind="error" id={`rate-${currency}|${saveErrors[currency]}`} onOpen={()=>focusElement(official?'':`rate-reason-${currency}`)}><b>Графа 23, курс {currency}. </b>{saveErrors[currency]}</Notification>}
+      </div></div>
+      {!official&&<div className="field-row graph-rate-reason"><label className="field-label" htmlFor={`rate-reason-${currency}`}>Обоснование курса {currency}</label>
+        <div className="field-control"><div className="field-input"><input id={`rate-reason-${currency}`} aria-label={`Обоснование курса ${currency}`} aria-invalid={!!saveErrors[currency]} value={reasons[currency]??''} disabled={busy||loading} maxLength={500} placeholder="Почему курс НБРК не получен" onChange={event=>{setSaveErrors(current=>({...current,[currency]:''}));setReasons(current=>({...current,[currency]:event.target.value}));}} onBlur={()=>void save(currency)}/></div></div></div>}
+    </React.Fragment>;
+  })}{loading&&<p className="muted">Получаем курсы НБРК…</p>}{error&&<Notification kind="error" id={`rates|${error}`}><b>Курсы НБРК. </b>{error}</Notification>}</div>;
 }
 
 type Input=CompactGraphValue['inputs'][number];
@@ -47,16 +56,17 @@ export function CurrencyRateGraph({item,inputs,render,session,busy,loading,error
   const rates=neededCurrencies(session.draft).map(code=>{const quote=session.draft.rates.find(rate=>String(rate.currency).toUpperCase()===code);
     return {code,value:formatRate(perUnit(quote?.value,quote?.nominal)),manual:!!quote&&session.draft.fieldStates[`rate/${quote.id}/value`]?.status==='manual',date:displayDate(quote?.date)};});
   const missing=rates.some(rate=>rate.value==='');const date=rates.find(rate=>rate.date)?.date??'';
-  const summary=<>
-    <span className="graph-summary-line"><b>{currency||'Валюта не выбрана'}</b><span>сумма по счёту {total}</span></span>
-    <span className="graph-summary-line" data-graph-part="23">{rates.length===0?<span>1 KZT = 1 KZT</span>:rates.map(rate=><span key={rate.code} className={rate.value===''?'is-missing':rate.manual?'is-manual':''}>{rate.value===''?`${rate.code} — нет курса`:`${rate.code} ${rate.value}${rate.manual?' (вручную)':''}`}</span>)}
-      {rates.length>0&&!missing&&<small>KZT{rates.every(rate=>!rate.manual)?`, НБРК${date?` на ${date}`:''}`:date?`, на ${date}`:""}</small>}{loading&&<small>получаем курсы НБРК…</small>}</span>
-  </>;
+  // One line (DT-22-23 §8): «Сумма по счёту 1380.00 CNY (CNY 69,08 | USD 463,02 НБРК на 20.12.2026)», the invoice currency first.
+  const ordered=[...rates].sort((a,b)=>a.code===currency?-1:b.code===currency?1:0);
+  const source=rates.length===0||missing?'':rates.every(rate=>!rate.manual)?` НБРК${date?` на ${date}`:''}`:date?` на ${date}`:'';
+  const summary=<span className="graph-summary-line" data-graph-part="23">{currency?<>Сумма по счёту {total}</>:'Валюта не выбрана'}
+    {ordered.length>0&&<> ({ordered.map((rate,index)=><React.Fragment key={rate.code}>{index>0&&' | '}<span className={rate.value===''?'is-missing':rate.manual?'is-manual':''}>{rate.value===''?`${rate.code} нет курса`:`${rate.code} ${rate.value}${rate.manual?' вручную':''}`}</span></React.Fragment>)}{source})</>}
+    {loading&&<small> получаем курсы НБРК…</small>}</span>;
   return <div id="graph-23" className="rate-part currency-rate-graph">
     <GraphEditor label="Графы 22 и 23" editLabel="графы 22 и 23" value={null} summary={summary} busy={busy} onSave={onSave} initialOpen={(missing&&!loading)||!currency}>
-      <div className="compact-controls">{inputs.map(render)}</div>
-      <div className="graph-subrow"><span className="graph-subrow-label">Сумма по счёту</span><input className="graph-readonly" readOnly aria-label="Общая сумма по счёту" value={total}/><span className="muted">сумма граф 42</span></div>
-      <div className="graph-subrow"><span className="graph-subrow-label">Курс</span><GraphRateEditor session={session} busy={busy} loading={loading} error="" onManual={onManual}/></div>
+      <div className="compact-controls currency-rate-fields">{inputs.map(render)}
+      <div className="field-row"><label className="field-label" htmlFor="invoice-total">Сумма по счёту</label><div className="field-control"><div className="field-input"><input id="invoice-total" className="graph-readonly" readOnly aria-label="Общая сумма по счёту" value={total}/></div><div className="field-meta"><span className="value-status">Сумма граф 42</span></div></div></div>
+      <GraphRateEditor session={session} busy={busy} loading={loading} error="" onManual={onManual}/></div>
     </GraphEditor>
     {error&&<Notification kind="error" id={`rates-summary|${error}`}><b>Курсы НБРК. </b>{error}</Notification>}
   </div>;

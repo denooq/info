@@ -36,8 +36,8 @@ test('manual batch shows file progress, survives refresh, waits for mapping and 
     await stage(page,'success');await poll(page);await expect(preloader(page)).toHaveCount(0);await expect(page.locator('.documents-table [data-block]')).toHaveCount(2);
     await expect(page.getByRole('tab',{name:'Участники'})).toBeDisabled();
     assert.equal(await page.evaluate(async()=>(await(await fetch('/api/session')).json()).expiresAt),expiry);
-    // Recognition leads to «Вопросы»; once they are answered the graph tabs open.
-    await page.getByRole('button',{name:'Распознать',exact:true}).click();await expect(page.getByRole('tab',{name:'Вопросы'})).toHaveAttribute('aria-selected','true');await answerQuestions(page);
+    // Recognition leads to «Опросник»; once they are answered the graph tabs open.
+    await page.getByRole('button',{name:'Распознать',exact:true}).click();await expect(page.getByRole('tab',{name:'Опросник'})).toHaveAttribute('aria-selected','true');await answerQuestions(page);
     await reviewHeading(page).waitFor();await expect(page.locator('.review-page[data-tab="parties"] #graph-2')).toBeVisible();
     await expect(page.getByRole('tab',{name:'Участники'})).toHaveAttribute('aria-selected','true');
     await closeNotifications(page);await page.getByRole('tab',{name:'Документы'}).click();await expect(page.locator('.documents-table [data-block]')).toHaveCount(2);

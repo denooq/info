@@ -25,7 +25,7 @@ test('graph 24, 37 and the intellectual property sign get profile defaults on an
     same('profile', $draft['fieldStates']['declaration/_/transactionCode']['status']);
     $goods = $draft['goods'][0];
     same(['00', '000', 'N'], [$goods['previousProcedure'], $goods['movementFeature'], $goods['intellectualPropertyCode']]);
-    // Graph 39 has no default: «Нужна квота на этот товар?» is asked on the «Вопросы» tab (DT-Facts, section 7).
+    // Graph 39 has no default: «Нужна квота на этот товар?» is asked on the «Опросник» tab (DT-Facts, section 7).
     same(null, $goods['hasQuota']);
 });
 

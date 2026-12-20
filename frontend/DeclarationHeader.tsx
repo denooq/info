@@ -7,7 +7,7 @@ import type {FieldChange,Registry,Session} from './types';
 const NONE='none';
 
 /**
- * Graph 7 (prod DT-07, section 8) on the «Вопросы» tab: one list «Особенность декларирования» — «Нет» or a code of the RK
+ * Graph 7 (prod DT-07, section 8) on the «Опросник» tab: one list «Особенность декларирования» — «Нет» or a code of the RK
  * features for procedure 40. Graph 1 is not shown: the MVP declares IM 40 ЭД only.
  */
 export function DeclarationFeature({session,registry,busy,onChange}:{session:Session;registry:Registry;busy:boolean;onChange:(c:FieldChange)=>Promise<void>}) {

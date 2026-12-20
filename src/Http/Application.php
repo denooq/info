@@ -125,7 +125,7 @@ final class Application
             return $this->view($updated);
         }
         if ($method === 'PATCH' && $path === '/api/facts') {
-            // An answer on the «Вопросы» tab; an answer that excludes filled graphs needs `exclude` confirmed in a Modal.
+            // An answer on the «Опросник» tab; an answer that excludes filled graphs needs `exclude` confirmed in a Modal.
             $body = $this->body();
             if (!is_int($body['revision'] ?? null) || !is_string($body['key'] ?? null) || !is_string($body['value'] ?? null)) throw new ApiError('FACT_REQUEST', 'Нужны версия данных, вопрос и ответ.');
             return $this->view($this->store->mutate($state['id'], $body['revision'], function (array $current) use ($body): array {

@@ -54,10 +54,10 @@ final class StatutoryRules
                     if (!in_array($goods[$key] ?? null, $key === 'preferenceExcise' ? ['Z','О','ОО','OO','00'] : ($zeroDuty ? ['ZZ','ОО','OO','00'] : ['ОО','OO','00']), true)) $plain = false;
                 }
                 if (!$plain || ($goods['tariffConfirmed'] ?? null) !== true) {
-                    $status = 'needs_confirmation'; $message = 'Подтвердите применимость стандартного импорта без льгот, акциза и защитных пошлин; проверьте ставку ТН ВЭД (ЕТТ ЕАЭС или ВТО РК по ответу на вкладке «Вопросы») и сноски.';
+                    $status = 'needs_confirmation'; $message = 'Подтвердите применимость стандартного импорта без льгот, акциза и защитных пошлин; проверьте ставку ТН ВЭД (ЕТТ ЕАЭС или ВТО РК по ответу на вкладке «Опросник») и сноски.';
                 }
             }
-            if ($available && ($goods['_tariff']['wto']['supported'] ?? true) === false) { $status='unsupported'; $message='Ставка ВТО РК «'.$goods['_tariff']['wto']['raw'].'» не поддерживается расчётом. Выберите ставки ЕТТ ЕАЭС на вкладке «Вопросы» или рассчитайте платежи вручную.'; }
+            if ($available && ($goods['_tariff']['wto']['supported'] ?? true) === false) { $status='unsupported'; $message='Ставка ВТО РК «'.$goods['_tariff']['wto']['raw'].'» не поддерживается расчётом. Выберите ставки ЕТТ ЕАЭС на вкладке «Опросник» или рассчитайте платежи вручную.'; }
             if ($available && !isset($goods['_tariff'])) { $status='unsupported'; $message='Код товара отсутствует в подключённом тарифном справочнике. Расчёт по ручной ставке не поддерживается.'; }
             $snapshot['goods'][$goods['id']] = ['status'=>$status,'vatRate'=>$status==='resolved'?$rule['vatRate']:null,'message'=>$message,'ruleId'=>$rule['version'].'/standard-vat','sourceUrl'=>$rule['sources']['vat'],'commodityCode'=>$goods['commodityCode']??null,'tariffVersion'=>$goods['_tariff']['version']??null,'contextHash'=>$goods['_tariff']['contextHash']??null];
             if ($message !== null) $snapshot['errors'][] = ['address'=>$prefix.'tariffConfirmed','graphId'=>'36','code'=>$status==='unsupported'?'STATUTORY_UNSUPPORTED':'STATUTORY_CONTEXT','message'=>$message];

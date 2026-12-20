@@ -8,15 +8,15 @@ import {answer,openTab} from './support/tabs.mjs';
 async function seed(page,body){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async body=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify(body)});if(!response.ok)throw Error(await response.text());},body);await page.reload();}
 const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft);
 
-test('«Вопросы» after the documents: answers open the graph tabs, «Неизвестно» is REVIEW, a document answer shows its source',async()=>{
+test('«Опросник» after the documents: answers open the graph tabs, «Неизвестно» is REVIEW, a document answer shows its source',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
     const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await seed(page,{goodsCount:2,unansweredFacts:true,cmrContainer:true});
     // Order of the tabs; the graph tabs are locked with a tooltip until the questions are answered.
-    await expect(page.getByRole('tab')).toHaveText(['Документы','Вопросы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
+    await expect(page.getByRole('tab')).toHaveText(['Документы','Опросник','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
     const parties=page.getByRole('tab',{name:'Участники'});
-    await expect(parties).toBeDisabled();await expect(parties).toHaveAttribute('title','Ответьте на вопросы на вкладке «Вопросы»');
+    await expect(parties).toBeDisabled();await expect(parties).toHaveAttribute('title','Ответьте на вопросы на вкладке «Опросник»');
     await expect(page.getByRole('tab',{name:'Расчёт и печать'})).toBeDisabled();
     await openTab(page,'questions');
     const questions=page.locator('.questions-page');
@@ -38,7 +38,7 @@ test('«Вопросы» after the documents: answers open the graph tabs, «Н�
     await answer(page,'delay','Нет');await answer(page,'paid','Неизвестно');
     // «Неизвестно» is an answer: the graph tabs open together; the quota of the goods is asked in graph 39, the calculation stays closed.
     await expect(parties).toBeEnabled();for(const name of ['Перевозка','Товары','Стоимость и платежи'])await expect(page.getByRole('tab',{name})).toBeEnabled();
-    await expect(page.getByRole('tab',{name:'Вопросы'})).toHaveAttribute('data-state','ok');
+    await expect(page.getByRole('tab',{name:'Опросник'})).toHaveAttribute('data-state','ok');
     await expect(page.getByRole('tab',{name:'Расчёт и печать'})).toBeDisabled();
     await openTab(page,'goods');
     // Each goods item answers its own quota in graph 39; «Неизвестно» is REVIEW of that graph.
