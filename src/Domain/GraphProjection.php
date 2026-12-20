@@ -31,6 +31,8 @@ final class GraphProjection
                 }
             }
             $status=$graph['fillMode']==='not_applicable'?'not_applicable':($graph['calculationStage']==='result'&&$calculation===null?'pending_calculation':'filled');
+            // A conditional graph whose every field is out of its condition (graph 40 without a previous procedure, 48 without a deferral) does not apply.
+            if($status==='filled'&&$entries!==[]&&!array_filter($entries,fn($e)=>$e['status']!=='not_applicable'))$status='not_applicable';
             if($status==='filled')foreach($entries as $entry)if($entry['required']&&in_array($entry['status'],['missing','conflict','auto_unavailable'],true)){$status=$entry['status'];break;}
             $displayValue=null;
             if(isset($graph['countryNameFrom'])) {

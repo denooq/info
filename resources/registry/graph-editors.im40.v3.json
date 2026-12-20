@@ -720,10 +720,12 @@
       "entityRole": null,
       "editorKind": "fields",
       "visibleInputs": [
-        "goods.commodityCode"
+        "goods.commodityCode",
+        "goods.additionalInfoCode"
       ],
       "typedBindings": [
-        "goods.commodityCode"
+        "goods.commodityCode",
+        "goods.additionalInfoCode"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -741,10 +743,12 @@
       "entityRole": null,
       "editorKind": "fields",
       "visibleInputs": [
-        "goods.originCountry"
+        "goods.originCountry",
+        "goods.preferentialOrigin"
       ],
       "typedBindings": [
-        "goods.originCountry"
+        "goods.originCountry",
+        "goods.preferentialOrigin"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -760,12 +764,12 @@
       "graphId": "35",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "fields",
-      "visibleInputs": [
-        "goods.grossMass"
-      ],
+      "editorKind": "popup-fields",
+      "visibleInputs": [],
       "typedBindings": [
-        "goods.grossMass"
+        "goods.grossMass",
+        "goods.netMass",
+        "goods.massWithoutPackage"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -775,7 +779,12 @@
         "layout": "framed",
         "heightToken": "graph-card-height"
       },
-      "ruleSource": "DT:15(35)"
+      "ruleSource": "DT:15(35),(38)",
+      "popupFields": [
+        "goods.grossMass",
+        "goods.netMass",
+        "goods.massWithoutPackage"
+      ]
     },
     {
       "graphId": "36",
@@ -847,7 +856,7 @@
       ],
       "textBinding": null,
       "requiredWhen": true,
-      "readOnlyWhen": false,
+      "readOnlyWhen": true,
       "childPositions": [],
       "presentation": {
         "layout": "framed",
@@ -859,12 +868,18 @@
       "graphId": "39",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "fields",
+      "editorKind": "conditional",
       "visibleInputs": [
-        "goods.hasQuota"
+        "goods.hasQuota",
+        "goods.quotaRemainder",
+        "goods.quotaUnit",
+        "goods.quotaWriteOff"
       ],
       "typedBindings": [
-        "goods.hasQuota"
+        "goods.hasQuota",
+        "goods.quotaRemainder",
+        "goods.quotaUnit",
+        "goods.quotaWriteOff"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -880,12 +895,16 @@
       "graphId": "40",
       "scope": "goods",
       "entityRole": null,
-      "editorKind": "inactive",
-      "visibleInputs": [],
-      "typedBindings": [],
+      "editorKind": "conditional",
+      "visibleInputs": [
+        "goods.previousDocuments"
+      ],
+      "typedBindings": [
+        "goods.previousDocuments"
+      ],
       "textBinding": null,
       "requiredWhen": false,
-      "readOnlyWhen": true,
+      "readOnlyWhen": false,
       "childPositions": [],
       "presentation": {
         "layout": "framed",
@@ -1029,12 +1048,18 @@
       "graphId": "48",
       "scope": "declaration",
       "entityRole": null,
-      "editorKind": "inactive",
-      "visibleInputs": [],
-      "typedBindings": [],
+      "editorKind": "conditional",
+      "visibleInputs": [
+        "declaration.deferredPaymentCode",
+        "declaration.deferredDeadlines"
+      ],
+      "typedBindings": [
+        "declaration.deferredPaymentCode",
+        "declaration.deferredDeadlines"
+      ],
       "textBinding": null,
       "requiredWhen": false,
-      "readOnlyWhen": true,
+      "readOnlyWhen": false,
       "childPositions": [],
       "presentation": {
         "layout": "framed",
@@ -1133,10 +1158,12 @@
       "entityRole": null,
       "editorKind": "signature",
       "visibleInputs": [
-        "declaration.signatureDate"
+        "declaration.signatureDate",
+        "declaration.signatoryIdentityDocument"
       ],
       "typedBindings": [
-        "declaration.signatureDate"
+        "declaration.signatureDate",
+        "declaration.signatoryIdentityDocument"
       ],
       "textBinding": "graphTexts/54",
       "requiredWhen": true,

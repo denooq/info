@@ -24,3 +24,9 @@ export async function answerQuestions(page){
     await select.selectOption({label:labels.find(l=>/^(нет|без контейнера)$/i.test(l))??labels.find(Boolean)});await expect(open).toHaveCount(left-1);}
   await page.getByRole('button',{name:'Далее: Участники →',exact:true}).click();await page.locator('.review-page[data-tab="parties"]').waitFor();
 }
+
+/** Graphs 35/38 are one card of requisites (UI-04): opens its pencil for the goods item and returns the card. */
+export async function massCard(page,goodsIndex=1){const card=page.locator(goodsIndex===1?'#graph-35':`#graph-35-goods-${goodsIndex}`);const pencil=card.getByRole('button',{name:'Изменить графу 35'});if(await pencil.isEnabled())await pencil.click();await card.locator('.graph-editor-panel').waitFor();return card;}
+
+/** Saves the open 35/38 card; the edits are sent together. */
+export async function saveMass(card){await card.getByRole('button',{name:'Сохранить',exact:true}).click();await card.locator('.graph-editor-panel').waitFor({state:'detached'});}

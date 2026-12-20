@@ -235,6 +235,14 @@ final class CompactGraphs
     public const LOCATION_VEHICLE = '52';
 
     /** Graph 30 as printed: the kind of place, the office and the requisite of that kind (DT-30 §2). */
+    /** Graphs 35/38: «брутто / нетто» in kg with three decimals, the mass without packaging as the third value (DT-35-38 §8). */
+    public static function massText(array $goods): ?string
+    {
+        $parts = array_map(fn($key) => ($goods[$key] ?? null) === null || $goods[$key] === '' ? null : str_replace('.', ',', MassNormalizer::format($goods[$key])), ['grossMass','netMass','massWithoutPackage']);
+        if ($parts[0] === null && $parts[1] === null) return null;
+        return implode(' / ', array_map(fn($part) => $part ?? '—', $parts[2] === null ? array_slice($parts, 0, 2) : $parts));
+    }
+
     public static function locationText(array $d): ?string
     {
         $value = static fn(string $key): string => is_string($d[$key] ?? null) || is_int($d[$key] ?? null) ? trim((string) $d[$key]) : '';
@@ -302,6 +310,16 @@ final class CompactGraphs
     {
         $codes = array_map(fn($key) => (string) ($goods[$key] ?? ''), ['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat']);
         return implode('', $codes) === '' ? null : implode('', $codes);
+    }
+
+    /** Graph 39: «remainder unit/write-off», e.g. «10000 М3/4000»; empty without a quota (DT-39 §2). */
+    public static function quotaText(array $goods): ?string
+    {
+        if (($goods['hasQuota'] ?? null) !== true) return null;
+        $remainder = (string) ($goods['quotaRemainder'] ?? ''); $writeOff = (string) ($goods['quotaWriteOff'] ?? '');
+        $unit = is_string($goods['quotaUnit'] ?? null) && $goods['quotaUnit'] !== '' ? self::unitSymbol($goods['quotaUnit']) : '';
+        if ($remainder === '' && $writeOff === '') return null;
+        return trim($remainder . ' ' . $unit) . '/' . $writeOff;
     }
 
     public static function unitText(array $goods): string
@@ -502,14 +520,22 @@ final class CompactGraphs
             '20' => trim(($d['deliveryCode'] ?? '').' '.($d['deliveryPlace'] ?? '')) ?: null,
             '22' => $this->parts($d, ['invoiceCurrency','invoiceTotal']),
             '23' => $d['invoiceCurrency'] === 'KZT' ? '1 KZT = 1 KZT' : null,
-            '24' => $this->compound($d, ['transactionCode','transactionFeature']),
+            // Graph 24 (DT-24 §8): the nature of the deal and its feature after a space, e.g. «010 00».
+            '24' => trim((string)($d['transactionCode'] ?? '').' '.(string)($d['transactionFeature'] ?? '')) ?: null,
             '29' => $this->parts($d, ['borderOfficeCode','borderOfficeCountry','borderOfficeName']) ?: null,
             '30' => self::locationText($d),
             '31' => $goods === null ? null : (Graph31::text($draft, $goods) ?: null),
             '32' => isset($goods['ordinal']) ? (string)$goods['ordinal'] : null,
+            '35' => $goods === null ? null : self::massText($goods),
             '36' => self::preferenceText($goods ?? []),
-            '37' => $this->compound(['procedure'=>$d['procedure'], ...($goods ?? [])], ['procedure','previousProcedure','movementFeature']),
+            '39' => $goods === null ? null : self::quotaText($goods),
+            // Graph 40 (DT-40 §8): «registration number/item» of each previous document, separated by «; ».
+            '40' => $goods === null ? null : (implode('; ', array_values(array_filter((array) ($goods['previousDocuments'] ?? []), fn($entry) => is_string($entry) && trim($entry) !== ''))) ?: null),
+            // Graph 37 (DT-37 §8): «current+previous» and the movement feature after a space, e.g. «4000 000».
+            '37' => trim((string)($d['procedure'] ?? '').(string)($goods['previousProcedure'] ?? '').' '.(string)($goods['movementFeature'] ?? '')) ?: null,
             '43' => '1',
+            // Graph 48 (DT-B-48 §2): «kind-date» of each deadline of the deferral or instalment.
+            '48' => ($d['deferment'] ?? null) === true ? (implode('; ', array_map(fn($date) => trim((string)($d['deferredPaymentCode'] ?? '')).'-'.(preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', (string)$date, $m) ? $m[3].'.'.$m[2].'.'.$m[1] : (string)$date), array_values(array_filter((array)($d['deferredDeadlines'] ?? []), fn($date) => is_string($date) && $date !== '')))) ?: null) : null,
             '44' => GraphCodecs::documentText($draft['documents'],$goods['id'] ?? null),
             '54' => $this->parts($d, ['signatoryPlace','signatoryLastName','signatoryFirstName','signatoryMiddleName','signatoryPosition','signatoryContact','representativeRegistry','representativeContractNumber','representativeContractDate','authorityNumber','authorityDate','authorityValidUntil']) ?: null,
             default => null,

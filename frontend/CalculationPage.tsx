@@ -26,6 +26,14 @@ const dutyFormula=(text:string)=>{
   return inner[1]==='sum'?parts.join(' + '):`${inner[1]==='max'?'наибольшее':'наименьшее'} из: ${parts.join('; ')}`;
 };
 
+/** Graph 47 of one goods item (DT-47 §2, UI-09): kind, basis, rate, sum and the payment feature, as in print. */
+function PaymentsTable({payments,feeMultiplier}:{payments:Payment[];feeMultiplier:string|null}) {
+  if(payments.length===0)return null;
+  return <table className="pt2 results-47" aria-label="Графа 47 · исчисление платежей"><thead><tr><th>Вид</th><th className="n">Основа начисления</th><th>Ставка</th><th className="n">Сумма, KZT</th><th>СП</th></tr></thead><tbody>
+    {payments.map(p=>{const fee=p.code==='1010';return <tr key={p.code} data-code={p.code}><td>{p.code}</td><td className="n">{money(fee?p.amount:p.base)}</td><td>{fee?(feeMultiplier?`${feeMultiplier} МРП`:''):p.rate===null?'':`${rate(p.rate.replace(/\.0+$|(\.\d*?)0+$/,'$1'))} %`}</td><td className="n">{money(p.amount)}</td><td>ИУ</td></tr>;})}
+  </tbody></table>;
+}
+
 /** Block of the calculation tab: grey head with the title, then "label | value" rows. */
 function InfoBlock({title,id,children}:{title:string;id?:string;children:ReactNode}) {
   return <section className="ib" id={id} aria-label={title}><div className="ib-head"><h2>{title}</h2></div><div className="ib-body">{children}</div></section>;
@@ -78,6 +86,7 @@ export function CalculationPage({session,busy,errors,onRecalculate}:Props) {
           <KV label="Сбор 1010"><b>{money(item.fee)} KZT</b>{calc.goodsCount>1?' (доля)':''}</KV>
           <KV label="НДС 5060">{vat?.rate?<>{rate(vat.rate)} % от {money(item.vatBase)} = <b>{money(item.vat)} KZT</b></>:<b>{money(item.vat)} KZT</b>}</KV>
           <KV label="Статистическая стоимость (графа 46)">{money(item.statisticalValue)} USD</KV>
+          <PaymentsTable payments={payments} feeMultiplier={rules?.feeMultiplier!==undefined&&rules?.feeMultiplier!==null?String(rules.feeMultiplier):null}/>
         </InfoBlock>;})}
       {calc.costs.length>0&&<InfoBlock title="Распределение расходов">{calc.costs.map(c=>{const row=draft.costs.find(r=>r.id===c.id);const basis=BASIS[String(row?.allocationBasis??'')];
         return <KV key={c.id} label={`${enumLabels[c.kind]??c.kind}, ${money(c.converted)} KZT`}>{[basis,Object.entries(c.allocations).map(([id,value])=>`товар ${goodsNo(id)} — ${money(value)}`).join(' · ')].filter(Boolean).join(': ')}</KV>;})}</InfoBlock>}

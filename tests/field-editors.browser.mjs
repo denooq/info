@@ -83,7 +83,10 @@ test('graph 32 is the goods number in the header; graph 39 asks the quota of its
   await expect(page.locator('#graph-39 [data-question="quota:goods-1"] select')).toHaveValue('no');
   const goods=(await draft(page)).goods;assert.equal(goods[1].ordinal,2);
   await openTab(page,'costs');
-  await expect(page.locator('#section-payment .fact-answer')).toContainText('Подтверждение уплаты: Нет');
+  await expect(page.locator('#section-payment .fact-answer').first()).toContainText('Подтверждение уплаты: Нет');
+  // Graph 48 (7.6): the deferral answer and a grey graph 48 without a deferral.
+  await expect(page.locator('#section-payment .fact-answer').nth(1)).toContainText('Отсрочка или рассрочка: нет');
+  await expect(page.locator('#graph-48 .conditional-field.is-unavailable')).toHaveAttribute('title','Доступно при решении об отсрочке в графе 44');
 },{goodsCount:2}));
 
 test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one or several containers in block 3 of graph 31',()=>withPage(async page=>{

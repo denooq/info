@@ -42,13 +42,13 @@ test('graph B lists the confirmed payment documents with 398, date and number; n
     $s['draft']['declaration']['paymentFactsAvailable']=false;same([],$print->model($s)['graphB']);
 });
 
-test('graphs 8 and 9 refer to graph 14 when they repeat the declarant; A, C, D and 54 stay empty', function(): void {
+test('graphs 8 and 9 refer to graph 14 when they repeat the declarant; A, C and D stay empty; graph 54 prints the signatory (7.4)', function(): void {
     $s=example4PrintState();$print=new DeclarationPrint();
     $model=$print->model($s);same('см. графу 14 ДТ',$model['consignee']);same('см. графу 14 ДТ',$model['financial']);
     $s=(new Customs\Domain\GraphEdits())->edit($s,'9',null,'ТОО Плательщик');
     $model=$print->model($s);same('ТОО Плательщик',$model['financial']);same('см. графу 14 ДТ',$model['consignee']);
     $html=$print->pages($model)[0];
-    foreach(['A','C','D','54 Место и дата'] as $label)truth((bool)preg_match('~<div class="lbl">'.preg_quote($label,'~').'</div><div class="val"></div>~u',$html),$label);
+    foreach(['A','C','D'] as $label)truth((bool)preg_match('~<div class="lbl">'.preg_quote($label,'~').'</div><div class="val"></div>~u',$html),$label);
 });
 
 test('main sheet cuts long text and lists only five documents of graph 44; full text goes to supplementary sheets', function(): void {

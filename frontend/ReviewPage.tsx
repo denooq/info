@@ -11,6 +11,7 @@ import {ContainerGraph,GoodsBlocks,GraphPopupEditor,LocationInput,MARK_FACTS} fr
 import {ConditionalField} from './RepeatingGroup';
 import {VehicleGraph} from './VehicleGraph';
 import {TnvedGraph} from './TnvedGraph';
+import {PreviousDocsGraph} from './PreviousDocsGraph';
 import {CostsTable,DeclarationParameters,GoodsParameters,PaymentsBlock} from './CalculationInputs';
 import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,GRAPH_PAIRS,GRAPH_TITLES,PAIRED_GRAPHS,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
 import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry,Session} from './types';
@@ -87,14 +88,25 @@ export function ReviewPage(props:Props) {
     // Graphs 19 and 39 show the answer of their question and a link to it instead of an own switch (DT-Facts, section 7).
     // The quota is a goods question: answered here, next to the TN VED code that decides it (DT-Facts, section 7).
     const quota=item.graphId==='39'&&goods?session.questions?.find(q=>q.key===`quota:${goods.id}`):undefined;
-    if(quota)return <QuestionField question={quota} session={session} busy={busy} onAnswer={value=>props.onAnswer(quota.key,value,false)}/>;
+    // Graph 39 (DT-39 §8, UI-05): the remainder, the licence unit and the write-off open on «Да»; the summary is printed as is.
+    if(quota&&goods){const fields=item.inputs.filter(input=>input.entityId===goods.id&&input.fieldId!=='goods.hasQuota');
+      return <><QuestionField question={quota} session={session} busy={busy} onAnswer={value=>props.onAnswer(quota.key,value,false)}/>
+        {fields.length>0&&<ConditionalField available={quota.value==='yes'} condition="Доступно, если на вопрос о квоте ответ «Да»"><div className="compact-controls">{fields.map(fieldRow)}</div></ConditionalField>}
+        {item.value&&<p className="graph-hint">{item.value}</p>}</>;}
+    if(item.graphId==='40'&&goods)return <PreviousDocsGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange}/>;
     if(item.graphId==='19')return <ContainerGraph item={item} session={session} lists={registry.catalogs.lists} busy={busy} air={session.draft.transports.some(row=>row.stage==='border'&&row.mode==='40')} onChanges={props.onChanges} onEntity={entity} onQuestion={props.onQuestion}/>;
     if(item.graphId==='41'&&goods&&goods.additionalUnitRequired===false&&!item.value)return null;
     if(item.graphId==='41'&&goods)return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods).filter(input=>input.fieldId!=='goods.additionalUnit')} render={fieldRow} busy={busy} onSave={props.onChanges} extra={<UnitChoice item={item} goods={goods} busy={busy}/>}/>;
     // Graph 30: every requisite is shown; those the kind of place does not use are grey (DT-30 §8).
     if(item.graphId==='30')return <GraphPopupEditor item={item} inputs={(item.popupInputs??[]).filter(input=>rowFor(input))} render={input=><LocationInput key={input.address} input={input} savedCode={String(session.draft.declaration.locationCode??'')} render={fieldRow}/>} busy={busy} onSave={props.onChanges}/>;
     // Graph 33 (UI-11): code and name, the pencil opens the candidates table and the catalogue search.
-    if(item.graphId==='33'&&goods)return <TnvedGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange}/>;
+    if(item.graphId==='33'&&goods){const extra=inputs.filter(input=>input.fieldId!=='goods.commodityCode');return <><TnvedGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange}/>{extra.length>0&&<div className="compact-controls">{extra.map(fieldRow)}</div>}</>;}
+    // Graph 34 (UI-02): 34a always; 34b is grey until graph 36 claims a duty preference (DT-34 §8).
+    if(item.graphId==='34'&&goods)return <div className="compact-controls">{item.inputs.filter(input=>input.entityId===goods.id).map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId);const row=rowFor(input);if(!field||!row)return null;
+      if(field.key!=='preferentialOrigin')return fieldRow(input);
+      return <ConditionalField key={input.address} available={typeof field.requiredWhen==='boolean'?field.requiredWhen:required(field.requiredWhen,row)} condition="Доступно при заявленной тарифной преференции">{fieldRow(input)}</ConditionalField>;})}</div>;
+    // Graph 37 (DT-37 §8): the current procedure comes from graph 1 and is not changed here.
+    if(item.graphId==='37')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges} lead={<p className="graph-state">Текущая процедура: {String(session.draft.declaration.procedure??'—')} (из графы 1)</p>}/>;
     if(item.kind==='popup-fields')return <GraphPopupEditor item={item} inputs={shown(item,item.popupInputs??[],goods)} render={fieldRow} busy={busy} onSave={props.onChanges}/>;
     if(inputs.length===0)return null;
     return <div className={`compact-controls ${inputs.length===1?'single':''}`}>{inputs.map(input=>{const field=registry.fields.fields.find(f=>f.id===input.fieldId)!;return <FieldRow key={input.address} field={field} row={rowFor(input)!} entityId={input.entityId} session={session} registry={registry} busy={busy} onChange={props.onChange} showValidationErrors={showValidationErrors}/>;})}</div>;
@@ -115,7 +127,10 @@ export function ReviewPage(props:Props) {
     const card=<GraphCard key={`${g.id}${suffix}`} graph={GRAPH_TITLES[g.id]?{...g,title:GRAPH_TITLES[g.id]}:g} suffix={suffix} number={GRAPH_PAIRS[g.id]} note={GRAPH_NOTES[g.id]} warning={warning}>
       {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:vehicles?<VehicleGraph key={item.address} graphId={g.id as '18'|'21'} item={item} session={session} registry={registry} busy={busy} row={vehicleRow} renderRow={rowField} onChange={props.onChange} onQuestion={props.onQuestion}/>:<>
         {g.id==='14'&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
-        {g.id==='16'?<p className="graph-country-name">{country?.name??(item.value||'Ожидает данные товаров')}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
+        {g.id==='16'?<p className="graph-country-name">{country?.name??(item.value||'Ожидает данные товаров')}</p>:g.id==='22'?<>{controls(item,goods)}
+          <div className="graph-subrow"><span className="graph-subrow-label">Сумма по счёту</span><input className="graph-readonly" readOnly aria-label="Общая сумма по счёту" value={`${String(session.draft.declaration.invoiceTotal??'—')} ${String(session.draft.declaration.invoiceCurrency??'')}`.trim()}/><span className="muted">сумма граф 42</span></div>
+          {/* Graph 23 is a part of the 22/23 card (DT-22-23 §8): the rate of the currency of graph 22. */}
+          <div id="graph-23" className="graph-subrow rate-part" data-graph-part="23"><span className="graph-subrow-label">Курс</span><GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/></div></>:controls(item,goods)}
         {text&&!(g.id==='14'&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
         {(g.id==='8'||g.id==='9')&&<SameAs14Note item={item}/>}
         {g.id==='6'&&<p className="graph-hint">0 — для груза навалом, насыпью или наливом</p>}
@@ -124,9 +139,7 @@ export function ReviewPage(props:Props) {
         {g.id==='41'&&goods?.additionalUnitRequired===false&&<p className="graph-state">Дополнительная единица не требуется.</p>}
       </>}
     </GraphCard>;
-    const total=g.id==='22'?<section key="invoice-total" className="graph-row" id="invoice-total"><div className="graph-label"><span className="graph-number">Графа 22</span><h3>Общая сумма по счёту</h3></div><div className="graph-value"><input className="graph-readonly" readOnly aria-label="Общая сумма по счёту" value={`${String(session.draft.declaration.invoiceTotal??'—')} ${String(session.draft.declaration.invoiceCurrency??'')}`.trim()}/></div></section>:null;
-    // Graphs 15/15а and 17/17а are one country lookup that fills the name and the code together (DT-15, DT-17 §8).
-    return [card,total];
+    return [card];
   }
   function block(title:string,content:React.ReactNode,action?:React.ReactNode) {
     return <section className="graph-block" key={title} aria-label={title}><div className="graph-block-head"><h2>{title}</h2>{action}</div>{content}</section>;

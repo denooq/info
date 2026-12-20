@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
-import {calculateButton,openTab,pickSource,toCalculation} from './support/tabs.mjs';import {chooseTnved,tnvedValue} from './support/tnved.mjs';
+import {calculateButton,massCard,openTab,pickSource,saveMass,toCalculation} from './support/tabs.mjs';import {chooseTnved,tnvedValue} from './support/tnved.mjs';
 
 
 async function seed(page,count=2){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async n=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({goodsCount:n})});if(!response.ok)throw Error(await response.text());},count);await page.reload();await page.locator('#graph-2').waitFor();}
@@ -38,14 +38,16 @@ test('graph rows keep one column at desktop mobile and enlarged zoom; sources op
     async function geometry(){const boxes=await page.locator('.graph-block > .graph-row, .goods-block > .graph-row').evaluateAll(rows=>rows.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));assert.ok(boxes.length>3);assert.ok(Math.max(...boxes.map(b=>b[2]))-Math.min(...boxes.map(b=>b[2]))<1);for(let i=1;i<boxes.length;i++)assert.ok(boxes[i][1]>=boxes[i-1][1]+boxes[i-1][3]-1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
     await geometry();await expect(page.locator('#graph-2 .graph-number')).toHaveText('Графа 2');await expect(page.locator('#graph-2 .graph-note')).toHaveText('он же продавец для ДТС');
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/candidates',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({count:1})});});await page.reload();
-    await openTab(page,'goods');const mass=page.locator('[data-address="goods/goods-1/grossMass"]');await expect(mass.locator('textarea')).toHaveValue('27860');
+    await openTab(page,'goods');let mass=(await massCard(page)).locator('[data-address="goods/goods-1/grossMass"]');await expect(mass.locator('textarea')).toHaveValue('27860');
     await page.evaluate(async()=>{const s=await(await fetch('/api/session')).json();await fetch('/fixture/candidates',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify({count:2})});});await page.reload();await openTab(page,'goods');
+    const card=await massCard(page);mass=card.locator('[data-address="goods/goods-1/grossMass"]');
     const source=mass.getByRole('button',{name:'Источники значения'});const panel=page.getByRole('dialog',{name:'Источники значения'});
     await source.hover();await page.waitForTimeout(300);await expect(panel).toHaveCount(0);
     await source.click();await expect(panel).toBeVisible();await expect(panel.getByRole('columnheader',{name:'Документ',exact:true})).toBeVisible();await expect(panel).toContainText('26792 кг');await expect(panel).toContainText('27860 кг');
     const box=await panel.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=1440);
     await page.keyboard.press('Escape');await expect(panel).toHaveCount(0);
-    await pickSource(mass,'27860 кг');await expect(mass.locator('textarea')).toHaveValue('27860');await geometry();
+    await massCard(page);await pickSource(mass,'27860 кг');await expect(mass.locator('textarea')).toHaveValue('27860');await saveMass(card);
+    await expect(page.locator('#graph-35 input[aria-label="Графа 35: значение"]')).toHaveValue('27860,000 / 24480,000');await geometry();
     await page.setViewportSize({width:1366,height:900});await geometry();
     await page.locator('#graph-31').evaluate(el=>{el.querySelector('h3').textContent='Очень длинное название графы '.repeat(15);const p=document.createElement('p');p.textContent='Длинный текст и ошибка '.repeat(100);el.querySelector('.graph-value').append(p);});await geometry();
     await page.setViewportSize({width:390,height:844});await geometry();
@@ -72,8 +74,9 @@ test('compact review uses one descriptive editor and controlled operands with a 
     await expect(page.locator('#graph-23 input[aria-label="Курс USD к KZT"]')).toBeVisible();await expect(page.locator('#graph-23').getByText('Кратность',{exact:true})).toHaveCount(0);
     await expect(page.locator('#graph-54 [data-address="declaration/_/signatureDate"] input[type="date"]')).toBeVisible();await expect(text(page,'#graph-54')).toHaveCount(1);
     await openTab(page,'goods');await expect(page.locator('article.goods-block')).toHaveCount(5);
-    const net2=page.locator('[data-address="goods/goods-2/netMass"] textarea');await net2.fill('24000');await net2.blur();await expect(net2).toHaveValue('24000');
-    await expect(page.locator('[data-address="goods/goods-1/netMass"] textarea')).toHaveValue('24480');
+    const card2=await massCard(page,2);await card2.locator('[data-address="goods/goods-2/netMass"] textarea').fill('24000');await saveMass(card2);
+    await expect(card2.locator('input[aria-label="Графа 35: значение"]')).toHaveValue(/ \/ 24000,000$/);
+    await expect(page.locator('#graph-35 input[aria-label="Графа 35: значение"]')).toHaveValue(/ \/ 24480,000$/);
     await chooseTnved(page,'goods-1','3702319100');
     // Graph 41 is a locked field «количество/единица/код»; the pencil opens the quantity.
     await expect(page.locator('#graph-41 input[aria-label="Графа 41: значение"]')).toHaveValue(/\/796$/);

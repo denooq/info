@@ -9,7 +9,8 @@ test('graph rules cover 57 source positions with explicit stages and typed visib
         if($g['fillMode']==='not_applicable'){$not[]=$g['id'];same(false,$g['requiredWhen']);same([],$g['fieldBindings']);}
     }
     // Graphs 4 and 7 are filled since dt40-prod-conformance 3.2–3.3: 4 is calculated from graph 44, 7 is the declaration feature.
-    same(12,count($not));foreach(['12','45','46','47'] as $id)same('result',$r->graph($id)['calculationStage']);
+    // Graphs 40 and 48 are conditional extract graphs since dt40-prod-conformance 6.9 and 7.6.
+    same(10,count($not));foreach(['12','45','46','47'] as $id)same('result',$r->graph($id)['calculationStage']);
     same('calculation',$r->graph('B')['calculationStage']);
     same('auto_unavailable',$r->graph('36')['emptyState']);same('auto_unavailable',$r->graph('37')['emptyState']);
     truth(in_array('goods.additionalQuantity',$r->graph('41')['fieldBindings'],true));

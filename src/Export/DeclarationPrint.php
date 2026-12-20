@@ -54,12 +54,18 @@ final class DeclarationPrint
                 'intellectualProperty' => (string)($row['intellectualPropertyCode'] ?? ''),
                 'prohibitionCodes' => implode(', ', (array)($row['prohibitionCodes'] ?? [])),
                 'origin' => (string)($row['originCountry'] ?? ''),
+                'additionalInfo' => (string)($row['additionalInfoCode'] ?? ''),
+                // Graph 40: «registration number/item» of each previous document (DT-40 §2).
+                'previousDocuments' => implode('; ', array_values(array_filter((array)($row['previousDocuments'] ?? []), fn($entry) => is_string($entry) && trim($entry) !== ''))),
+                'preferentialOrigin' => (string)($row['preferentialOrigin'] ?? ''),
                 'grossMass' => str_replace('.', ',', MassNormalizer::format($row['grossMass'] ?? null)),
-                'netMass' => str_replace('.', ',', MassNormalizer::format($row['netMass'] ?? null)),
+                // Graph 38: the net mass, then «/» and the mass without packaging when it is known (DT-35-38 §2).
+                'netMass' => str_replace('.', ',', MassNormalizer::format($row['netMass'] ?? null)).(($row['massWithoutPackage'] ?? null) !== null && $row['massWithoutPackage'] !== '' ? '/'.str_replace('.', ',', MassNormalizer::format($row['massWithoutPackage'])) : ''),
                 'preference' => implode('', array_map(fn($key) => (string)($row[$key] ?? ''), ['preferenceFee','preferenceDuty','preferenceExcise','preferenceVat'])),
                 'procedure' => (string)($d['procedure'] ?? '').(string)($row['previousProcedure'] ?? ''),
                 'movementFeature' => (string)($row['movementFeature'] ?? ''),
-                'quota' => ($row['hasQuota'] ?? false) === true ? 'Да' : 'Нет',
+                // Graph 39: «remainder unit/write-off», empty without a quota (DT-39 §2).
+                'quota' => (string) (\Customs\Domain\CompactGraphs::quotaText($row) ?? ''),
                 'additionalUnit' => CompactGraphs::unitText($row),
                 'additionalQuantity' => self::decimal($row['additionalQuantity'] ?? null, 6),
                 'invoiceValue' => self::decimal($row['invoiceValue'] ?? null, 2),
@@ -96,6 +102,7 @@ final class DeclarationPrint
             'lists' => ($d['specificationsApplicable'] ?? null) === true ? ($d['specificationDocuments'] ?? '') . '/' . ($d['specificationSheets'] ?? '') : '',
             'consignor' => PartyText::foreignAeo($text('2'))[0], 'consignorAeo' => PartyText::foreignAeo($text('2'))[1] ?? '', 'consignee' => $party('8'), 'financial' => $party('9'), 'declarant' => $graph14,
             'tradeCountry' => $text('11'),
+            'signature' => self::signatureText($d),
             'customsValue' => self::decimal($calculation['totals']['customsValue'] ?? null, 2),
             'dispatchCountry' => $country($d['dispatchCountry'] ?? null), 'dispatchCode' => (string)($d['dispatchCountry'] ?? ''),
             'originCountry' => CompactGraphs::originSummary($draft['goods'])['name'] ?? '',
@@ -104,10 +111,11 @@ final class DeclarationPrint
             'delivery' => str_replace(';', '', $text('20')),
             'border' => $vehicles($transport('21', '25')), 'borderParts' => $transport('21', '25'),
             'currency' => (string)($d['invoiceCurrency'] ?? ''), 'invoiceTotal' => self::decimal($d['invoiceTotal'] ?? $calculation['totals']['invoiceTotal'] ?? null, 2), 'rate' => $rate,
-            'transaction' => array_pad(array_map('trim', explode(';', $text('24'))), 2, ''),
+            'transaction' => [(string)($d['transactionCode'] ?? ''), (string)($d['transactionFeature'] ?? '')],
             'borderMode' => $text('25'), 'inlandMode' => $text('26'),
             'borderOffice' => $offices, 'location' => $text('30'),
-            'deferment' => $text('48'), 'warehouse' => $text('49'),
+            // Graph 48 only with a deferral or instalment (DT-B-48 §2), «kind-date; …».
+            'deferment' => ($d['deferment'] ?? null) === true ? $text('48') : '', 'warehouse' => $text('49'),
             'goods' => $goods,
             // Graph B lists the confirmed payment documents, as in XML; accrued sums stay in graph 47 and the total line.
             'graphB' => ($d['paymentFactsAvailable'] ?? null) === true ? array_map(fn(array $p) => ['code' => (string)($p['code'] ?? ''), 'amount' => self::decimal($p['amount'] ?? null, 2), 'currency' => '398', 'date' => self::date($p['date'] ?? null), 'document' => (string)($p['documentNumber'] ?? '')], array_values($draft['payments'] ?? [])) : [],
@@ -215,7 +223,7 @@ final class DeclarationPrint
         $b .= $this->box('Код', 570, 1020, 640, 1090, '');
         $b .= $this->box('53 Орган (и страна) назначения', 640, 1020, 880, 1090, '');
         $b .= $this->box('D', 45, 1090, 497, 1185, '');
-        $b .= $this->box('54 Место и дата', 497, 1090, 880, 1185, '');
+        $b .= $this->box('54 Место и дата', 497, 1090, 880, 1185, $this->text($m['signature']), true);
         return $b;
     }
 
@@ -224,14 +232,14 @@ final class DeclarationPrint
     {
         $v = fn(string $key) => $g[$key] ?? '';
         $b = $this->box('32 Товар', 480, 466, 530, 500, (string)($g['ordinal'] ?? ''));
-        $b .= $this->box('33 Код товара', 530, 466, 880, 500, $this->cells([$v('commodityCode'), $v('intellectualProperty')]), true);
-        $b .= $this->box('34 Код страны происх', 530, 500, 650, 536, $v('origin'));
+        $b .= $this->box('33 Код товара', 530, 466, 880, 500, $this->cells([$v('commodityCode'), $v('intellectualProperty'), $v('additionalInfo')]), true);
+        $b .= $this->box('34 Код страны происх', 530, 500, 650, 536, $this->cells([$v('origin'), $v('preferentialOrigin')]), true);
         $b .= $this->box('35 Вес брутто (кг)', 650, 500, 763, 536, $v('grossMass'));
         $b .= $this->box('36 Преференция', 763, 500, 880, 536, $v('preference'));
         $b .= $this->box('37 ПРОЦЕДУРА', 530, 536, 650, 570, $this->cells([$v('procedure'), $v('movementFeature')]), true);
         $b .= $this->box('38 Вес нетто (кг)', 650, 536, 763, 570, $v('netMass'));
         $b .= $this->box('39 Квота', 763, 536, 880, 570, $g ? $g['quota'] : '');
-        $b .= $this->box('40 Общая декларация/Предшествующий документ', 530, 570, 880, 600, '');
+        $b .= $this->box('40 Общая декларация/Предшествующий документ', 530, 570, 880, 600, $v('previousDocuments'));
         $b .= $this->box('41 Дополнит.единицы', 530, 600, 650, 636, $v('additionalUnit'));
         $b .= $this->box('42 Цена товара', 650, 600, 763, 636, $v('invoiceValue'));
         $b .= $this->box('43 Код МОС', 763, 600, 880, 636, $g ? $v('mos') : '');
@@ -245,10 +253,10 @@ final class DeclarationPrint
         foreach ($chunk as $g) {
             $h .= '<table class="grid">';
             $h .= '<tr><td rowspan="5" width="45%"><span class="lbl">31 Грузовые места и описание товаров</span><br>'.$this->text(self::cut($g['description'], 600)).'</td>';
-            $h .= '<td width="10%"><span class="lbl">32 Товар</span><br>'.$g['ordinal'].'</td><td colspan="2"><span class="lbl">33 Код товара</span><br>'.$this->e(trim($g['commodityCode'].' '.$g['intellectualProperty'])).'</td></tr>';
-            $h .= '<tr><td><span class="lbl">34 Код страны происх</span><br>'.$this->e($g['origin']).'</td><td><span class="lbl">35 Вес брутто (кг)</span><br>'.$g['grossMass'].'</td><td><span class="lbl">36 Преференция</span><br>'.$this->e($g['preference']).'</td></tr>';
+            $h .= '<td width="10%"><span class="lbl">32 Товар</span><br>'.$g['ordinal'].'</td><td colspan="2"><span class="lbl">33 Код товара</span><br>'.$this->e(trim($g['commodityCode'].' '.$g['intellectualProperty'].' '.$g['additionalInfo'])).'</td></tr>';
+            $h .= '<tr><td><span class="lbl">34 Код страны происх</span><br>'.$this->e(trim($g['origin'].' '.$g['preferentialOrigin'])).'</td><td><span class="lbl">35 Вес брутто (кг)</span><br>'.$g['grossMass'].'</td><td><span class="lbl">36 Преференция</span><br>'.$this->e($g['preference']).'</td></tr>';
             $h .= '<tr><td><span class="lbl">37 ПРОЦЕДУРА</span><br>'.$this->e(trim($g['procedure'].' '.$g['movementFeature'])).'</td><td><span class="lbl">38 Вес нетто (кг)</span><br>'.$g['netMass'].'</td><td><span class="lbl">39 Квота</span><br>'.$this->e($g['quota']).'</td></tr>';
-            $h .= '<tr><td colspan="3"><span class="lbl">40 Общая декларация/Предшествующий документ</span><br></td></tr>';
+            $h .= '<tr><td colspan="3"><span class="lbl">40 Общая декларация/Предшествующий документ</span><br>'.$this->e($g['previousDocuments']).'</td></tr>';
             $h .= '<tr><td><span class="lbl">41 Дополнит.единицы</span><br>'.$this->e($g['additionalUnit']).'</td><td><span class="lbl">42 Цена товара</span><br>'.$g['invoiceValue'].'</td><td><span class="lbl">43 Код МОС</span><br>'.$this->e($g['mos']).'</td></tr>';
             $h .= '<tr><td colspan="2"><span class="lbl">44 Дополнит. информация / Представ. документы</span>'.$this->documentLines($g['documents']).'</td><td><span class="lbl">45 Таможенная стоимость</span><br>'.$g['customsValue'].'</td><td><span class="lbl">46 Статистическая стоимость</span><br>'.$g['statisticalValue'].'</td></tr>';
             $h .= '<tr><td colspan="4"><span class="lbl">47 Исчисление платежей</span>'.$this->paymentTable($g['payments'], true).'</td></tr>';
@@ -276,7 +284,7 @@ final class DeclarationPrint
         $h .= '</table>';
         $h .= '<table class="grid"><tr><th style="text-align:center">29 Орган въезда/выезда</th></tr><tr><td>'.$this->e($m['borderOffice']).'</td></tr></table>';
         $h .= '<table class="grid"><tr><th style="text-align:center">30 Местонахождение товаров</th></tr><tr><td>'.$this->text(str_replace('; ', "\n", $m['location'])).'</td></tr></table>';
-        $h .= '<table class="grid"><tr><th width="12%">№</th><th style="text-align:center">54 Место и Дата</th></tr><tr><td></td><td>&nbsp;</td></tr></table>';
+        $h .= '<table class="grid"><tr><th width="12%">№</th><th style="text-align:center">54 Место и Дата</th></tr><tr><td></td><td>'.$this->text($m['signature']).'</td></tr></table>';
         return $h;
     }
 
@@ -329,6 +337,23 @@ final class DeclarationPrint
     }
 
     private function reg(): string { return '<div class="reg">Рег. номер </div>'; }
+
+    /**
+     * Graph 54 by blocks 1 and 2 of subparagraph 49: the representative (registry and contract), the signatory with
+     * position and contact, the identity document (54.2а), the power of attorney, then the place and the date (DD.MM.YYYY).
+     */
+    public static function signatureText(array $d): string
+    {
+        $date = fn($value) => is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $m) ? $m[3].'.'.$m[2].'.'.$m[1] : (string)($value ?? '');
+        $join = fn(array $parts, string $glue = ', ') => implode($glue, array_values(array_filter(array_map(fn($part) => trim((string)$part), $parts), fn($part) => $part !== '')));
+        $lines = [];
+        if (($d['representativeUsed'] ?? null) === true) $lines[] = $join(['Реестр № '.($d['representativeRegistry'] ?? ''), ($d['representativeContractNumber'] ?? null) ? 'договор № '.$d['representativeContractNumber'].(($d['representativeContractDate'] ?? null) ? ' от '.$date($d['representativeContractDate']) : '') : '']);
+        $lines[] = $join([$join([mb_strtoupper((string)($d['signatoryLastName'] ?? '')), $d['signatoryFirstName'] ?? '', $d['signatoryMiddleName'] ?? ''], ' '), $d['signatoryPosition'] ?? '', $d['signatoryContact'] ?? '']);
+        $lines[] = trim((string)($d['signatoryIdentityDocument'] ?? ''));
+        if (($d['authorityRequired'] ?? null) === true) $lines[] = $join(['Доверенность № '.($d['authorityNumber'] ?? ''), ($d['authorityDate'] ?? null) ? 'от '.$date($d['authorityDate']) : '', ($d['authorityValidUntil'] ?? null) ? 'до '.$date($d['authorityValidUntil']) : ''], ' ');
+        $lines[] = $join([$d['signatoryPlace'] ?? '', $date($d['signatureDate'] ?? null)]);
+        return implode("\n", array_values(array_filter($lines, fn($line) => $line !== '')));
+    }
 
     private function cells(array $parts): string
     {

@@ -3260,6 +3260,36 @@
       "section": "signatory"
     },
     {
+      "id": "declaration.signatoryIdentityDocument",
+      "key": "signatoryIdentityDocument",
+      "scope": "declaration",
+      "label": "Документ, удостоверяющий личность",
+      "type": "string",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "54"
+      ],
+      "rule": "DT:15(49)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "54"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Документ личности (54.2а) печатается в бумажной форме; в поданных XML не встречался."
+        }
+      }
+    },
+    {
       "id": "declaration.signatoryPlace",
       "key": "signatoryPlace",
       "scope": "declaration",
@@ -3722,6 +3752,37 @@
         }
       },
       "unit": "kg"
+    },
+    {
+      "id": "goods.massWithoutPackage",
+      "key": "massWithoutPackage",
+      "scope": "goods",
+      "label": "Без упаковки, кг",
+      "type": "decimal",
+      "unit": "kg",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "38"
+      ],
+      "rule": "DT:15(36)",
+      "requiredWhen": false,
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "38"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Масса без упаковки (38.2) не встречалась в поданных XML; путь — после сверки с XSD."
+        }
+      }
     },
     {
       "id": "declaration.grossMassTotal",
@@ -4235,6 +4296,91 @@
       }
     },
     {
+      "id": "goods.additionalInfoCode",
+      "key": "additionalInfoCode",
+      "scope": "goods",
+      "label": "Код дополнительной информации",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "33"
+      ],
+      "rule": "DT:15(33)",
+      "requiredWhen": false,
+      "validWhen": [
+        {
+          "op": "pattern",
+          "value": "[0-9A-Z]{4}"
+        }
+      ],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "33"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подраздел 33.3 не встречался в поданных XML; путь — после сверки с XSD."
+        }
+      }
+    },
+    {
+      "id": "goods.preferentialOrigin",
+      "key": "preferentialOrigin",
+      "scope": "goods",
+      "label": "Код преференциального происхождения",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "34"
+      ],
+      "rule": "DT:15(32)",
+      "requiredWhen": {
+        "op": "all",
+        "args": [
+          {
+            "op": "not",
+            "arg": {
+              "op": "eq",
+              "field": "preferenceDuty",
+              "value": "ОО"
+            }
+          },
+          {
+            "op": "not",
+            "arg": {
+              "op": "eq",
+              "field": "preferenceDuty",
+              "value": null
+            }
+          }
+        ]
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "34"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Подраздел 34b не встречался в поданных XML; путь — после сверки с XSD."
+        }
+      }
+    },
+    {
       "id": "goods.manufacturer",
       "key": "manufacturer",
       "scope": "goods",
@@ -4493,6 +4639,110 @@
       }
     },
     {
+      "id": "goods.quotaRemainder",
+      "key": "quotaRemainder",
+      "scope": "goods",
+      "label": "Остаток до списания",
+      "type": "decimal",
+      "unit": "quotaUnit",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "39"
+      ],
+      "rule": "DT:15(40)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "hasQuota",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "39"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Графа 39 не встречалась в поданных XML; путь — после сверки с XSD."
+        }
+      }
+    },
+    {
+      "id": "goods.quotaUnit",
+      "key": "quotaUnit",
+      "scope": "goods",
+      "label": "Единица",
+      "type": "code",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "39"
+      ],
+      "rule": "DT:15(40)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "hasQuota",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "39"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Графа 39 не встречалась в поданных XML; путь — после сверки с XSD."
+        }
+      }
+    },
+    {
+      "id": "goods.quotaWriteOff",
+      "key": "quotaWriteOff",
+      "scope": "goods",
+      "label": "Списывается сейчас",
+      "type": "decimal",
+      "unit": "quotaUnit",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "39"
+      ],
+      "rule": "DT:15(40)",
+      "requiredWhen": {
+        "op": "eq",
+        "field": "hasQuota",
+        "value": true
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "39"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Графа 39 не встречалась в поданных XML; путь — после сверки с XSD."
+        }
+      }
+    },
+    {
       "id": "goods.hasPreviousDocument",
       "key": "hasPreviousDocument",
       "scope": "goods",
@@ -4715,6 +4965,56 @@
           "status": "pending-xsd",
           "path": null,
           "reason": "Элемент не подтверждён предоставленным XML; требуется сверка официальной XSD."
+        }
+      }
+    },
+    {
+      "id": "goods.previousDocuments",
+      "key": "previousDocuments",
+      "scope": "goods",
+      "label": "Предшествующие документы",
+      "type": "string-list",
+      "acquisition": [
+        "manual"
+      ],
+      "dtGraphs": [
+        "40"
+      ],
+      "rule": "DT:15(41)",
+      "requiredWhen": {
+        "op": "all",
+        "args": [
+          {
+            "op": "not",
+            "arg": {
+              "op": "eq",
+              "field": "previousProcedure",
+              "value": "00"
+            }
+          },
+          {
+            "op": "not",
+            "arg": {
+              "op": "eq",
+              "field": "previousProcedure",
+              "value": null
+            }
+          }
+        ]
+      },
+      "validWhen": [],
+      "sourceHints": [],
+      "pdf": {
+        "document": "dt",
+        "graphs": [
+          "40"
+        ]
+      },
+      "xml": {
+        "dt": {
+          "status": "pending-xsd",
+          "path": null,
+          "reason": "Графа 40 не встречалась в поданных XML ИМ 40; путь — после сверки с XSD."
         }
       }
     },
