@@ -32,12 +32,9 @@ export function RepeatingGroup<T extends {id:string}>({title,records,busy,addLab
 }
 
 /**
- * Conditional field (design system, «Условные поля»): while the condition is not met the field is shown grey and
- * unavailable with an empty value, and a Tooltip names the condition.
+ * Conditional field (design system, «Условные поля»): while the condition is not met (an answer «Нет», another kind
+ * of place, no preference) the field is hidden and appears as soon as the condition is met.
  */
-export function ConditionalField({available,condition,children}:{available:boolean;condition:string;children:React.ReactNode}) {
-  if(available)return <>{children}</>;
-  return <fieldset className="conditional-field is-unavailable" disabled title={condition} aria-describedby={undefined}>
-    <span className="visually-hidden">{condition}</span>{children}
-  </fieldset>;
+export function ConditionalField({available,children}:{available:boolean;condition:string;children:React.ReactNode}) {
+  return available?<>{children}</>:null;
 }

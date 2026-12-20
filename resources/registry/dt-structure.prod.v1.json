@@ -1,28 +1,28 @@
 {
  "version": 1,
- "source": "customs-platform docs/forms/dt/DT-Structure.md @ baaf149",
+ "source": "customs-platform docs/forms/dt/DT-Structure.md @ b33bf49",
  "note": "Copy of the prod tab map (tab, block, UI type per graph). Refresh from the prod table; tests/tab-map.test.mjs compares the MVP with it.",
  "rows": [
   {
    "graphs": [
     "1"
    ],
-   "tab": "Шапка страницы",
+   "tab": "Не показываются, задаются при создании декларации",
    "block": "—",
    "name": "Декларация",
    "level": "шапка",
-   "ui": "UI-02",
+   "ui": "UI-10",
    "file": "fields/00-header/DT-01.md"
   },
   {
    "graphs": [
     "7"
    ],
-   "tab": "Шапка страницы",
-   "block": "—",
+   "tab": "Вопросы",
+   "block": "По декларации",
    "name": "Справочный номер",
    "level": "шапка",
-   "ui": "UI-05",
+   "ui": "UI-12",
    "file": "fields/00-header/DT-07.md"
   },
   {

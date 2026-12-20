@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {RepeatingGroup,ConditionalField} from './RepeatingGroup';
 import {SourceButton,type SourceRow} from './Controls';
+import {GraphEditor} from './GraphBlocks';
+import {useGraphEditorBuffer} from './GraphEditorBuffer';
 import {documentKindLabels,sourceFiles} from './sourceFiles';
 import type {CompactGraphValue,Entity,FieldChange,Registry,Session} from './types';
 
@@ -31,7 +33,7 @@ function roleOf(mode:unknown):string|null {
  * Graphs 18/26 and 21/25 (DT-18 §8, DT-21 §8, UI-06): the graph text read-only, the vehicle records with «+» and «×»,
  * the registration country and the transport mode lookups. After a confirmed transit graph 21 is only a number.
  */
-export function VehicleGraph({graphId,item,session,registry,busy,row,renderRow,onChange,onQuestion}:{graphId:'18'|'21';item:CompactGraphValue;session:Session;registry:Registry;busy:boolean;row:Entity|undefined;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onQuestion?:(key:string)=>void}) {
+export function VehicleGraph({graphId,item,session,registry,busy,row,renderRow,onChange,onChanges,onQuestion}:{graphId:'18'|'21';item:CompactGraphValue;session:Session;registry:Registry;busy:boolean;row:Entity|undefined;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onChanges:(c:FieldChange[])=>Promise<void>;onQuestion?:(key:string)=>void}) {
   const remote=parseVehicles(item.value);const [list,setList]=useState<Vehicle[]>(remote);const [error,setError]=useState('');const [saving,setSaving]=useState(false);
   const editing=useRef(false);const key=JSON.stringify(remote.map(v=>[v.number,v.trailer]));
   useEffect(()=>{if(!editing.current)setList(parseVehicles(item.value));},[key]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -48,26 +50,34 @@ export function VehicleGraph({graphId,item,session,registry,busy,row,renderRow,o
   const issues=[...new Set(session.validation.errors.filter(e=>e.address===item.address).map(e=>e.message))];const message=error||item.error||issues.join(' ');
   const modeLabel=border?'25':'26';const origin=item.mirrorOf&&item.status==='mirrored'?'Из графы 18':item.status==='manual'?'Введено вручную':item.status==='selected'?'Выбран источник':item.value?'Из документов':'Не заполнено';
   const shortCondition='После транзита указывается только количество ТС (RULE-21-01)';
+  const summary=`${item.value??'—'} · ${modeLabel} = ${String(mode??'—')}`;
   return <div className={`vehicle-graph${message?' has-error':''}`} data-address={item.address}>
-    <div className="field-input"><input className="graph-readonly" readOnly aria-label={`Графа ${graphId}/${modeLabel}: значение`} value={`${item.value??'—'} · ${modeLabel} = ${String(mode??'—')}`}/><SourceButton rows={sourceRows} disabled={busy||saving}/></div>
+    {short?<div className="field-input"><input className="graph-readonly" readOnly aria-label={`Графа ${graphId}/${modeLabel}: значение`} value={summary}/></div>
+      :<GraphEditor label={`Графы ${graphId} и ${modeLabel}`} editLabel={`графы ${graphId} и ${modeLabel}`} value={summary} busy={busy||saving} onSave={changes=>onChanges(changes)} aside={<SourceButton rows={sourceRows} disabled={busy||saving}/>}>
+        <VehicleRecords graphId={graphId} border={border} address={item.address} initial={list} fixedRole={fixedRole} busy={busy||saving}/>
+        {row&&<div className="compact-controls vehicle-lookups">
+          <ConditionalField available={!rail} condition="Для железной дороги страна не указывается (RULE-18-02)">{renderRow('transport.country',row)}</ConditionalField>
+          {renderRow('transport.mode',row)}
+        </div>}
+      </GraphEditor>}
     <div className="compact-meta"><span>{origin}</span>{short&&onQuestion&&<button type="button" className="text-button" onClick={()=>onQuestion('transit')}>Транзит: да · изменить на вкладке «Вопросы»</button>}</div>
     {short&&<label className="vehicle-count">Количество ТС<input type="number" min={0} max={999} aria-label="Количество ТС на границе" defaultValue={/^\d+$/.test(String(item.value??''))?String(item.value):''} key={String(item.value)} disabled={busy||saving} onBlur={e=>{const v=e.target.value.trim();if(v!==String(item.value??''))void save(v);}}/></label>}
-    <ConditionalField available={!short} condition={shortCondition}>
-      <RepeatingGroup title={border?'Активные транспортные средства':'Транспортные средства'} records={short?[]:list} busy={busy||saving}
-        emptyHint={!short&&list.length===0?'Добавьте запись: нажмите «+»':undefined}
-        onAdd={()=>{editing.current=true;setList(old=>[...old,{id:`new-${Date.now()}`,number:'',trailer:false}]);}}
-        onRemove={record=>void save(list.filter(v=>v.id!==record.id))}
-        filled={record=>record.number.trim()!==''} describe={record=>record.number||'новая запись'}>
-        {record=><>
-          <input className="vehicle-number" aria-label={`Номер ТС ${record.number}`.trim()} placeholder="Номер *" value={record.number} disabled={busy||saving} onChange={e=>update(record.id,{number:e.target.value})} onBlur={()=>{if(composeVehicles(list)!==composeVehicles(remote))void save(list);}}/>
-          {!border&&(fixedRole?<span className="vehicle-role">{fixedRole}</span>:<select aria-label={`Роль ТС ${record.number}`.trim()} value={record.trailer?'trailer':'vehicle'} disabled={busy||saving} onChange={e=>{const next=list.map(v=>v.id===record.id?{...v,trailer:e.target.value==='trailer'}:v);setList(next);void save(next);}}><option value="vehicle">Тягач / ТС</option><option value="trailer">Прицеп, полуприцеп</option></select>)}
-        </>}
-      </RepeatingGroup>
-    </ConditionalField>
-    <div className="compact-controls vehicle-lookups">
-      {row&&<ConditionalField available={!short&&!rail} condition={rail?'Для железной дороги страна не указывается (RULE-18-02)':shortCondition}>{renderRow('transport.country',row)}</ConditionalField>}
-      {row&&renderRow('transport.mode',row)}
-    </div>
     <div className="compact-error" role={message?'alert':undefined}>{message&&<span>{message}</span>}</div>
   </div>;
+}
+
+/** The vehicle records under the pencil of graphs 18/21: every edit goes to the editor buffer as the new graph text. */
+function VehicleRecords({graphId,border,address,initial,fixedRole,busy}:{graphId:'18'|'21';border:boolean;address:string;initial:Vehicle[];fixedRole:string|null;busy:boolean}) {
+  const buffer=useGraphEditorBuffer();const [list,setList]=useState<Vehicle[]>(initial);
+  const put=(next:Vehicle[])=>{setList(next);const value=composeVehicles(next);buffer?.put(address,{fieldId:'graph.text',graphId,entityId:null,value},value);};
+  return <RepeatingGroup title={border?'Активные транспортные средства':'Транспортные средства'} records={list} busy={busy}
+    emptyHint={list.length===0?'Добавьте запись: нажмите «+»':undefined}
+    onAdd={()=>setList(old=>[...old,{id:`new-${Date.now()}`,number:'',trailer:false}])}
+    onRemove={record=>put(list.filter(v=>v.id!==record.id))}
+    filled={record=>record.number.trim()!==''} describe={record=>record.number||'новая запись'}>
+    {record=><>
+      <input className="vehicle-number" aria-label={`Номер ТС ${record.number}`.trim()} placeholder="Номер *" value={record.number} disabled={busy} onChange={e=>put(list.map(v=>v.id===record.id?{...v,number:e.target.value}:v))}/>
+      {!border&&(fixedRole?<span className="vehicle-role">{fixedRole}</span>:<select aria-label={`Роль ТС ${record.number}`.trim()} value={record.trailer?'trailer':'vehicle'} disabled={busy} onChange={e=>put(list.map(v=>v.id===record.id?{...v,trailer:e.target.value==='trailer'}:v))}><option value="vehicle">Тягач / ТС</option><option value="trailer">Прицеп, полуприцеп</option></select>)}
+    </>}
+  </RepeatingGroup>;
 }

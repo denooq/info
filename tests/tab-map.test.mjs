@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DOCUMENT_GRAPHS,GOODS_GRAPHS,HEADER_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
+import {DOCUMENT_GRAPHS,GOODS_GRAPHS,RESULT_GRAPHS,TAB_BLOCKS,TABS,tabOfGraph} from '../frontend/tabs.ts';
 
 // The tab map of the MVP is compared with the prod table DT-Structure (copy in resources/registry):
 // tab, block and UI type of every graph. Differences not yet closed by dt40-prod-conformance are listed in PENDING
@@ -19,6 +19,7 @@ function uiOf(graphId,placement) {
   const editor=editors.get(graphId);
   if(!editor)return null;
   if(placement.tab===HIDDEN)return 'UI-10';
+  if(graphId==='7')return 'UI-12';
   // Vehicle records of 18/21 (VehicleGraph, UI-06); 26 and 25 are lookups inside their rows.
   if(['18','21','26','25','40'].includes(graphId))return 'UI-06';
   // Graph 30 and the 35/38 card: requisites, each with its own sources (UI-04).
@@ -42,7 +43,9 @@ function uiOf(graphId,placement) {
 
 /** Where the MVP shows a graph: data-tab blocks, goods blocks, the documents step, the calculation tab or nowhere. */
 function placementOf(graphId) {
-  if(HEADER_GRAPHS.includes(graphId))return {tab:'Шапка страницы',block:'—'};
+  // Graph 7 is the first question of block «По декларации»; graph 1 is not shown (prod DT-01, DT-07 §8).
+  if(graphId==='7')return {tab:tabLabel('questions'),block:'По декларации'};
+  if(graphId==='1')return {tab:HIDDEN,block:'—'};
   if(DOCUMENT_GRAPHS.includes(graphId))return {tab:tabLabel('documents'),block:'—'};
   for(const [tab,blocks] of Object.entries(TAB_BLOCKS))for(const block of blocks)if(block.graphs.includes(graphId))return {tab:tabLabel(tab),block:block.title};
   if(GOODS_GRAPHS.includes(graphId))return {tab:tabLabel('goods'),block:'Товар N'};

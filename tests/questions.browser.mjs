@@ -30,10 +30,10 @@ test('«Вопросы» after the documents: answers open the graph tabs, «Н�
     await container.getByRole('button',{name:/^Источник ответа/}).click();
     await expect(page.getByRole('dialog',{name:/^Источник ответа/}).getByRole('link',{name:'CMR'})).toHaveAttribute('href',/^\/api\/documents\/[0-9a-f]{32}\/file$/);
     await page.keyboard.press('Escape');
-    // DTS: «Нет» by default; 7b and 7c are grey until «Да» in 7a.
+    // DTS: «Нет» by default; 7b and 7c are hidden until «Да» in 7a.
     const dts7a=page.locator('[data-question="dtsRelatedParties"]');const dts7b=page.locator('[data-question="dtsRelationInfluence"]');
     await expect(dts7a.locator('select')).toHaveValue('no');await expect(dts7a.locator('.value-status')).toHaveText('По умолчанию');
-    await expect(dts7b.locator('select')).toBeDisabled();await expect(dts7b).toHaveAttribute('title','Доступно при ответе «Да» на вопрос 7а');
+    await expect(dts7b).toHaveCount(0);
     await expect(page.getByText('Вопросов без ответа: 2')).toBeVisible();
     await answer(page,'delay','Нет');await answer(page,'paid','Неизвестно');
     // «Неизвестно» is an answer: the graph tabs open together; the quota of the goods is asked in graph 39, the calculation stays closed.

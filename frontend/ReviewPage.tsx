@@ -5,8 +5,8 @@ import {GraphTextEditor} from './GraphTextEditor';
 import {SourcePopover} from './SourcePopover';
 import {SourceButton,type SourceRow} from './Controls';
 import {focusReviewIssue,ValidationNotifications} from './ReviewValidation';
-import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
+import {CurrencyRateGraph} from './GraphRateEditor';
 import {ContainerGraph,GoodsBlocks,GraphPopupEditor,LocationInput,MARK_FACTS} from './GraphBlocks';
 import {ConditionalField} from './RepeatingGroup';
 import {VehicleGraph} from './VehicleGraph';
@@ -125,12 +125,9 @@ export function ReviewPage(props:Props) {
     const warning=!!item&&(item.status==='conflict'||session.validation.errors.some(e=>e.address===item.address&&e.code==='SOURCE_CONFLICT'));
     const vehicles=g.id==='18'||g.id==='21';const vehicleRow=vehicles?session.draft.transports.find(row=>row.stage===(g.id==='18'?'arrival':'border')):undefined;
     const card=<GraphCard key={`${g.id}${suffix}`} graph={GRAPH_TITLES[g.id]?{...g,title:GRAPH_TITLES[g.id]}:g} suffix={suffix} number={GRAPH_PAIRS[g.id]} note={GRAPH_NOTES[g.id]} warning={warning}>
-      {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:vehicles?<VehicleGraph key={item.address} graphId={g.id as '18'|'21'} item={item} session={session} registry={registry} busy={busy} row={vehicleRow} renderRow={rowField} onChange={props.onChange} onQuestion={props.onQuestion}/>:<>
+      {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:vehicles?<VehicleGraph key={item.address} graphId={g.id as '18'|'21'} item={item} session={session} registry={registry} busy={busy} row={vehicleRow} renderRow={rowField} onChange={props.onChange} onChanges={props.onChanges} onQuestion={props.onQuestion}/>:<>
         {g.id==='14'&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
-        {g.id==='16'?<p className="graph-country-name">{country?.name??(item.value||'Ожидает данные товаров')}</p>:g.id==='22'?<>{controls(item,goods)}
-          <div className="graph-subrow"><span className="graph-subrow-label">Сумма по счёту</span><input className="graph-readonly" readOnly aria-label="Общая сумма по счёту" value={`${String(session.draft.declaration.invoiceTotal??'—')} ${String(session.draft.declaration.invoiceCurrency??'')}`.trim()}/><span className="muted">сумма граф 42</span></div>
-          {/* Graph 23 is a part of the 22/23 card (DT-22-23 §8): the rate of the currency of graph 22. */}
-          <div id="graph-23" className="graph-subrow rate-part" data-graph-part="23"><span className="graph-subrow-label">Курс</span><GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/></div></>:controls(item,goods)}
+        {g.id==='16'?<><p className="graph-country-name">{country?.name??(item.value||'Ожидает данные товаров')}</p><div className="compact-meta"><span>Заполняет система по графе 34 товаров; несколько стран — «РАЗНЫЕ»</span></div></>:g.id==='22'?<CurrencyRateGraph item={item} inputs={shown(item,item.inputs,goods)} render={fieldRow} session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate} onSave={props.onChanges}/>:controls(item,goods)}
         {text&&!(g.id==='14'&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
         {(g.id==='8'||g.id==='9')&&<SameAs14Note item={item}/>}
         {g.id==='6'&&<p className="graph-hint">0 — для груза навалом, насыпью или наливом</p>}

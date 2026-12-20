@@ -18,6 +18,8 @@ export function DeferralGraph({session,busy,onChange}:{session:Session;busy:bool
   useEffect(()=>setRows(parse(d.deferredDeadlines)),[JSON.stringify(d.deferredDeadlines)]);
   const issues=[...new Set(session.validation.errors.filter(e=>e.address==='graph/48/_'||e.address.startsWith('declaration/_/deferred')).map(e=>e.message))];
   const save=(next:Row[])=>{setRows(next);void onChange({fieldId:'declaration.deferredDeadlines',entityId:null,value:next.map(row=>row.date).filter(Boolean)});};
+  // Graph 48 opens with «Да» to the deferral question and is hidden otherwise.
+  if(!available)return null;
   return <div className={`deferral-graph${issues.length?' has-error':''}`} id="graph-48" data-address="graph/48/_">
     <h3>Отсрочка или рассрочка платежей (графа 48)</h3>
     <ConditionalField available={available} condition="Доступно при решении об отсрочке в графе 44">

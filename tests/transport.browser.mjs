@@ -53,21 +53,23 @@ test('«Перевозка»: 18/26 and 21/25 are vehicle records with the count
     await expect(page.locator('#graph-21 .graph-number')).toHaveText('Графа 21/25');
     await expect(page.locator('#graph-26')).toHaveCount(0);await expect(page.locator('#graph-25')).toHaveCount(0);
     const arrival=page.locator('#graph-18');
-    // The fixture has one vehicle record: change its number, then add a trailer with «+».
-    const numbers=arrival.locator('input.vehicle-number');
+    // The records are under the pencil (DT-18 §8): the fixture has one record; change its number, add a trailer with «+», save.
+    const numbers=arrival.locator('input.vehicle-number');const pencil=arrival.getByRole('button',{name:'Изменить графы 18 и 26'});
+    await expect(numbers).toHaveCount(0);await pencil.click();
     await expect(numbers).toHaveCount(1);
-    await numbers.first().fill('944AKU11');await numbers.first().blur();
-    await expect.poll(async()=>(await draft(page)).transports.find(row=>row.stage==='arrival').registration).toBe('944AKU11');
+    await numbers.first().fill('944AKU11');
     await arrival.getByRole('button',{name:'Добавить: Транспортные средства'}).click();
     await numbers.last().fill('994AQQ11');
     const role=arrival.getByRole('combobox',{name:/^Роль ТС/}).last();
-    if(await role.count())await role.selectOption('trailer');else await numbers.last().blur();
+    if(await role.count())await role.selectOption('trailer');
+    await arrival.getByRole('button',{name:'Сохранить'}).click();
     await expect.poll(async()=>(await draft(page)).graphTexts['graph/18/_']?.value).toMatch(/^2:944AKU11\/994AQQ11/);
     await expect(arrival.locator('.graph-readonly')).toHaveValue(/^2:944AKU11\/994AQQ11.* · 26 = /);
-    await arrival.getByRole('button',{name:'Удалить: 994AQQ11'}).click();
-    await page.getByRole('dialog').getByRole('button',{name:'Удалить'}).click();
+    await pencil.click();await arrival.getByRole('button',{name:'Удалить: 994AQQ11'}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'Удалить'}).click();await arrival.getByRole('button',{name:'Сохранить'}).click();
     await expect.poll(async()=>(await draft(page)).transports.find(row=>row.stage==='arrival').registration).toBe('944AKU11');
     // Graph 21 has no trailer role.
+    await page.locator('#graph-21').getByRole('button',{name:'Изменить графы 21 и 25'}).click();await expect(page.locator('#graph-21 input.vehicle-number')).toHaveCount(1);
     await expect(page.locator('#graph-21').getByRole('combobox',{name:/^Роль ТС/})).toHaveCount(0);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}
@@ -81,14 +83,14 @@ test('«Перевозка»: graph 30 card greys the requisites the kind of pla
     await openTab(page,'transport');
     const card=page.locator('#graph-30');
     await card.getByRole('button',{name:'Изменить графу 30'}).click();
-    const grey=label=>card.locator('fieldset.conditional-field',{hasText:label});
-    // Kind 11 (fixture): the certificate is open, the address and the vehicles are grey with the condition.
-    await expect(grey('Реестровый номер места хранения')).toHaveCount(0);
-    await expect(grey('Адрес местонахождения товаров')).toHaveAttribute('title','Доступно для вида места 99');
-    await expect(grey('Номера транспортных средств хранения')).toHaveAttribute('title','Доступно для вида места 52 «Транспортное средство»');
+    const row=label=>card.locator('.field-row',{hasText:label});
+    // Kind 11 (fixture): the certificate is shown, the address and the vehicles are hidden.
+    await expect(row('Реестровый номер места хранения')).toHaveCount(1);
+    await expect(row('Адрес местонахождения товаров')).toHaveCount(0);
+    await expect(row('Номера транспортных средств хранения')).toHaveCount(0);
     // Choosing 99 in the open card opens the address at once, before saving.
     await pick(page,card.getByRole('combobox',{name:/^Код местонахождения/}),'99',/^99/);
-    await expect(grey('Адрес местонахождения товаров')).toHaveCount(0);
+    await expect(row('Адрес местонахождения товаров')).toHaveCount(1);
     await card.getByRole('textbox',{name:'Адрес местонахождения товаров'}).fill('г. Алматы, ул. Складская, 1');
     await card.getByRole('button',{name:'Сохранить',exact:true}).click();
     await expect(card.locator('input[aria-label="Графа 30: значение"]')).toHaveValue(/^99, .*г\. Алматы, ул\. Складская, 1/);

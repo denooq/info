@@ -16,11 +16,13 @@ async function withPage(run,body){
 
 test('graph 18 records "944AKU11" + trailer "994AQQ11" give "2:944AKU11/994AQQ11, KZ" and "1:944AKU11, KZ" in graph 21',()=>withPage(async page=>{
   await openTab(page,'transport');
+  // The records, the country and graph 26 are under the pencil and saved together.
   const g18=page.locator('#graph-18');const numbers=g18.locator('input.vehicle-number');
-  await numbers.first().fill('944AKU11');await numbers.first().blur();
-  await expect.poll(async()=>(await draft(page)).transports.find(t=>t.stage==='arrival').registration).toBe('944AKU11');
+  await g18.getByRole('button',{name:'Изменить графы 18 и 26'}).click();
+  await numbers.first().fill('944AKU11');
   await g18.getByRole('button',{name:'Добавить: Транспортные средства'}).click();
   await numbers.last().fill('994AQQ11');await g18.getByRole('combobox',{name:/^Роль ТС/}).last().selectOption('trailer');
+  await g18.getByRole('button',{name:'Сохранить'}).click();
   await expect(g18.locator('.graph-readonly')).toHaveValue(/^2:944AKU11\/994AQQ11, KZ · 26 = /);
   await expect(page.locator('#graph-21 .graph-readonly')).toHaveValue(/^1:944AKU11, KZ · 25 = /);
   const arrival=(await draft(page)).transports.find(t=>t.stage==='arrival');
@@ -84,9 +86,9 @@ test('graph 32 is the goods number in the header; graph 39 asks the quota of its
   const goods=(await draft(page)).goods;assert.equal(goods[1].ordinal,2);
   await openTab(page,'costs');
   await expect(page.locator('#section-payment .fact-answer').first()).toContainText('Подтверждение уплаты: Нет');
-  // Graph 48 (7.6): the deferral answer and a grey graph 48 without a deferral.
+  // Graph 48 (7.6): the deferral answer; without a deferral graph 48 is hidden.
   await expect(page.locator('#section-payment .fact-answer').nth(1)).toContainText('Отсрочка или рассрочка: нет');
-  await expect(page.locator('#graph-48 .conditional-field.is-unavailable')).toHaveAttribute('title','Доступно при решении об отсрочке в графе 44');
+  await expect(page.locator('#graph-48')).toHaveCount(0);
 },{goodsCount:2}));
 
 test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one or several containers in block 3 of graph 31',()=>withPage(async page=>{
@@ -97,9 +99,8 @@ test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one 
   await openTab(page,'transport');
   const graph19=page.locator('#graph-19');const value=graph19.locator('input[aria-label="Графа 19: значение"]');
   await expect(value).toHaveValue(/^0 — товар перевозится без контейнера/);
-  // DT-19 §8: without «в контейнере» the group is grey; the flag changes only on «Вопросы».
-  await expect(graph19.locator('fieldset.conditional-field')).toHaveAttribute('title','Доступно, если на вопрос о контейнере ответ «Да»');
-  await expect(graph19.getByRole('button',{name:'Добавить: Контейнеры'})).toBeDisabled();
+  // DT-19 §8: without «в контейнере» the group is hidden; the flag changes only on «Вопросы».
+  await expect(graph19.getByRole('button',{name:'Добавить: Контейнеры'})).toHaveCount(0);
   await graph19.getByRole('button',{name:'Изменить на вкладке «Вопросы»'}).click();
   await page.locator('[data-question="container"] select').selectOption('yes');
   await expect.poll(async()=>(await draft(page)).facts.container?.value).toBe('yes');

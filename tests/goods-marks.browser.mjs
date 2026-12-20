@@ -16,11 +16,9 @@ test('«Товары»: block «Марки и маркировка» of graph 31
     await openTab(page,'goods');
     const block=page.locator('#goods-block-goods-1 .block-marks');
     await expect(block.locator('.block-title')).toHaveText('Марки и маркировка');
-    const stamps=block.locator('fieldset.conditional-field',{hasText:'Акцизные марки'});
-    await expect(stamps).toHaveAttribute('title','Доступно, если товар маркируется акцизными марками');
+    // The fields of a question are hidden until «Да».
+    const input=block.getByRole('textbox',{name:/^Акцизные марки/});await expect(input).toHaveCount(0);
     await block.locator('[data-question="exciseStamps:goods-1"] select').selectOption('yes');
-    await expect(stamps).toHaveCount(0);
-    const input=block.getByRole('textbox',{name:/^Акцизные марки/});
     await input.fill('АА 0000001–0000100, 100');await input.blur();
     await expect.poll(async()=>(await draft(page)).goods[0].exciseStamps).toBe('АА 0000001–0000100, 100');
     await expect(block.locator('.graph-hint')).toHaveText('4. АА 0000001–0000100, 100');

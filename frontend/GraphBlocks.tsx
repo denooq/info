@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {MultiSelect,SearchSelect,type MultiOption,type SelectOption} from './Controls';
 import {useConfirm} from './Modal';
 import type {CompactGraphValue,Entity,FieldChange,GraphBlockValue,Session,Value} from './types';
@@ -31,8 +31,10 @@ export function LockedGraphField({label,editLabel,value,placeholder,busy,childre
  * GraphEditor (pencil) of a composite graph (UI-03): the row shows the graph text; the pencil opens its fields.
  * Edits are kept until «Сохранить», which sends the whole set in one request; «Отмена» drops them and nothing changes.
  */
-export function GraphEditor({label,editLabel,value,busy,onSave,children}:{label:string;editLabel:string;value:string|null;busy:boolean;onSave:(changes:FieldChange[])=>Promise<void>;children:React.ReactNode}) {
-  const [open,setOpen]=useState(false);const [pending,setPending]=useState<Record<string,{change:FieldChange;value:Value}>>({});
+export function GraphEditor({label,editLabel,value,busy,onSave,children,summary,aside,initialOpen=false}:{label:string;editLabel:string;value:string|null;busy:boolean;onSave:(changes:FieldChange[])=>Promise<void>;children:React.ReactNode;summary?:React.ReactNode;aside?:React.ReactNode;initialOpen?:boolean}) {
+  const [open,setOpen]=useState(initialOpen);
+  // A graph that needs input (a missing rate, an empty currency) opens its editor by itself.
+  useEffect(()=>{if(initialOpen)setOpen(true);},[initialOpen]);const [pending,setPending]=useState<Record<string,{change:FieldChange;value:Value}>>({});
   const [error,setError]=useState('');const [saving,setSaving]=useState(false);
   const buffer=useMemo<GraphEditorBuffer>(()=>({value:address=>pending[address]?{value:pending[address].value}:undefined,put:(address,change,next)=>setPending(current=>({...current,[address]:{change,value:next}}))}),[pending]);
   const close=()=>{setPending({});setError('');setOpen(false);};
@@ -43,8 +45,9 @@ export function GraphEditor({label,editLabel,value,busy,onSave,children}:{label:
     try{await onSave(changes);close();}catch(e){setError((e as Error).message);}finally{setSaving(false);}
   }
   return <div className="locked-field graph-editor">
-    <div className="locked-field-value">
-      <input className="graph-readonly" readOnly aria-label={`${label}: значение`} value={value??''} placeholder="не заполнена" title={value??undefined}/>
+    <div className={`locked-field-value${aside?' has-aside':''}`}>
+      {summary?<div className="graph-readonly graph-summary" aria-label={`${label}: значение`}>{summary}</div>:<input className="graph-readonly" readOnly aria-label={`${label}: значение`} value={value??''} placeholder="не заполнена" title={value??undefined}/>}
+      {aside}
       <button type="button" className={`pencil${open?' active':''}`} disabled={busy||open} aria-expanded={open} aria-label={`Изменить ${editLabel}`} title="Изменить" onClick={()=>setOpen(true)}>
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M11.3 1.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4l-8.5 8.5-3.4.9a.5.5 0 0 1-.6-.6l.9-3.4z" fill="currentColor"/></svg>
       </button>

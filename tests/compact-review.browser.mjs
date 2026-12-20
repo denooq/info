@@ -126,12 +126,13 @@ test('compact review uses one desktop column, single values without choice butto
     await page.locator('.tnved-result').click(); await expect(tnvedValue(page,'goods-1')).toHaveValue(/^2915310000 — /);
     // Costs: graph 23 rates.
     await openTab(page, 'costs');
+    await expect(page.locator('#graph-22 .graph-summary')).toContainText('USD 0,3432'); await page.getByRole('button', { name: 'Изменить графы 22 и 23' }).click();
     const usdRate = page.getByLabel('Курс USD к KZT');
     await expect(usdRate).toHaveValue('0.3432'); assert.equal(await page.locator('#graph-23').getByText('Кратность', { exact: true }).count(), 0);
     await page.setViewportSize({ width: 1280, height: 960 });
     const rateRows = page.locator('#graph-23 .graph-rate-row'); await expect(rateRows).toHaveCount(2);
     const [cnyBox, usdBox] = await Promise.all([rateRows.nth(0).boundingBox(), rateRows.nth(1).boundingBox()]); assert.ok(Math.abs(cnyBox.y - usdBox.y) < 2, 'rates share one line');
-    await expect(page.locator('#graph-23 .graph-rate-source')).toHaveText('НБРК на 23.11.2026'); assert.equal(await page.locator('#graph-23').getByText('НБРК', { exact: false }).count(), 1);
+    await expect(page.locator('#graph-23 .graph-rate-source')).toHaveText('НБРК на 23.11.2026'); assert.equal(await page.locator('#graph-23 .graph-rates').getByText('НБРК', { exact: false }).count(), 1);
     await page.setViewportSize({ width: 1440, height: 960 });
     // The NBK rate needs no confirmation and is read-only; a manual rate only after a source failure, with a reason.
     await expect(usdRate).toHaveAttribute('readonly', ''); await expect(page.getByLabel('Обоснование курса USD')).toHaveCount(0);

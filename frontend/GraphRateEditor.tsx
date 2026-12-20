@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
-import type {Session} from './types';
-import {displayDate,neededCurrencies,perUnit} from './rates';
+import type {CompactGraphValue,FieldChange,Session} from './types';
+import {displayDate,formatRate,neededCurrencies,perUnit} from './rates';
+import {GraphEditor} from './GraphBlocks';
 import {Notification,focusElement} from './Notification';
 
 /**
@@ -31,4 +32,32 @@ export function GraphRateEditor({session,busy,loading,error,onManual}:{session:S
       {saveErrors[currency]&&<Notification kind="error" id={`rate-${currency}|${saveErrors[currency]}`} onOpen={()=>focusElement(official?'':`rate-reason-${currency}`)}><b>Графа 23, курс {currency}. </b>{saveErrors[currency]}</Notification>}
     </div>;
   })}{allOfficial&&<small className="graph-rate-source">{officialDate?`НБРК на ${officialDate}`:'НБРК'}</small>}{loading&&<p className="muted">Получаем курсы НБРК…</p>}{error&&<Notification kind="error" id={`rates|${error}`}><b>Курсы НБРК. </b>{error}</Notification>}</div>;
+}
+
+type Input=CompactGraphValue['inputs'][number];
+
+/**
+ * Graphs 22 and 23 (DT-22-23 §8): the card shows the currency, the invoice total and the rates as text;
+ * the pencil opens the separate fields — currency, total (sum of graphs 42) and the rate of each needed currency.
+ * The panel is open from the start when a rate is missing, so that it can be typed by hand.
+ */
+export function CurrencyRateGraph({item,inputs,render,session,busy,loading,error,onManual,onSave}:{item:CompactGraphValue;inputs:Input[];render:(input:Input)=>React.ReactNode;session:Session;busy:boolean;loading:boolean;error:string;onManual:(currency:string,value:string,reason:string)=>Promise<void>;onSave:(changes:FieldChange[])=>Promise<void>}) {
+  const declaration=session.draft.declaration;const currency=String(declaration.invoiceCurrency??'').trim();
+  const total=`${String(declaration.invoiceTotal??'—')} ${currency}`.trim();
+  const rates=neededCurrencies(session.draft).map(code=>{const quote=session.draft.rates.find(rate=>String(rate.currency).toUpperCase()===code);
+    return {code,value:formatRate(perUnit(quote?.value,quote?.nominal)),manual:!!quote&&session.draft.fieldStates[`rate/${quote.id}/value`]?.status==='manual',date:displayDate(quote?.date)};});
+  const missing=rates.some(rate=>rate.value==='');const date=rates.find(rate=>rate.date)?.date??'';
+  const summary=<>
+    <span className="graph-summary-line"><b>{currency||'Валюта не выбрана'}</b><span>сумма по счёту {total}</span></span>
+    <span className="graph-summary-line" data-graph-part="23">{rates.length===0?<span>1 KZT = 1 KZT</span>:rates.map(rate=><span key={rate.code} className={rate.value===''?'is-missing':rate.manual?'is-manual':''}>{rate.value===''?`${rate.code} — нет курса`:`${rate.code} ${rate.value}${rate.manual?' (вручную)':''}`}</span>)}
+      {rates.length>0&&!missing&&<small>KZT{rates.every(rate=>!rate.manual)?`, НБРК${date?` на ${date}`:''}`:date?`, на ${date}`:""}</small>}{loading&&<small>получаем курсы НБРК…</small>}</span>
+  </>;
+  return <div id="graph-23" className="rate-part currency-rate-graph">
+    <GraphEditor label="Графы 22 и 23" editLabel="графы 22 и 23" value={null} summary={summary} busy={busy} onSave={onSave} initialOpen={(missing&&!loading)||!currency}>
+      <div className="compact-controls">{inputs.map(render)}</div>
+      <div className="graph-subrow"><span className="graph-subrow-label">Сумма по счёту</span><input className="graph-readonly" readOnly aria-label="Общая сумма по счёту" value={total}/><span className="muted">сумма граф 42</span></div>
+      <div className="graph-subrow"><span className="graph-subrow-label">Курс</span><GraphRateEditor session={session} busy={busy} loading={loading} error="" onManual={onManual}/></div>
+    </GraphEditor>
+    {error&&<Notification kind="error" id={`rates-summary|${error}`}><b>Курсы НБРК. </b>{error}</Notification>}
+  </div>;
 }
