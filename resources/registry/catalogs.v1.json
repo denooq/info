@@ -2143,7 +2143,8 @@
     "container.lengthCode": "containerLengths",
     "container.sizeCode": "containerSizes",
     "container.typeCode": "containerTypes",
-    "declaration.referenceNumber": "features"
+    "declaration.referenceNumber": "features",
+    "declaration.locationTransportMode": "transportModes"
   },
   "preferenceFile": "preferences_36.json",
   "containerFile": "containers_31.json"

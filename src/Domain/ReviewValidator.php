@@ -101,6 +101,8 @@ final class ReviewValidator
         $meta=$state['draft']['fieldStates'][$address]??[];$value=$row[$field['key']]??null;
         if(Conditions::missing($value)||$value===GraphProjection::UNAVAILABLE){
             if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($target,$graphId,'CONFLICT','Выберите источник или подтвердите значение в этой графе.');
+            // VAL-30-01: the requisite that the kind of goods location needs (certificate, address or vehicles).
+            if($required&&$graphId==='30'&&is_array($field['requiredWhen'])){$this->error($target,$graphId,'REQUIRED','Заполните сведения о месте, доступном для контроля: '.mb_strtolower($field['label']).'.',false,'VAL-30-01');return;}
             if($required)$this->error($target,$graphId,'REQUIRED','Заполните обязательное значение графы.');return;}
         foreach((new Normalizer())->issues($field,$value) as $message) {
             $catalog=Registry::resource('catalogs')['fieldCatalogs'][$field['id']]??null;
