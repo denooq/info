@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {graphServer} from './support/graph-server.mjs';
+import {chooseTnved,tnvedValue} from './support/tnved.mjs';
 import {openTab} from './support/tabs.mjs';
 
 async function seed(page,body={goodsCount:1}){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async b=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify(b)});if(!response.ok)throw Error(await response.text());},body);await page.reload();await page.locator('#graph-2').waitFor();}
@@ -28,7 +29,7 @@ test('graph 18 records "944AKU11" + trailer "994AQQ11" give "2:944AKU11/994AQQ11
 
 test('graph 41 offers the other allowed unit in the pencil editor; the change clears the quantity',()=>withPage(async page=>{
   await openTab(page,'goods');
-  const code=page.locator('[data-address="goods/goods-1/commodityCode"] textarea');await code.fill('3702319100');await code.blur();
+  await chooseTnved(page,'goods-1','3702319100');
   const quantity=page.locator('#graph-41 [data-address$="/additionalQuantity"] textarea');
   const value=page.locator('#graph-41 input[aria-label="Графа 41: значение"]');
   await expect(value).toHaveValue(/\/796$/);
@@ -135,7 +136,7 @@ test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one 
 test('graph 31 shows the blocks «Описание», «Упаковка», «Контейнер» top to bottom; the pencil opens the block fields',()=>withPage(async page=>{
   await openTab(page,'goods');
   const graph=page.locator('#goods-block-goods-1 [id^="graph-31"]');
-  await expect(graph.locator('.block-title')).toHaveText(['Описание','Упаковка','Контейнер']);
+  await expect(graph.locator('.block-title')).toHaveText(['Описание','Упаковка','Контейнер','Марки и маркировка']);
   await expect(page.getByText('Состав товара')).toHaveCount(0);
   const pencil=graph.getByRole('button',{name:'Изменить блок «Упаковка»'});
   await expect(pencil).toBeVisible();

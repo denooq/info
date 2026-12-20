@@ -24,11 +24,21 @@ final class Facts
         'paid' => ['level' => 'declaration', 'question' => 'Есть подтверждение уплаты платежей?', 'graphs' => ['B'], 'options' => self::YES_NO_UNKNOWN],
         'transit' => ['level' => 'declaration', 'question' => 'Был ли транзит непосредственно перед текущим помещением?', 'graphs' => ['21'], 'options' => self::YES_NO_UNKNOWN],
         'quota' => ['level' => 'goods', 'question' => 'Нужна квота на этот товар?', 'graphs' => ['39'], 'options' => self::YES_NO_UNKNOWN],
+        // Graph 31 subfields 31.4, 31.13, 31.15 (DT-Facts §6): answered in block «Марки и маркировка» of the goods item.
+        'exciseStamps' => ['level' => 'goods', 'question' => 'Товар маркируется акцизными марками или учётно-контрольными знаками?', 'graphs' => ['31'], 'options' => self::YES_NO_UNKNOWN],
+        'marking' => ['level' => 'goods', 'question' => 'Товар подлежит маркировке средствами идентификации?', 'graphs' => ['31'], 'options' => self::YES_NO_UNKNOWN],
+        'traceable' => ['level' => 'goods', 'question' => 'Товар подлежит прослеживаемости?', 'graphs' => ['31'], 'options' => self::YES_NO_UNKNOWN],
     ];
 
     /** DTS questionnaire 7a–9b (DT-DTS): «Нет» by default; 7b and 7c only after «Да» in 7a. */
     public const DTS = ['dtsRelatedParties' => '7а', 'dtsRelationInfluence' => '7б', 'dtsCloseToTestValue' => '7в', 'dtsBuyerRestrictions' => '8а', 'dtsSaleConditions' => '8б', 'dtsRoyalties' => '9а', 'dtsResaleProceeds' => '9б'];
     public const DTS_FOLLOW_UPS = ['dtsRelationInfluence', 'dtsCloseToTestValue'];
+
+    /** Goods facts of graph 31 => the goods flag that opens the subfield. */
+    public const GOODS_SUBFIELDS = ['exciseStamps' => 'hasExciseStamps', 'marking' => 'hasMarking', 'traceable' => 'isTraceable'];
+    /** Subfields that an answer other than «Да» excludes. */
+    private const SUBFIELD_VALUES = ['exciseStamps' => ['exciseStamps'], 'marking' => ['markingCodes'], 'traceable' => ['traceQuantity', 'traceUnit']];
+    private const SUBFIELD_TITLES = ['exciseStamps' => 'Графа 31 · акцизные марки', 'marking' => 'Графа 31 · коды маркировки', 'traceable' => 'Графа 31 · прослеживаемость'];
 
     public static function key(string $fact, ?string $goodsId = null): string { return $goodsId === null ? $fact : $fact . ':' . $goodsId; }
 
@@ -86,6 +96,14 @@ final class Facts
             $quota = self::value($draft, 'quota', $goods['id']);
             $draft['goods'][$index]['hasQuota'] = $quota === 'yes' ? true : ($quota === 'no' ? false : null);
             $draft['fieldStates'][Draft::address('goods', $goods['id'], 'hasQuota')] = self::meta($draft, self::key('quota', $goods['id']));
+            foreach (self::GOODS_SUBFIELDS as $fact => $key) {
+                // Without lists of excise, marked and traceable goods the answer is «Нет» by default; the user may change it.
+                $answer = self::answer($draft, self::key($fact, $goods['id']));
+                if ($answer === null) $draft['facts'][self::key($fact, $goods['id'])] = $answer = ['value' => 'no', 'source' => 'default', 'evidenceIds' => []];
+                $draft['goods'][$index][$key] = $answer['value'] === 'yes';
+                // A default answer is a profile value: the item stays empty for the merger until documents fill it.
+                $draft['fieldStates'][Draft::address('goods', $goods['id'], $key)] = ($answer['source'] ?? null) === 'default' ? DeclarationDate::meta('profile') : self::meta($draft, self::key($fact, $goods['id']));
+            }
         }
         $paid = self::value($draft, 'paid');
         $draft['declaration']['paymentFactsAvailable'] = $paid === 'yes' ? true : ($paid === 'no' ? false : null);
@@ -137,6 +155,9 @@ final class Facts
         if ($key === 'container' && $value !== 'yes' && ((array) ($draft['declaration']['containerNumbers'] ?? []) !== [] || ($draft['containers'] ?? []) !== []))
             return ['Графа 19 · Контейнер', 'Графа 31 · блок 3 «Контейнеры»'];
         if ($key === 'paid' && $value !== 'yes' && ($draft['payments'] ?? []) !== []) return ['Графа B · сведения об уплате'];
+        [$fact, $goodsId] = array_pad(explode(':', $key, 2), 2, null);
+        if ($goodsId !== null && isset(self::SUBFIELD_VALUES[$fact]) && $value !== 'yes')
+            foreach ($draft['goods'] as $goods) if ($goods['id'] === $goodsId) foreach (self::SUBFIELD_VALUES[$fact] as $field) if (!Conditions::missing($goods[$field] ?? null)) return [self::SUBFIELD_TITLES[$fact]];
         return [];
     }
 
@@ -164,6 +185,9 @@ final class Facts
             foreach (array_keys($draft['fieldStates']) as $address) if (str_starts_with($address, 'container/') || preg_match('#^(declaration/_/container(Numbers|Sizes)|goods/[^/]+/container(Numbers|Loads))$#', $address)) $draft['fieldStates'][$address] = DeclarationDate::meta('manual');
         }
         if ($excluded !== [] && $key === 'paid') $draft['payments'] = [];
+        [$fact, $goodsId] = array_pad(explode(':', $key, 2), 2, null);
+        if ($excluded !== [] && $goodsId !== null && isset(self::SUBFIELD_VALUES[$fact]))
+            foreach ($draft['goods'] as $index => $goods) if ($goods['id'] === $goodsId) foreach (self::SUBFIELD_VALUES[$fact] as $field) { $draft['goods'][$index][$field] = null; $draft['fieldStates'][Draft::address('goods', $goodsId, $field)] = DeclarationDate::meta('manual'); }
         $draft['facts'][$key] = ['value' => $value, 'source' => 'user', 'evidenceIds' => []];
         $state['draft'] = $draft;
         return $state;

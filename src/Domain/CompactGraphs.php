@@ -58,6 +58,7 @@ final class CompactGraphs
                 $result[] = ['graphId'=>$graph['id'],'entityId'=>$id,'address'=>$address,'kind'=>$editor['editorKind'],'value'=>$value,'status'=>$status,'origin'=>$origin,'mirrorOf'=>null,'evidenceIds'=>$evidence,'inputs'=>$inputs,'choices'=>$choices,'error'=>$saved['error'] ?? null];
                 if ($editor['editorKind'] === 'popup-fields') $result[array_key_last($result)]['popupInputs'] = $popup;
                 if ($graph['id'] === '19') $result[array_key_last($result)]['hint'] = Graph31::containerFlagText($draft);
+                if ($graph['id'] === '33' && $goods !== null) $result[array_key_last($result)]['tnved'] = self::tnvedRows($state, $goods);
                 if ($editor['editorKind'] === 'blocks') {
                     $blocks = $this->blocks($draft, $editor, $goods ?? []);
                     // Graph 31 waits only for the description; packaging and containers have their own checks.
@@ -154,7 +155,7 @@ final class CompactGraphs
                 $address = Draft::address('goods', $goods['id'] ?? null, $field['key']);
                 $inputs[] = ['fieldId'=>$fieldId,'entityId'=>$goods['id'] ?? null,'address'=>$address,'value'=>$draft['invalidInputs'][$address]['raw'] ?? $goods[$field['key']] ?? null,'required'=>Conditions::evaluate($field['requiredWhen'], $goods),'label'=>$field['label']];
             }
-            $value = match ($block['id']) { 'description' => Graph31::descriptionText($goods), 'packaging' => trim(Graph31::packagingText($draft, $goods) . (($tara = Graph31::taraText($draft, $goods)) !== '' ? ' 2.1. ' . $tara : '')), default => Graph31::containerText($draft, $goods) };
+            $value = match ($block['id']) { 'description' => Graph31::descriptionText($goods), 'packaging' => trim(Graph31::packagingText($draft, $goods) . (($tara = Graph31::taraText($draft, $goods)) !== '' ? ' 2.1. ' . $tara : '')), 'marks' => Graph31::marksText($goods), default => Graph31::containerText($draft, $goods) };
             $item = ['id'=>$block['id'],'title'=>$block['title'],'value'=>$value === '' ? null : $value,'inputs'=>$inputs];
             if ($block['id'] === 'packaging') $item['packages'] = Graph31::packages($draft, (string) ($goods['id'] ?? ''));
             if ($block['id'] === 'container') {
@@ -246,6 +247,41 @@ final class CompactGraphs
         };
         $parts = array_values(array_filter([$code, $value('locationOfficeCode'), ...$requisites], static fn(string $part): bool => $part !== ''));
         return $parts === [] ? null : implode(', ', $parts);
+    }
+
+    /**
+     * Graph 33 (UI-11, DT-TNVED «Карандаш»): up to five codes — the current one and the codes the documents propose —
+     * with the full name, the reason, the duty rule and the additional units of the catalogue, and the official source.
+     * @return list<array<string,mixed>>
+     */
+    public static function tnvedRows(array $state, array $goods): array
+    {
+        $address = Draft::address('goods', $goods['id'], 'commodityCode');
+        $current = is_string($goods['commodityCode'] ?? null) ? $goods['commodityCode'] : null;
+        $meta = $state['draft']['fieldStates'][$address] ?? [];
+        $names = static function (array $evidenceIds) use ($state): string {
+            $files = [];
+            foreach ($evidenceIds as $id) { $name = $state['evidence'][$id]['documentName'] ?? null; if (is_string($name) && !in_array($name, $files, true)) $files[] = $name; }
+            return $files === [] ? '' : 'Код в документе: ' . implode(', ', $files);
+        };
+        $rows = [];
+        $add = static function (string $code, ?string $candidateId, array $evidenceIds, string $reason) use (&$rows, $current): void {
+            if (isset($rows[$code]) || count($rows) >= 5) return;
+            $entry = (new TnvedCatalogue())->entry($code);
+            $tariff = $entry === null ? null : (new TariffCatalogue())->get($code);
+            $rule = $tariff['duty']['base_rule'] ?? null;
+            $rows[$code] = ['code' => $code, 'candidateId' => $candidateId, 'current' => $code === $current, 'valid' => $entry !== null,
+                'fullName' => $entry['fullName'] ?? 'Кода нет в действующем справочнике ТН ВЭД', 'reason' => $reason, 'confidence' => null,
+                'rate' => is_array($rule) ? TariffEngine::describe($rule) : ($tariff['duty']['raw_text'] ?? null),
+                'units' => implode(', ', $tariff['units']['additional_unit_symbols'] ?? []) ?: null,
+                'sourceUrl' => $entry['sourceUrl'] ?? null, 'page' => $entry['page'] ?? null, 'evidenceIds' => array_values($evidenceIds)];
+        };
+        if ($current !== null) $add($current, $meta['candidateId'] ?? null, $meta['evidenceIds'] ?? [], match ($meta['status'] ?? null) { 'manual', 'selected' => 'Выбран пользователем', default => $names($meta['evidenceIds'] ?? []) ?: 'Подобран системой' });
+        foreach ($state['candidates'] ?? [] as $candidate) {
+            if (($candidate['address'] ?? null) !== $address || !($candidate['valid'] ?? false) || !is_string($candidate['value'] ?? null)) continue;
+            $add($candidate['value'], $candidate['id'], $candidate['evidenceIds'] ?? [], $names($candidate['evidenceIds'] ?? []) ?: 'Предложен при распознавании');
+        }
+        return array_values($rows);
     }
 
     public static function borderFromArrival(array $draft): ?string

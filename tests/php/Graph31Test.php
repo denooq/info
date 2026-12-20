@@ -155,12 +155,12 @@ test('package rows are seeded once from the document names and the graph 31 text
     same([], $s['draft']['packages']);
 });
 
-test('graph 31 is projected as three blocks; it waits only for the description', function (): void {
+test('graph 31 is projected as four blocks (marks included); it waits only for the description', function (): void {
     $s = completeDraftState();
     $item = graph31Item($s, '31', 'goods-1');
     same('blocks', $item['kind']);
-    same(['description', 'packaging', 'container'], array_column($item['blocks'], 'id'));
-    same(['Описание', 'Упаковка', 'Контейнер'], array_column($item['blocks'], 'title'));
+    same(['description', 'packaging', 'container', 'marks'], array_column($item['blocks'], 'id'));
+    same(['Описание', 'Упаковка', 'Контейнер', 'Марки и маркировка'], array_column($item['blocks'], 'title'));
     same(Graph31::NO_CONTAINER, $item['blocks'][2]['value']);
     $s['draft']['goods'][0]['description'] = null;
     same('missing', graph31Item($s, '31', 'goods-1')['status']);

@@ -635,7 +635,11 @@
         "package.code",
         "package.quantity",
         "goods.containerNumbers",
-        "goods.containerLoads"
+        "goods.containerLoads",
+        "goods.exciseStamps",
+        "goods.markingCodes",
+        "goods.traceQuantity",
+        "goods.traceUnit"
       ],
       "textBinding": null,
       "requiredWhen": true,
@@ -680,6 +684,16 @@
           "id": "container",
           "title": "Контейнер",
           "fields": []
+        },
+        {
+          "id": "marks",
+          "title": "Марки и маркировка",
+          "fields": [
+            "goods.exciseStamps",
+            "goods.markingCodes",
+            "goods.traceQuantity",
+            "goods.traceUnit"
+          ]
         }
       ]
     },

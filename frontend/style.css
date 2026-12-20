@@ -696,3 +696,14 @@ input[type=checkbox] { accent-color: #245cf2; width: 16px; height: 16px; flex-sh
 /* Graph 19 (DT-19 §8): «Номер контейнера *» and the wider lookup «Тип и размер» in one record. */
 .container-graph .package-section .package-row{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 30px;align-items:center}
 .container-graph .repeating-row .search-select input{width:100%}
+/* Graph 31, block «Марки и маркировка»: a question per kind of marks and the subfields it opens. */
+.marks-block { display: grid; gap: 10px; min-width: 0; }
+.marks-fact { display: grid; gap: 6px; min-width: 0; }
+@media (max-width: 600px) { .graph-row .marks-block .field-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+/* Graph 33 (UI-11): read-only code with a pencil; the panel holds the candidate table and the catalogue search. */
+.tnved-graph { display: grid; gap: 4px; min-width: 0; }
+.tnved-editor { display: grid; gap: 8px; min-width: 0; overflow-x: auto; padding: 8px; border: 1px solid #dedede; background: #fafafa; }
+.tnved-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tnved-table th, .tnved-table td { padding: 4px 6px; border-bottom: 1px solid #e6e6e6; text-align: left; vertical-align: top; }
+.tnved-table th { color: #666; font-weight: 600; white-space: nowrap; }
+.tnved-table tr.is-current td { background: #eef3ff; }

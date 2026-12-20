@@ -1,7 +1,7 @@
 import {useMemo,useState} from 'react';
 import {MultiSelect,SearchSelect,type MultiOption,type SelectOption} from './Controls';
 import {useConfirm} from './Modal';
-import type {CompactGraphValue,Entity,FieldChange,Session,Value} from './types';
+import type {CompactGraphValue,Entity,FieldChange,GraphBlockValue,Session,Value} from './types';
 import {FieldError,Notification} from './Notification';
 import {GraphEditorContext,useGraphEditorBuffer,type GraphEditorBuffer} from './GraphEditorBuffer';
 import {ConditionalField,RepeatingGroup} from './RepeatingGroup';
@@ -144,12 +144,12 @@ function ContainerNumber({row,busy,onSave}:{row:Entity;busy:boolean;onSave:(valu
 }
 
 /** Graph 31: blocks «Описание», «Упаковка», «Контейнер» one under another, each a locked field with its own fields. */
-export function GoodsBlocks({item,goods,busy,issues,render,renderRow,onChange,onEntity}:{item:CompactGraphValue;goods:Entity;busy:boolean;issues:Issue[];render:Render;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
+export function GoodsBlocks({item,goods,busy,issues,render,renderRow,renderMarks,onChange,onEntity}:{item:CompactGraphValue;goods:Entity;busy:boolean;issues:Issue[];render:Render;renderRow:(fieldId:string,row:Entity)=>React.ReactNode;renderMarks?:(block:GraphBlockValue)=>React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onEntity:EntityAction}) {
   const blocks=item.blocks??[];
   return <div className="goods-blocks-31">
     {blocks.map(block=><div className={`graph-block-31 block-${block.id}`} key={block.id}>
       <span className="block-title">{block.title}</span>
-      {block.id==='container'
+      {block.id==='marks'&&renderMarks?renderMarks(block):block.id==='container'
         ?<ContainerBlock block={block} goods={goods} busy={busy} onChange={onChange}/>
         :<LockedGraphField label={`${block.title} (графа 31)`} editLabel={`блок «${block.title}»`} value={block.value} busy={busy} openWhenEmpty={block.id==='description'}>
           {block.id==='packaging'
@@ -244,3 +244,10 @@ export function LocationInput({input,savedCode,render}:{input:Input;savedCode:st
   const {available,condition}=locationAvailability(input.fieldId,code);
   return <ConditionalField key={input.address} available={available} condition={condition}>{render(input)}</ConditionalField>;
 }
+
+/** Subfields of block «Марки и маркировка» opened by each goods question (DT-31 §2, DT-Facts §6). */
+export const MARK_FACTS:{fact:string;fields:string[];condition:string}[]=[
+  {fact:'exciseStamps',fields:['goods.exciseStamps'],condition:'Доступно, если товар маркируется акцизными марками'},
+  {fact:'marking',fields:['goods.markingCodes'],condition:'Доступно, если товар подлежит маркировке'},
+  {fact:'traceable',fields:['goods.traceQuantity','goods.traceUnit'],condition:'Доступно, если товар подлежит прослеживаемости'},
+];

@@ -329,10 +329,32 @@ final class Graph31
     }
 
     /** The whole graph 31 text: «1. описание 2. места и упаковка 2.1. тара 3. контейнеры» (3 only when graph 19 = 1). */
+    /**
+     * Subfields 31.4 (excise stamps), 31.13 (marking codes) and 31.15 (traceability quantity and unit), each only when
+     * its goods question is answered «Да» (DT-31 §2, DT-Goods «Остальные части»). @return array<string,string>
+     */
+    public static function marks(array $goods): array
+    {
+        $text = static fn($value): string => is_string($value) || is_int($value) || is_float($value) ? trim(preg_replace('/\s+/u', ' ', (string) $value) ?? '') : '';
+        $result = [];
+        if (($goods['hasExciseStamps'] ?? false) === true && $text($goods['exciseStamps'] ?? null) !== '') $result['4'] = $text($goods['exciseStamps']);
+        if (($goods['hasMarking'] ?? false) === true && $text($goods['markingCodes'] ?? null) !== '') $result['13'] = $text($goods['markingCodes']);
+        if (($goods['isTraceable'] ?? false) === true && $text($goods['traceQuantity'] ?? null) !== '') $result['15'] = trim($text($goods['traceQuantity']) . ' ' . $text($goods['traceUnit'] ?? null));
+        return $result;
+    }
+
+    public static function marksText(array $goods): string
+    {
+        $parts = [];
+        foreach (self::marks($goods) as $number => $text) $parts[] = $number . '. ' . $text;
+        return implode(' ', $parts);
+    }
+
     public static function text(array $draft, array $goods): string
     {
         $blocks = ['1' => self::descriptionText($goods), '2' => self::packagingText($draft, $goods), '2.1' => self::taraText($draft, $goods)];
         if (self::containerFlag($draft) === '1') $blocks['3'] = self::containerText($draft, $goods);
+        foreach (self::marks($goods) as $number => $text) $blocks[$number] = $text;
         $parts = [];
         foreach ($blocks as $number => $text) if ($text !== '') $parts[] = $number . '. ' . $text;
         return implode(' ', $parts);
