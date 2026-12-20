@@ -11,7 +11,7 @@ final class ReviewValidator
     public const CALCULATION_GRAPHS=['6','22','23','31','33','34','35','36','38','41','42'];
     /** Pseudo graph of the DTS questionnaire: its answers define the valuation method, so they block calculation. */
     public const DTS_GRAPH='DTS';
-    /** Pseudo graph of the «Вопросы» tab: a question without an answer closes «Расчёт и печать». */
+    /** Pseudo graph of the «Опросник» tab: a question without an answer closes «Расчёт и печать». */
     public const FACTS_GRAPH='FACTS';
     private array $errors=[];
 
@@ -208,7 +208,7 @@ final class ReviewValidator
     }
 
     /**
-     * Facts of the «Вопросы» tab (prod DT-Facts, section 7): a question without an answer and the answer «Неизвестно» both
+     * Facts of the «Опросник» tab (prod DT-Facts, section 7): a question without an answer and the answer «Неизвестно» both
      * close «Расчёт и печать»; «Неизвестно» puts the dependent graph to REVIEW until the answer changes.
      */
     private function facts(array $draft):void
@@ -217,9 +217,9 @@ final class ReviewValidator
             [$fact,$goodsId]=array_pad(explode(':',$key,2),2,null);$index=$goodsId===null?false:array_search($goodsId,array_column($draft['goods'],'id'),true);
             // A goods question is answered in its graph on «Товары»: the quota in graph 39, the marks questions in graph 31.
             if($goodsId!==null){$graph=Facts::DEFINITIONS[$fact]['graphs'][0]??'39';$this->error($graph==='39'?'goods/'.$goodsId.'/hasQuota':'graph/'.$graph.'/'.$goodsId,$graph,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» в графе '.$graph.'.',true);continue;}
-            $this->error('fact/'.$key,self::FACTS_GRAPH,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» на вкладке «Вопросы».');
+            $this->error('fact/'.$key,self::FACTS_GRAPH,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» на вкладке «Опросник».');
         }
-        $unknown=fn(string $what):string=>$what.': ответ «Неизвестно». Уточните ответ на вкладке «Вопросы».';
+        $unknown=fn(string $what):string=>$what.': ответ «Неизвестно». Уточните ответ на вкладке «Опросник».';
         if(Facts::value($draft,'container')==='unknown')$this->error('graph/19/_','19','FACT_UNKNOWN',$unknown('Пересечение границы в контейнере'),true);
         // VAL-19-01: the answer is not «в контейнере» but containers are still listed.
         if(Facts::value($draft,'container')!==null&&Facts::value($draft,'container')!=='yes'&&(($draft['containers']??[])!==[]||(array)($draft['declaration']['containerNumbers']??[])!==[]))$this->error('graph/19/_','19','CONTAINER_EXCLUDED','Проверьте способ перевозки и привязки контейнеров',false,'VAL-19-01');

@@ -7,15 +7,15 @@ import {graphServer} from './support/graph-server.mjs';
 async function seed(page,body){await page.goto('/');await page.getByRole('button',{name:'Открыть',exact:true}).click();await page.getByRole('button',{name:'Выбрать документы',exact:true}).waitFor();await page.evaluate(async body=>{const s=await(await fetch('/api/session')).json();const response=await fetch('/fixture/seed',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrfToken},body:JSON.stringify(body)});if(!response.ok)throw Error(await response.text());},body);await page.reload();}
 const draft=page=>page.evaluate(async()=>(await(await fetch('/api/session')).json()).draft);
 
-test('graph 1 is hidden; graph 7 is one list «Нет» or a code on «Вопросы» with a Modal on «Нет»',async()=>{
+test('graph 1 is hidden; graph 7 is one list «Нет» or a code on «Опросник» with a Modal on «Нет»',async()=>{
   const server=await graphServer();const browser=await chromium.launch({channel:'msedge',headless:true,timeout:10000});
   try{
     const page=await newPage(browser,{baseURL:server.base,viewport:{width:1440,height:960}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await seed(page,{goodsCount:1});
     // Graph 1 is not shown: the MVP declares IM 40 ЭД only.
     await expect(page.locator('#header-procedure')).toHaveCount(0);
-    // Graph 7 (DT-07) is one list on «Вопросы»: «Нет» by default or a feature code.
-    await page.getByRole('tab',{name:'Вопросы'}).click();
+    // Graph 7 (DT-07) is one list on «Опросник»: «Нет» by default or a feature code.
+    await page.getByRole('tab',{name:'Опросник'}).click();
     const feature=page.locator('[data-graph="7"] input[role="combobox"]');
     await expect(feature).toHaveValue('Нет');
     await feature.click();await page.getByRole('option',{name:/^ПТД · /}).click();

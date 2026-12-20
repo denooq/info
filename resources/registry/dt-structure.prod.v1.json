@@ -1,6 +1,6 @@
 {
  "version": 1,
- "source": "customs-platform docs/forms/dt/DT-Structure.md @ b33bf49",
+ "source": "customs-platform docs/forms/dt/DT-Structure.md @ d56d2b7",
  "note": "Copy of the prod tab map (tab, block, UI type per graph). Refresh from the prod table; tests/tab-map.test.mjs compares the MVP with it.",
  "rows": [
   {
@@ -18,7 +18,7 @@
    "graphs": [
     "7"
    ],
-   "tab": "Вопросы",
+   "tab": "Опросник",
    "block": "По декларации",
    "name": "Справочный номер",
    "level": "шапка",
@@ -49,12 +49,12 @@
   },
   {
    "key": "Словарь фактов",
-   "tab": "Вопросы",
+   "tab": "Опросник",
    "block": "По декларации; таможенная стоимость",
    "name": "Вопросы о фактах, которых нет в документах, и опросник ДТС",
    "level": "ДТ и товары",
    "ui": "UI-12",
-   "file": "DT-Facts.md#7-вкладка-вопросы"
+   "file": "DT-Facts.md#7-вкладка-опросник"
   },
   {
    "graphs": [

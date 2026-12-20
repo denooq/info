@@ -60,7 +60,7 @@ export function VehicleGraph({graphId,item,session,registry,busy,row,renderRow,o
           {renderRow('transport.mode',row)}
         </div>}
       </GraphEditor>}
-    <div className="compact-meta"><span>{origin}</span>{short&&onQuestion&&<button type="button" className="text-button" onClick={()=>onQuestion('transit')}>Транзит: да · изменить на вкладке «Вопросы»</button>}</div>
+    <div className="compact-meta"><span>{origin}</span>{short&&onQuestion&&<button type="button" className="text-button" onClick={()=>onQuestion('transit')}>Транзит: да · изменить на вкладке «Опросник»</button>}</div>
     {short&&<label className="vehicle-count">Количество ТС<input type="number" min={0} max={999} aria-label="Количество ТС на границе" defaultValue={/^\d+$/.test(String(item.value??''))?String(item.value):''} key={String(item.value)} disabled={busy||saving} onBlur={e=>{const v=e.target.value.trim();if(v!==String(item.value??''))void save(v);}}/></label>}
     <div className="compact-error" role={message?'alert':undefined}>{message&&<span>{message}</span>}</div>
   </div>;

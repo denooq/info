@@ -64,7 +64,7 @@ test('compact review uses one descriptive editor and controlled operands with a 
     const sender=text(page,'#graph-2');await sender.fill('Ручной отправитель и полный адрес');await sender.blur();await page.reload();await expect(text(page,'#graph-2')).toHaveValue('Ручной отправитель и полный адрес');
     await openTab(page,'costs');
     // Graphs 22 and 23 show a summary; the currency, the total and the rates are under the pencil.
-    await expect(page.locator('#graph-22 .graph-summary')).toContainText('сумма по счёту');await page.getByRole('button',{name:'Изменить графы 22 и 23'}).click();
+    await expect(page.locator('#graph-22 .graph-summary')).toContainText('Сумма по счёту');await page.getByRole('button',{name:'Изменить графы 22 и 23'}).click();
     await expect(page.locator('#graph-22 [data-address="declaration/_/invoiceCurrency"] input[role="combobox"]')).toBeVisible();
     // An error of graph 22 is a Notification at the top right; a click on it moves the focus to the field (design system).
     const currency=page.locator('#graph-22 [data-address="declaration/_/invoiceCurrency"] input[role="combobox"]');

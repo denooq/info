@@ -77,7 +77,7 @@ test('graphs 20, 30 and 36 are edited with the pencil, saved as a whole with «�
   await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(value).toHaveValue('ООООZОО');
 }));
 
-test('graph 32 is the goods number in the header; graph 39 asks the quota of its goods item, graph B shows the answer «Нет» of «Вопросы»',()=>withPage(async page=>{
+test('graph 32 is the goods number in the header; graph 39 asks the quota of its goods item, graph B shows the answer «Нет» of «Опросник»',()=>withPage(async page=>{
   await openTab(page,'goods');
   const second=page.locator('article.goods-block').nth(1);
   await expect(second.locator('.goods-head')).toContainText('Товар 2');
@@ -99,9 +99,9 @@ test('containers: graph 19 rows on "Перевозка" set 0/1; goods tick one 
   await openTab(page,'transport');
   const graph19=page.locator('#graph-19');const value=graph19.locator('input[aria-label="Графа 19: значение"]');
   await expect(value).toHaveValue(/^0 — товар перевозится без контейнера/);
-  // DT-19 §8: without «в контейнере» the group is hidden; the flag changes only on «Вопросы».
+  // DT-19 §8: without «в контейнере» the group is hidden; the flag changes only on «Опросник».
   await expect(graph19.getByRole('button',{name:'Добавить: Контейнеры'})).toHaveCount(0);
-  await graph19.getByRole('button',{name:'Изменить на вкладке «Вопросы»'}).click();
+  await graph19.getByRole('button',{name:'Изменить на вкладке «Опросник»'}).click();
   await page.locator('[data-question="container"] select').selectOption('yes');
   await expect.poll(async()=>(await draft(page)).facts.container?.value).toBe('yes');
   await openTab(page,'transport');

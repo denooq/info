@@ -132,7 +132,7 @@ final class GraphDefaults
         Graph31::seedPackages($draft);
         Graph31::seedKinds($draft);
         Graph31::loads($draft);
-        // Graphs 19, 39, 48 and B read the answers of the «Вопросы» tab.
+        // Graphs 19, 39, 48 and B read the answers of the «Опросник» tab.
         return Facts::apply($draft);
     }
     /** Graph 36 for standard import of non-excise goods without preferences: «ООООZОО» (Cyrillic О, Latin Z). */

@@ -126,13 +126,13 @@ test('compact review uses one desktop column, single values without choice butto
     await page.locator('.tnved-result').click(); await expect(tnvedValue(page,'goods-1')).toHaveValue(/^2915310000 — /);
     // Costs: graph 23 rates.
     await openTab(page, 'costs');
-    await expect(page.locator('#graph-22 .graph-summary')).toContainText('USD 0,3432'); await page.getByRole('button', { name: 'Изменить графы 22 и 23' }).click();
+    await expect(page.locator('#graph-22 .graph-summary')).toHaveText(/^Сумма по счёту .* \(USD 0,3432 \| CNY [\d,]+ НБРК на 23\.11\.2026\)$/); await page.getByRole('button', { name: 'Изменить графы 22 и 23' }).click();
     const usdRate = page.getByLabel('Курс USD к KZT');
     await expect(usdRate).toHaveValue('0.3432'); assert.equal(await page.locator('#graph-23').getByText('Кратность', { exact: true }).count(), 0);
     await page.setViewportSize({ width: 1280, height: 960 });
     const rateRows = page.locator('#graph-23 .graph-rate-row'); await expect(rateRows).toHaveCount(2);
-    const [cnyBox, usdBox] = await Promise.all([rateRows.nth(0).boundingBox(), rateRows.nth(1).boundingBox()]); assert.ok(Math.abs(cnyBox.y - usdBox.y) < 2, 'rates share one line');
-    await expect(page.locator('#graph-23 .graph-rate-source')).toHaveText('НБРК на 23.11.2026'); assert.equal(await page.locator('#graph-23 .graph-rates').getByText('НБРК', { exact: false }).count(), 1);
+    const [cnyBox, usdBox] = await Promise.all([rateRows.nth(0).boundingBox(), rateRows.nth(1).boundingBox()]); assert.ok(Math.abs(usdBox.y - cnyBox.y) > 10, 'a row per currency');
+    await expect(page.locator('#graph-23 .graph-rate-heading')).toHaveText('Курс НБРК на 23.11.2026');
     await page.setViewportSize({ width: 1440, height: 960 });
     // The NBK rate needs no confirmation and is read-only; a manual rate only after a source failure, with a reason.
     await expect(usdRate).toHaveAttribute('readonly', ''); await expect(page.getByLabel('Обоснование курса USD')).toHaveCount(0);
@@ -143,7 +143,7 @@ test('compact review uses one desktop column, single values without choice butto
     await usdRate.fill('450.123'); await reason.focus(); await reason.blur(); await expect(page.locator('#notifications [role="alert"]')).toContainText('Укажите обоснование');
     // A click on a field message moves the focus to the field (design system, Notification).
     await usdRate.focus(); await page.locator('#notifications [role="alert"]').filter({ hasText: 'Укажите обоснование' }).locator('.notification-body').click(); await expect(reason).toBeFocused();
-    await reason.fill('НБРК недоступен'); await reason.blur(); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную при сбое НБРК'); await expect(page.locator('#graph-23 .graph-rate-source')).toHaveCount(0); await expect(usdRate).toHaveValue('450.123');
+    await reason.fill('НБРК недоступен'); await reason.blur(); await expect(rateRows.filter({ has: usdRate })).toContainText('Введено вручную при сбое НБРК'); await expect(page.locator('#graph-23 .graph-rate-heading')).toHaveText('Курс'); await expect(usdRate).toHaveValue('450.123');
     // Goods: gross mass alternatives are offered in the source panel, by click only.
     await openTab(page, 'goods');
     // Graphs 35/38 are one card of requisites (UI-04): the pencil opens gross, net and the mass without packaging.

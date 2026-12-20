@@ -68,7 +68,7 @@ export function CostsTable(props:Base&{onEntity:(b:Record<string,unknown>)=>Prom
 export function PaymentsBlock(props:Base&{onEntity:(b:Record<string,unknown>)=>Promise<void>;onQuestion:(key:string)=>void}) {
   const {session,busy,onEntity}=props;
   const open=session.draft.declaration.paymentFactsAvailable===true;
-  // The payment confirmation is the question «Есть подтверждение уплаты платежей?» of the «Вопросы» tab.
+  // The payment confirmation is the question «Есть подтверждение уплаты платежей?» of the «Опросник» tab.
   return <div className="payments" id="section-payment">
     <FactAnswer session={session} factKey="paid" label="Подтверждение уплаты:" onOpen={props.onQuestion}/>
     {open&&<><div className="graph-block-head"><h3>Платёжные документы</h3><button type="button" className="secondary" disabled={busy} onClick={()=>void onEntity({scope:'payment',action:'add'})}>+ Добавить платёж</button></div>

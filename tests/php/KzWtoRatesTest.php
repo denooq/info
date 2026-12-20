@@ -37,7 +37,7 @@ test('RK WTO list (EEC Council decision 59, edition 01.11.2026): rates of the fi
     same(null, $catalogue->wto('2205101000', '2026-11-20')['rule']);
 });
 
-test('the «Вопросы» tab asks for the RK WTO rates only when goods are in the list; ETT by default, one rate type for the DT', function (): void {
+test('the «Опросник» tab asks for the RK WTO rates only when goods are in the list; ETT by default, one rate type for the DT', function (): void {
     $s = wtoState(['2915310000']);
     same(false, isset(Facts::active($s['draft'])['wto']));
     same('ETT', $s['draft']['keden']['rateType']);

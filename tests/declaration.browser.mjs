@@ -5,7 +5,7 @@ import {authCookie,newContext,newPage} from './support/auth.mjs';
 import {chromium,expect} from '@playwright/test';
 import {answer,massCard,openTab,pickSource,saveMass,toCalculation} from './support/tabs.mjs';
 
-test('DTS questionnaire on «Вопросы» defaults to "Нет", 7a unlocks 7b/7c; the calculation tab reconciles payments and serves the printed PDF',async()=>{
+test('DTS questionnaire on «Опросник» defaults to "Нет", 7a unlocks 7b/7c; the calculation tab reconciles payments and serves the printed PDF',async()=>{
  const fixture=JSON.parse(execFileSync('.local-tools/php/php.exe',['tests/support/create-review-session.php'],{encoding:'utf8'}));
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{

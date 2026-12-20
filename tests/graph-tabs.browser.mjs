@@ -35,7 +35,7 @@ test('graph tabs: blocks per tab, graph 14 follows graph 8, graphs 8/9 refer to 
     await costs.getByRole('button',{name:'Удалить строку 1'}).click();await expect(page.locator('#section-cost')).toContainText('Расходов нет');
     // Payments: graph B shows the answer of «Есть подтверждение уплаты платежей?»; the link opens the question, «Да» opens the table.
     const paid=page.locator('[data-question="paid"]');
-    await page.locator('#section-payment .fact-answer').first().getByRole('button',{name:'Изменить на вкладке «Вопросы»'}).click();await expect(paid.locator('select')).toBeFocused();
+    await page.locator('#section-payment .fact-answer').first().getByRole('button',{name:'Изменить на вкладке «Опросник»'}).click();await expect(paid.locator('select')).toBeFocused();
     await answer(page,'paid','Да');await expect(paid.locator('.value-status')).toHaveText('Введено вручную');
     await openTab(page,'costs');await expect(page.locator('#section-payment .fact-answer').first()).toContainText('Да');
     await page.getByRole('button',{name:'+ Добавить платёж',exact:true}).click();await expect(page.getByRole('table',{name:'Платёжные документы'}).locator('.entity-table-row:not(.entity-table-head)')).toHaveCount(1);

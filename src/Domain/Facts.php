@@ -6,7 +6,7 @@ use Customs\Http\ApiError;
 
 /**
  * Facts of the declaration that the documents may not contain (prod DT-Facts, section 7): every question is asked once,
- * on the «Вопросы» tab, and the graphs that depend on a fact read its answer.
+ * on the «Опросник» tab, and the graphs that depend on a fact read its answer.
  *
  * Answers live in `draft.facts` under «fact» or «fact:goodsId» with their source: document, user or default.
  * The DTS questionnaire 7a–9b keeps its answers in the declaration fields and is shown on the same tab.
@@ -90,7 +90,7 @@ final class Facts
     }
 
     /**
-     * Unanswered questions of the «Вопросы» tab: the declaration level only. A goods question (quota) is answered in its
+     * Unanswered questions of the «Опросник» tab: the declaration level only. A goods question (quota) is answered in its
      * graph on «Товары», because a new TN VED code there can change it; it blocks the calculation, not the graph tabs.
      * @return list<string>
      */
@@ -219,7 +219,7 @@ final class Facts
         return $state;
     }
 
-    /** Questions of the «Вопросы» tab for the session view. */
+    /** Questions of the «Опросник» tab for the session view. */
     public static function questions(array $draft): array
     {
         $result = [];
@@ -256,14 +256,14 @@ final class Facts
         foreach ($draft['goods'] ?? [] as $goods) if (is_bool($goods['hasQuota'] ?? null)) $draft['facts'][self::key('quota', $goods['id'])] = ['value' => $goods['hasQuota'] ? 'yes' : 'no', 'source' => $source('goods/' . $goods['id'] . '/hasQuota'), 'evidenceIds' => []];
         if (is_bool($draft['declaration']['paymentFactsAvailable'] ?? null)) $draft['facts']['paid'] = ['value' => $draft['declaration']['paymentFactsAvailable'] ? 'yes' : 'no', 'source' => $source('declaration/_/paymentFactsAvailable'), 'evidenceIds' => []];
         if (is_bool($draft['declaration']['deferment'] ?? null)) $draft['facts']['delay'] = ['value' => $draft['declaration']['deferment'] ? 'deferral' : 'no', 'source' => $source('declaration/_/deferment'), 'evidenceIds' => []];
-        // The graph tabs of an old session were already open: a question left without an answer only puts «Вопросы» to waiting.
+        // The graph tabs of an old session were already open: a question left without an answer only puts «Опросник» to waiting.
         $draft['graphsUnlocked'] = true;
         return self::apply($draft);
     }
 
     /**
-     * Access to the tabs (prod DT-Validation, «Доступ»): «Документы» → «Вопросы» → graph tabs together → «Расчёт и печать».
-     * A question that appears later puts «Вопросы» back to waiting; the graph tabs stay open.
+     * Access to the tabs (prod DT-Validation, «Доступ»): «Документы» → «Опросник» → graph tabs together → «Расчёт и печать».
+     * A question that appears later puts «Опросник» back to waiting; the graph tabs stay open.
      */
     public static function access(array $state): array
     {
@@ -274,7 +274,7 @@ final class Facts
         return [
             'questions' => !$reviewed ? 'locked' : ($waiting ? 'wait' : 'ok'),
             'graphs' => $open ? 'open' : 'locked',
-            'reason' => !$reviewed ? 'Загрузите и распознайте документы на вкладке «Документы»' : ($open ? null : 'Ответьте на вопросы на вкладке «Вопросы»'),
+            'reason' => !$reviewed ? 'Загрузите и распознайте документы на вкладке «Документы»' : ($open ? null : 'Ответьте на вопросы на вкладке «Опросник»'),
         ];
     }
 }

@@ -25,7 +25,7 @@ export function useFactAnswer(onAnswer:(key:string,value:string,exclude:boolean)
 }
 
 /**
- * «Вопросы» tab (prod DT-Facts, section 7; UI-12): the declaration facts the documents do not contain, asked once.
+ * «Опросник» tab (prod DT-Facts, section 7; UI-12): the declaration facts the documents do not contain, asked once.
  * Blocks «По декларации» and «Таможенная стоимость (ДТС)», questions in two columns as fields with a select.
  * The goods questions (quota) are answered in graph 39 on «Товары».
  */
@@ -36,7 +36,7 @@ export function QuestionsTab({session,registry,busy,onAnswer,onChange,onTab}:{se
   const waiting=[...declaration,...dts].filter(q=>q.available&&q.value===null).length;
   const field=(question:Question)=><QuestionField key={question.key} question={question} session={session} busy={busy} onAnswer={value=>answer(question,value).catch(cause=>setError((cause as Error).message))}/>;
   return <div className="review-page questions-page" data-tab="questions">{modal}
-    <h2 className="visually-hidden">Вопросы</h2>
+    <h2 className="visually-hidden">Опросник</h2>
     <p className="questions-intro muted">Ответьте на вопросы, которых нет в документах. Найденные в документах ответы можно изменить.</p>
     {error&&<Notification kind="error" id={`facts|${error}`}>{error}</Notification>}
     <section className="graph-block" aria-label="По декларации"><div className="graph-block-head"><h2>По декларации</h2></div><div className="fields-grid questions-grid"><DeclarationFeature session={session} registry={registry} busy={busy} onChange={onChange}/>{declaration.map(field)}</div></section>
@@ -77,5 +77,5 @@ export function QuestionField({question,session,busy,onAnswer,label}:{question:Q
 export function FactAnswer({session,factKey,label,onOpen}:{session:Session;factKey:string;label?:string;onOpen:(key:string)=>void}) {
   const question=session.questions?.find(q=>q.key===factKey);if(!question)return null;
   const answer=question.options.find(option=>option.value===question.value)?.label;
-  return <p className="fact-answer">{label??question.question} <b>{answer??'нет ответа'}</b>{question.source&&answer&&<span className="muted"> · {SOURCE_CAPTIONS[question.source]}</span>} <button type="button" className="text-button" onClick={()=>onOpen(factKey)}>Изменить на вкладке «Вопросы»</button></p>;
+  return <p className="fact-answer">{label??question.question} <b>{answer??'нет ответа'}</b>{question.source&&answer&&<span className="muted"> · {SOURCE_CAPTIONS[question.source]}</span>} <button type="button" className="text-button" onClick={()=>onOpen(factKey)}>Изменить на вкладке «Опросник»</button></p>;
 }

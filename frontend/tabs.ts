@@ -7,7 +7,7 @@ type ValidationError=Validation['errors'][number];
 
 export const TABS:{id:Tab;label:string}[]=[
   {id:'documents',label:'Документы'},
-  {id:'questions',label:'Вопросы'},
+  {id:'questions',label:'Опросник'},
   {id:'parties',label:'Участники'},
   {id:'transport',label:'Перевозка'},
   {id:'goods',label:'Товары'},
@@ -18,13 +18,13 @@ export const TABS:{id:Tab;label:string}[]=[
 /** Agreed layout: which tab holds each graph. Graphs not listed here belong to "costs". */
 const GRAPH_TABS:Record<string,Tab>={
   // Graphs 1 and 7 are in the page header above the tabs; their errors colour «Документы», the first tab. Graph 4 is under the documents table.
-  // Graph 1 is chosen when the declaration is created; graph 7 is a question on «Вопросы» (prod DT-07 §8).
+  // Graph 1 is chosen when the declaration is created; graph 7 is a question on «Опросник» (prod DT-07 §8).
   '1':'documents','7':'questions','4':'documents',
   '2':'parties','8':'parties','9':'parties','14':'parties',
   '6':'transport','15':'transport','15a':'transport','16':'transport','17':'transport','17a':'transport','18':'transport','19':'transport','21':'transport','25':'transport','26':'transport','29':'transport','30':'transport',
   '3':'goods','5':'goods','31':'goods','32':'goods','33':'goods','34':'goods','35':'goods','36':'goods','37':'goods','38':'goods','39':'goods','40':'goods','41':'goods','42':'goods','43':'goods','45':'goods','46':'goods','47':'goods',
   '44':'documents',
-  // Questions about facts and the DTS questionnaire 7a–9b are on «Вопросы».
+  // Questions about facts and the DTS questionnaire 7a–9b are on «Опросник».
   'FACTS':'questions','DTS':'questions',
 };
 const SCOPE_TABS:Record<string,Tab>={fact:'questions',party:'parties',transport:'transport',package:'transport',goods:'goods',document:'documents',cost:'costs',rate:'costs',rates:'costs',payment:'costs',declaration:'costs'};
@@ -46,15 +46,15 @@ export function tabOfError(error:Pick<ValidationError,'address'|'graphId'>):Tab 
 
 /**
  * State of every tab: before recognition only documents are open. A data tab waits (orange) while one of its graphs
- * is empty or has a conflict, or while it has an error or a warning; the result tab needs a valid declaration and
- * follows only the blocking errors.
+ * is empty or it has a blocking error; warnings and source conflicts stay orange on their fields and do not colour
+ * the tab. The result tab needs a valid declaration and follows only the blocking errors.
  */
 export function tabStates(session:Pick<Session,'phase'|'calculation'|'dataRevision'>&Partial<Pick<Session,'graphProjection'|'access'>>,validation:Validation):Record<Tab,TabState> {
   const reviewed=REVIEWED_PHASES.includes(session.phase);
   const blocking=new Set(validation.errors.filter(e=>e.severity!=='warning').map(tabOfError));
-  const failing=new Set([...blocking,...validation.errors.map(tabOfError)]);
-  for(const item of session.graphProjection?.editors??[])if(['missing','conflict'].includes(item.status))failing.add(tabOfGraph(item.graphId));
-  // Access from the server: «Вопросы» opens after the documents, the graph tabs open together once the questions are answered.
+  const failing=new Set(blocking);
+  for(const item of session.graphProjection?.editors??[])if(item.status==='missing')failing.add(tabOfGraph(item.graphId));
+  // Access from the server: «Опросник» opens after the documents, the graph tabs open together once the questions are answered.
   const graphsOpen=reviewed&&(session.access?.graphs??'open')==='open';
   const state=(tab:Tab):TabState=>!graphsOpen?'locked':failing.has(tab)?'wait':'ok';
   const current=!!session.calculation&&(session.calculation as {dataRevision?:number}).dataRevision===session.dataRevision;
@@ -90,6 +90,6 @@ export function lockedReason(tab:Tab,session:Pick<Session,'phase'>&Partial<Pick<
   if(tab==='documents')return undefined;
   if(!REVIEWED_PHASES.includes(session.phase))return 'Загрузите и распознайте документы на вкладке «Документы»';
   if(tab==='questions')return undefined;
-  if(session.access?.graphs==='locked')return session.access.reason??'Ответьте на вопросы на вкладке «Вопросы»';
+  if(session.access?.graphs==='locked')return session.access.reason??'Ответьте на вопросы на вкладке «Опросник»';
   return tab==='result'?'Исправьте ошибки и ответьте на вопросы «Требуется проверка»':undefined;
 }

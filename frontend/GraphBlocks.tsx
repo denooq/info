@@ -108,7 +108,7 @@ export function parseSizeType(text:string,lists:Record<string,CatalogEntry[]>):s
 
 /**
  * Graph 19 (DT-19 §8, UI-05 with UI-06 records): the flag 0/1 read-only from the answer about the container with a link
- * to «Вопросы»; the group «Контейнеры» — number and «Тип и размер» per record — is grey and empty unless the answer is «Да».
+ * to «Опросник»; the group «Контейнеры» — number and «Тип и размер» per record — is grey and empty unless the answer is «Да».
  * Which container belongs to which goods is set in graph 31.
  */
 export function ContainerGraph({item,session,lists,busy,air,onChanges,onEntity,onQuestion}:{item:CompactGraphValue;session:Session;lists:Record<string,CatalogEntry[]>;busy:boolean;air:boolean;onChanges:(c:FieldChange[])=>Promise<void>;onEntity:EntityAction;onQuestion:(key:string)=>void}) {
@@ -120,7 +120,7 @@ export function ContainerGraph({item,session,lists,busy,air,onChanges,onEntity,o
   const issues=session.validation.errors.filter(e=>e.graphId==='19').map(e=>e.message);const message=error||[...new Set(issues)].join(' ');
   return <div className={`container-graph${message?' has-error':''}`}>
     <input className="graph-readonly" readOnly aria-label="Графа 19: значение" value={item.hint??item.value??''}/>
-    <div className="compact-meta"><span>{question?.source&&question.value?captions[question.source]:'Нет ответа'}</span><button type="button" className="text-button" onClick={()=>onQuestion('container')}>Изменить на вкладке «Вопросы»</button></div>
+    <div className="compact-meta"><span>{question?.source&&question.value?captions[question.source]:'Нет ответа'}</span><button type="button" className="text-button" onClick={()=>onQuestion('container')}>Изменить на вкладке «Опросник»</button></div>
     <ConditionalField available={inContainer} condition="Доступно, если на вопрос о контейнере ответ «Да»">
       <RepeatingGroup title="Контейнеры" records={rows} busy={busy} invalid={!!message&&inContainer} emptyHint={inContainer&&rows.length===0?'Добавьте контейнер: нажмите «+»':undefined}
         onAdd={()=>void onEntity({scope:'container',action:'add'})} onRemove={row=>void onEntity({scope:'container',action:'remove',id:row.id})}

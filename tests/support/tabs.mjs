@@ -13,10 +13,10 @@ export async function toCalculation(page){await (await calculateButton(page)).cl
 /** Opens a source panel of a field and picks the document value shown in the given text. */
 export async function pickSource(row,value){await row.getByRole('button',{name:'Источники значения'}).click();const panel=row.page().getByRole('dialog',{name:'Источники значения'});await panel.getByRole('row').filter({hasText:value}).getByRole('button',{name:'Изменить'}).click();}
 
-/** Answer of one question (UI-12 select) by its visible label, on «Вопросы» or in graph 39. */
+/** Answer of one question (UI-12 select) by its visible label, on «Опросник» or in graph 39. */
 export async function answer(page,key,label){await page.locator(`[data-question="${key}"] select`).selectOption({label});}
 
-/** «Вопросы» after recognition: answers every open question with «Нет» (or its first answer) and goes on to «Участники». */
+/** «Опросник» after recognition: answers every open question with «Нет» (or its first answer) and goes on to «Участники». */
 export async function answerQuestions(page){
   await page.locator('.review-page[data-tab="questions"]').waitFor();
   const open=page.locator('.questions-page .question-field.is-waiting');

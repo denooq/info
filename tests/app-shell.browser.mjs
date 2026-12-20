@@ -35,9 +35,9 @@ test('menu collapses, only documents open before recognition and the preloader b
     await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();assert.equal(new URL(page.url()).hash,'');
     await page.getByRole('button',{name:'Открыть',exact:true}).click();await expect(page.getByRole('heading',{level:1})).toHaveText(draftTitle);
     const tabs=page.getByRole('tablist',{name:'Этапы ДТ40'});
-    await expect(tabs.getByRole('tab')).toHaveText(['Документы','Вопросы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
+    await expect(tabs.getByRole('tab')).toHaveText(['Документы','Опросник','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать']);
     await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
-    for(const name of ['Вопросы','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать'])await expect(page.getByRole('tab',{name})).toBeDisabled();
+    for(const name of ['Опросник','Участники','Перевозка','Товары','Стоимость и платежи','Расчёт и печать'])await expect(page.getByRole('tab',{name})).toBeDisabled();
     const widths=await tabs.getByRole('tab').evaluateAll(items=>items.map(item=>Math.round(item.getBoundingClientRect().width)));
     assert.ok(Math.max(...widths)-Math.min(...widths)<=1,`equal tab widths: ${widths}`);
     let release;const held=new Promise(resolve=>{release=resolve;});

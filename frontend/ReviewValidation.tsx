@@ -6,7 +6,7 @@ import {Notification} from './Notification';
 
 type Issue=Session['validation']['errors'][number];
 const sections:Record<string,{id:string;label:string}>={
-  fact:{id:'section-questions',label:'Вопросы'},
+  fact:{id:'section-questions',label:'Опросник'},
   declaration:{id:'section-declaration',label:'Поставка и ДТС'},party:{id:'section-party',label:'Участники'},parties:{id:'section-party',label:'Участники'},
   goods:{id:'section-goods',label:'Товары'},transport:{id:'section-transport',label:'Транспорт'},transports:{id:'section-transport',label:'Транспорт'},
   package:{id:'section-package',label:'Грузовые места'},packages:{id:'section-package',label:'Грузовые места'},document:{id:'section-document',label:'Документы'},documents:{id:'section-document',label:'Документы'},
