@@ -77,6 +77,7 @@ final class ReviewValidator
         $this->facts($draft);
         $this->header($draft);
         $this->parties($state);
+        $this->vehicles($draft);
         $currency=$draft['declaration']['invoiceCurrency']??null;
         if($currency!==null&&$currency!=='KZT') {
             $rates=array_values(array_filter($draft['rates'],fn($r)=>$r['currency']===$currency));
@@ -188,6 +189,21 @@ final class ReviewValidator
      * Header and graph 4 (prod DT-01, DT-07, DT-04): only the IM 40 electronic declaration is supported (VAL-01-01);
      * the feature of graph 7 must be a Kazakhstan feature for procedure 40 (VAL-07-01); a list needs at least one sheet (VAL-04-01).
      */
+    /**
+     * Graphs 18 and 21: the count before the colon must equal the vehicles of the text (VAL-18-01); after a confirmed
+     * transit graph 21 holds only the number of vehicles (VAL-21-01).
+     */
+    private function vehicles(array $draft):void
+    {
+        $text=fn(string $id):?string=>is_string($draft['graphTexts'][CompactGraphs::address($id,null)]['value']??null)?$draft['graphTexts'][CompactGraphs::address($id,null)]['value']:null;
+        $arrival=$text('18');
+        if($arrival!==null&&preg_match('/^\s*(\d+)\s*:\s*([^,]+)/u',$arrival,$m)&&(int)$m[1]!==count(array_merge(...(CompactGraphs::vehicles($m[2])?:[[]]))))
+            $this->error(CompactGraphs::address('18',null),'18','VEHICLE_COUNT','Проверьте число машин, прицепов или вагонов.',false,'VAL-18-01');
+        $border=$text('21');
+        if(CompactGraphs::transitShort($draft)&&$border!==null&&!preg_match('/^\s*\d+\s*$/',$border))
+            $this->error(CompactGraphs::address('21',null),'21','TRANSIT_SHORT','Оставьте только количество транспортных средств на границе.',false,'VAL-21-01');
+    }
+
     /** Party graphs: the same sub-field differs between documents (VAL-02-02, 08-02, 09-02, 14-02) — a warning shown only as the yellow graph. */
     private function parties(array $state):void
     {

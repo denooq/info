@@ -16,6 +16,8 @@ final class XmlProfiles
         foreach(['specificationsApplicable','referenceApplicable','deferment'] as $key)if($d['declaration'][$key]===true)$unsupported[]='declaration/_/'.$key;
         // Graph 2: the foreign AEO number (g2_2) has no element in the sample XML.
         if(\Customs\Domain\PartyText::foreignAeo((string)($d['graphTexts'][\Customs\Domain\CompactGraphs::address('2',null)]['value']??''))[1]!==null)$unsupported[]=\Customs\Domain\CompactGraphs::address('2',null);
+        // Graph 21 after transit holds only the vehicle count; the sample XML has the full vehicle details (Q21).
+        if(\Customs\Domain\CompactGraphs::transitShort($d))$unsupported[]=\Customs\Domain\CompactGraphs::address('21',null);
         // Graph 29: several crossing points have one office element in the sample XML.
         if(count(array_filter(preg_split('/\R/u',(string)($d['graphTexts'][\Customs\Domain\CompactGraphs::address('29',null)]['value']??''))?:[],fn($line)=>trim($line)!==''))>1)$unsupported[]=\Customs\Domain\CompactGraphs::address('29',null);
         foreach($d['goods'] as $g) {

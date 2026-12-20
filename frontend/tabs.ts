@@ -77,7 +77,11 @@ export const TAB_BLOCKS:Record<'parties'|'transport'|'costs',GraphBlock[]>={
 export const RESULT_GRAPHS=['12','45','46','47'];
 export const GOODS_GRAPHS=['31','33','34','35','36','37','38','39','41','42','43'];
 /** Graph pairs shown as one row: the number in the row label. */
-export const GRAPH_PAIRS:Record<string,string>={'15':'15/15а','17':'17/17а'};
+export const GRAPH_PAIRS:Record<string,string>={'15':'15/15а','17':'17/17а','18':'18/26','21':'21/25'};
+/** Graphs shown inside the row of another graph (DT-18, DT-21 §8): 26 in 18, 25 in 21. */
+export const PAIRED_GRAPHS:Record<string,string>={'26':'18','25':'21'};
+/** Row titles of graph pairs (DT-Structure, «Перевозка»). */
+export const GRAPH_TITLES:Record<string,string>={'18':'Транспорт при отправлении / прибытии','21':'Активный транспорт на границе'};
 export const GRAPH_NOTES:Record<string,string>={'2':'он же продавец для ДТС','8':'он же покупатель для ДТС'};
 export const DATA_TABS:Tab[]=['parties','transport','goods','costs'];
 

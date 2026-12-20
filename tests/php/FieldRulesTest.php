@@ -45,7 +45,11 @@ test('graph 21 repeats graph 18 without the trailer until it is edited', functio
 test('graph 21 is empty for rail and post and holds only the vehicle count under transit', function (): void {
     $rail=graph21(transportState('12345678;87654321','20'));same([null,'not_applicable'],[$rail['value'],$rail['status']]);
     truth(array_filter((new ReviewValidator())->validate(transportState('12345678;87654321','20'))['errors'],fn($e)=>$e['graphId']==='21')===[],'Rail: graph 21 not required');
-    same('2',graph21(transportState('944AKU11/994AQQ11','31',['09013']))['value']);
+    // A transit declaration alone only asks the question (DT-Facts «transit»); after «Да» graph 21 is the number of vehicles, trailers not counted.
+    $transit=transportState('944AKU11/994AQQ11','31',['09013']);
+    same('1:944AKU11, KZ',graph21($transit)['value']);
+    $transit['draft']['facts']['transit']=['value'=>'yes','source'=>'user','evidenceIds'=>[]];
+    same('1',graph21($transit)['value']);
 });
 
 test('air transport: graph 18 has no registration country unless a document states it', function (): void {

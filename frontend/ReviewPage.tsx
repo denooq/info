@@ -9,8 +9,9 @@ import {focusReviewIssue,ValidationNotifications} from './ReviewValidation';
 import {GraphRateEditor} from './GraphRateEditor';
 import {TariffInfo} from './TariffInfo';
 import {ContainerGraph,GoodsBlocks,GraphPopupEditor} from './GraphBlocks';
+import {VehicleGraph} from './VehicleGraph';
 import {CostsTable,DeclarationParameters,GoodsParameters,PaymentsBlock} from './CalculationInputs';
-import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,GRAPH_PAIRS,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
+import {DATA_TABS,GOODS_GRAPHS,GRAPH_NOTES,GRAPH_PAIRS,GRAPH_TITLES,PAIRED_GRAPHS,TABS,TAB_BLOCKS,tabOfError,type Tab} from './tabs';
 import type {CompactGraphValue,Entity,FieldChange,Graph,ProcessingError,Registry,Session} from './types';
 import {Notification} from './Notification';
 import {useConfirm} from './Modal';
@@ -90,14 +91,17 @@ export function ReviewPage(props:Props) {
   const customsOffices=(registry.catalogs.lists.customsOffices??[]).map(entry=>({value:`${entry.code}; KZ; ${entry.label}`,label:`${entry.code} — ${entry.label}`}));
   function graph(id:string,goods?:Entity,goodsIndex=0) {
     const g=graphsById.get(id);if(!g||g.fillMode==='not_applicable')return null;
+    // Graphs 26 and 25 are lookups inside the rows of 18 and 21 (DT-18, DT-21 §8).
+    if(PAIRED_GRAPHS[id])return null;
     const item=session.graphProjection?.editors?.find(e=>e.graphId===g.id&&(e.entityId===null||e.entityId===goods?.id));
     if(item?.kind==='inactive')return null;
     const suffix=goods&&goodsIndex>0?`-goods-${goodsIndex+1}`:'';const titleId=`graph-title-${g.id}${suffix}`;
     const editor=registry.editors?.graphs.find(e=>e.graphId===g.id);const text=item&&['text','code-text','signature'].includes(item.kind);
     const country=['15','16','17'].includes(g.id)?session.graphProjection?.graphs.find(row=>row.id===g.id)?.displayValue as {code?:string;name?:string}|null:null;
     const warning=!!item&&(item.status==='conflict'||session.validation.errors.some(e=>e.address===item.address&&e.code==='SOURCE_CONFLICT'));
-    const card=<GraphCard key={`${g.id}${suffix}`} graph={g} suffix={suffix} number={GRAPH_PAIRS[g.id]} note={GRAPH_NOTES[g.id]} warning={warning}>
-      {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:<>
+    const vehicles=g.id==='18'||g.id==='21';const vehicleRow=vehicles?session.draft.transports.find(row=>row.stage===(g.id==='18'?'arrival':'border')):undefined;
+    const card=<GraphCard key={`${g.id}${suffix}`} graph={GRAPH_TITLES[g.id]?{...g,title:GRAPH_TITLES[g.id]}:g} suffix={suffix} number={GRAPH_PAIRS[g.id]} note={GRAPH_NOTES[g.id]} warning={warning}>
+      {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:vehicles?<VehicleGraph key={item.address} graphId={g.id as '18'|'21'} item={item} session={session} registry={registry} busy={busy} row={vehicleRow} renderRow={rowField} onChange={props.onChange} onQuestion={props.onQuestion}/>:<>
         {g.id==='14'&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
         {g.id==='16'?<p className="graph-country-name">{country?.name??(item.value||'Ожидает данные товаров')}</p>:g.id==='23'?<GraphRateEditor session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate}/>:controls(item,goods)}
         {text&&!(g.id==='14'&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}

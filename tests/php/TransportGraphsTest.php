@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__).'/support/fixtures.php';
 
 use Customs\Domain\Draft;
+use Customs\Domain\Facts;
 use Customs\Domain\GraphDefaults;
 use Customs\Domain\GraphEdits;
 use Customs\Domain\Registry;
@@ -38,3 +39,44 @@ test('XML: a foreign AEO number in graph 2 and several points of graph 29 have n
     $s = (new GraphEdits())->edit($s, '29', null, "55301; KZ; Т/П «ЖЕТІСУ» (39855301)\n50404; KZ; Т/П «ХРОМТАУ» (39850404)");
     errorCode('XML_BRANCH_UNSUPPORTED', fn() => $xml->requireSupported(['data' => ['draft' => $s['draft'], 'calculation' => $calculation]]));
 });
+
+test('graph 18/26 (DT-18 §8): the records build «count:vehicle/trailer, country»; a legacy saved text becomes records', function (): void {
+    $s = completeDraftState();
+    $s = (new GraphEdits())->edit($s, '18', null, '944AKU11/994AQQ11');
+    $arrival = array_values(array_filter($s['draft']['transports'], fn(array $row): bool => $row['stage'] === 'arrival'))[0];
+    same('944AKU11/994AQQ11', $arrival['registration']);
+    same('2:944AKU11/994AQQ11, KZ', $s['draft']['graphTexts']['graph/18/_']['value']);
+    $s['draft']['graphTexts']['graph/18/_'] = ['value' => '2:111AAA01/222BBB01, KG', 'status' => 'manual', 'evidenceIds' => [], 'error' => null];
+    $s['draft'] = GraphDefaults::apply($s['draft']);
+    $arrival = array_values(array_filter($s['draft']['transports'], fn(array $row): bool => $row['stage'] === 'arrival'))[0];
+    same(['111AAA01/222BBB01', 'KG'], [$arrival['registration'], $arrival['country']]);
+    same([], vehicleErrors($s));
+    $s['draft']['graphTexts']['graph/18/_']['value'] = '3:111AAA01/222BBB01, KG';
+    $s['draft']['graphTexts']['graph/18/_']['error'] = 'x';
+    same(['graph/18/_|VAL-18-01'], vehicleErrors($s));
+});
+
+test('graph 21/25 (DT-21 RULE-21-01): «Нет» by default without a transit declaration; after a transit only the vehicle count', function (): void {
+    $s = completeDraftState();
+    $s['draft'] = Facts::apply($s['draft']);
+    same(['value' => 'no', 'source' => 'default'], array_intersect_key($s['draft']['facts']['transit'], ['value' => 1, 'source' => 1]));
+    $s['draft']['documents'][] = ['id' => 'doc-transit', ...(new Draft(new Registry()))->row('document'), 'kind' => '09013'];
+    $s['draft'] = Facts::apply($s['draft']);
+    same(null, $s['draft']['facts']['transit'] ?? null);
+    same(true, in_array('transit', array_column(Facts::questions($s['draft']), 'key'), true));
+    $s = Facts::set($s, 'transit', 'yes', false);
+    errorCode('GRAPH_FORMAT', fn() => (new GraphEdits())->edit($s, '21', null, '944AKU11'));
+    $s = (new GraphEdits())->edit($s, '21', null, '1');
+    same('1', $s['draft']['graphTexts']['graph/21/_']['value']);
+    same([], vehicleErrors($s));
+    $s['draft']['graphTexts']['graph/21/_']['value'] = '1:944AKU11, KZ';
+    same(['graph/21/_|VAL-21-01'], vehicleErrors($s));
+    $s['confirmed'] = $s['artifactSet'] = null;
+    $calculation = (new Customs\Domain\Calculator())->calculate($s);
+    errorCode('XML_BRANCH_UNSUPPORTED', fn() => (new Customs\Export\XmlProfiles())->requireSupported(['data' => ['draft' => $s['draft'], 'calculation' => $calculation]]));
+});
+
+function vehicleErrors(array $state): array
+{
+    return array_values(array_map(fn(array $e): string => $e['address'].'|'.$e['rule'], array_filter((new Customs\Domain\ReviewValidator())->validate($state)['errors'], fn(array $e): bool => in_array($e['code'], ['VEHICLE_COUNT', 'TRANSIT_SHORT'], true))));
+}
