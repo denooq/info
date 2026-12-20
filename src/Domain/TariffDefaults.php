@@ -31,6 +31,15 @@ final class TariffDefaults
             $this->set($state, $goods, 'tariffFromCatalogue', true, $evidence);
             $imported = true;
             $params = TariffEngine::parameters($entry['duty']['base_rule']);
+            // The declarant chose the RK WTO rates for the DT (graph 33 question «ВТО», CROSS-13): a goods item in the list
+            // takes its reduced rate; a rate the calculation does not support leaves the duty empty, never the ETT rate.
+            $wto = Facts::rateType($state['draft']) === 'WTO' ? $catalogue->wto($entry['code'], $state['draft']['declaration']['calculationDate'] ?? null) : null;
+            if ($wto !== null) {
+                $wtoEvidence = 'tariff-wto-' . $entry['code'] . '-' . substr($wto['version'], 0, 12);
+                $state['evidence'][$wtoEvidence] = ['kind'=>'tnved', 'documentId'=>'tariff-wto', 'documentName'=>'Перечень ставок ВТО РК · '.$entry['code'], 'page'=>null, 'url'=>$wto['sourceUrl'], 'quote'=>$wto['basis'].'; редакция '.$wto['edition'].'; ставка: '.$wto['raw'].($wto['note'] !== null ? '; '.$wto['note'] : '')];
+                $evidence = [$wtoEvidence, ...$evidence];
+                $params = $wto['rule'] === null ? array_fill_keys(array_diff(TariffEngine::OPERANDS, ['dutyQuantity']), null) : TariffEngine::parameters($wto['rule']);
+            }
             if ($imported) {
                 foreach ($params as $key=>$value) {
                     $this->set($state, $goods, $key, $value, $evidence);
@@ -60,7 +69,7 @@ final class TariffDefaults
                 $this->set($state, $goods, $flag, $newUnit !== null, $evidence);
                 if (!$chosen) $this->set($state, $goods, $unit, $newUnit, $evidence);
             }
-            $goods['_tariff'] = $entry;
+            $goods['_tariff'] = [...$entry, 'wto' => $wto === null ? null : ['raw' => $wto['raw'], 'supported' => $wto['rule'] !== null, 'edition' => $wto['edition'], 'version' => $wto['version']]];
             $linked = self::linkedQuantity($goods);
             $quantityStatus = $state['draft']['fieldStates'][$prefix.'dutyQuantity']['status'] ?? '';
             $quantityEvidence = $evidence;

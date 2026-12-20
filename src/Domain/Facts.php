@@ -23,6 +23,8 @@ final class Facts
             'options' => [['value' => 'no', 'label' => 'нет'], ['value' => 'deferral', 'label' => 'отсрочка'], ['value' => 'installment', 'label' => 'рассрочка'], ['value' => 'unknown', 'label' => 'неизвестно']]],
         'paid' => ['level' => 'declaration', 'question' => 'Есть подтверждение уплаты платежей?', 'graphs' => ['B'], 'options' => self::YES_NO_UNKNOWN],
         'transit' => ['level' => 'declaration', 'question' => 'Был ли транзит непосредственно перед текущим помещением?', 'graphs' => ['21'], 'options' => self::YES_NO_UNKNOWN],
+        // RK WTO commitments (Decision 257 p.4, CROSS-13): one rate type for the whole DT; asked only when goods are in the list.
+        'wto' => ['level' => 'declaration', 'question' => 'Применить ставки ввозных пошлин ВТО Республики Казахстан вместо ставок ЕТТ ЕАЭС?', 'graphs' => ['33', '47'], 'options' => [['value' => 'yes', 'label' => 'Да, ставки ВТО РК'], ['value' => 'no', 'label' => 'Нет, ставки ЕТТ ЕАЭС']]],
         'quota' => ['level' => 'goods', 'question' => 'Нужна квота на этот товар?', 'graphs' => ['39'], 'options' => self::YES_NO_UNKNOWN],
         // Graph 31 subfields 31.4, 31.13, 31.15 (DT-Facts §6): answered in block «Марки и маркировка» of the goods item.
         'exciseStamps' => ['level' => 'goods', 'question' => 'Товар маркируется акцизными марками или учётно-контрольными знаками?', 'graphs' => ['31'], 'options' => self::YES_NO_UNKNOWN],
@@ -47,10 +49,27 @@ final class Facts
     {
         $active = [];
         foreach (self::DEFINITIONS as $fact => $definition) {
+            if ($fact === 'wto' && self::wtoGoods($draft) === []) continue;
             if ($definition['level'] === 'declaration') $active[$fact] = ['fact' => $fact, 'goodsId' => null];
             else foreach ($draft['goods'] as $goods) $active[self::key($fact, $goods['id'])] = ['fact' => $fact, 'goodsId' => $goods['id']];
         }
         return $active;
+    }
+
+    /** Numbers of the goods items whose TN VED code has a reduced RK WTO rate on the calculation date. @return list<int> */
+    public static function wtoGoods(array $draft): array
+    {
+        $numbers = [];
+        $catalogue = new TariffCatalogue();
+        foreach (array_values($draft['goods'] ?? []) as $index => $goods)
+            if (is_string($goods['commodityCode'] ?? null) && $catalogue->wto($goods['commodityCode'], $draft['declaration']['calculationDate'] ?? null) !== null) $numbers[] = $index + 1;
+        return $numbers;
+    }
+
+    /** The rate type of the DT for the Keden XML: WTO only when the declarant chose the RK WTO rates. */
+    public static function rateType(array $draft): string
+    {
+        return isset(self::active($draft)['wto']) && self::value($draft, 'wto') === 'yes' ? 'WTO' : 'ETT';
     }
 
     public static function answer(array $draft, string $key): ?array
@@ -105,6 +124,7 @@ final class Facts
                 $draft['fieldStates'][Draft::address('goods', $goods['id'], $key)] = ($answer['source'] ?? null) === 'default' ? DeclarationDate::meta('profile') : self::meta($draft, self::key($fact, $goods['id']));
             }
         }
+        $draft['keden']['rateType'] = self::rateType($draft);
         $paid = self::value($draft, 'paid');
         $draft['declaration']['paymentFactsAvailable'] = $paid === 'yes' ? true : ($paid === 'no' ? false : null);
         $draft['fieldStates']['declaration/_/paymentFactsAvailable'] = self::meta($draft, 'paid');
@@ -129,6 +149,8 @@ final class Facts
         $transit = self::answer($draft, 'transit');
         if (!$transitDocument && ($transit === null || $transit['source'] === 'default')) $draft['facts']['transit'] = ['value' => 'no', 'source' => 'default', 'evidenceIds' => []];
         elseif ($transitDocument && ($transit['source'] ?? null) === 'default') unset($draft['facts']['transit']);
+        // Without the declarant's choice the DT uses the ETT rates (one rate type for the DT, CROSS-13); the user may switch to WTO.
+        if (isset(self::active($draft)['wto']) && self::answer($draft, 'wto') === null) $draft['facts']['wto'] = ['value' => 'no', 'source' => 'default', 'evidenceIds' => []];
         foreach ($draft['goods'] as $goods) self::fromField($draft, self::key('quota', $goods['id']), 'goods/' . $goods['id'] . '/hasQuota', $goods['hasQuota'] ?? null, fn(bool $v): string => $v ? 'yes' : 'no');
         self::fromField($draft, 'delay', 'declaration/_/deferment', $draft['declaration']['deferment'] ?? null, fn(bool $v): string => $v ? 'deferral' : 'no');
     }
@@ -202,7 +224,8 @@ final class Facts
             $answer = self::answer($draft, $key);
             $excludes = [];
             foreach ($definition['options'] as $option) { $graphs = self::exclusions($draft, $key, $option['value']); if ($graphs !== [] && $option['value'] !== ($answer['value'] ?? null)) $excludes[$option['value']] = $graphs; }
-            $result[] = ['key' => $key, 'fact' => $item['fact'], 'group' => $definition['level'], 'goodsId' => $item['goodsId'], 'question' => $definition['question'],
+            $question = $item['fact'] === 'wto' ? $definition['question'] . ' В перечне ВТО товары № ' . implode(', ', self::wtoGoods($draft)) . '.' : $definition['question'];
+            $result[] = ['key' => $key, 'fact' => $item['fact'], 'group' => $definition['level'], 'goodsId' => $item['goodsId'], 'question' => $question,
                 'options' => $definition['options'], 'graphs' => $definition['graphs'], 'value' => $answer['value'] ?? null, 'source' => $answer['source'] ?? null,
                 'evidenceIds' => $answer['evidenceIds'] ?? [], 'available' => true, 'excludes' => (object) $excludes];
         }

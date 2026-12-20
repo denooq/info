@@ -129,7 +129,9 @@ final class Application
             if (!is_int($body['revision'] ?? null) || !is_string($body['key'] ?? null) || !is_string($body['value'] ?? null)) throw new ApiError('FACT_REQUEST', 'Нужны версия данных, вопрос и ответ.');
             return $this->view($this->store->mutate($state['id'], $body['revision'], function (array $current) use ($body): array {
                 if (in_array($current['phase'], ['uploading','recognizing','documents'], true)) throw new ApiError('EXTRACTION_PENDING', 'Сначала завершите распознавание документов.', 409);
-                return \Customs\Domain\Facts::set($current, $body['key'], $body['value'], ($body['exclude'] ?? false) === true);
+                $current = \Customs\Domain\Facts::set($current, $body['key'], $body['value'], ($body['exclude'] ?? false) === true);
+                // The rate type of the DT changes the duty parameters of every goods item in the RK WTO list.
+                return $body['key'] === 'wto' ? (new \Customs\Domain\TariffDefaults())->apply($current) : $current;
             }, true, true));
         }
         if ($method === 'POST' && $path === '/api/goods/distribute-gross') {

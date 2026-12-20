@@ -44,8 +44,11 @@ test('missing document types are review warnings and a cost row alone is a calcu
     $s['draft']['costs'][]=['id'=>'test-cost','kind'=>'freight','direction'=>'addition','amount'=>'1','currency'=>'KZT','includedInPrice'=>false,'basis'=>'Проверочный участок','evidenceIds'=>[],'allocationBasis'=>'value','allocationConfirmed'=>true,'goodsIds'=>['goods-1']];
     $errors=(new Customs\Domain\Validator(new Customs\Domain\Registry()))->validate($s)['errors'];
     // Graph 44 does not feed the calculation: missing document kinds are review warnings.
-    $documents=array_values(array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['code']==='DOCUMENT_REQUIRED'));same(2,count($documents));same(['warning'],array_values(array_unique(array_column($documents,'severity'))));
-    truth(str_contains($documents[0]['message'],'инвойса'));truth(str_contains($documents[1]['message'],'контракта'));
+    $documents=array_values(array_filter((new Customs\Domain\ReviewValidator())->validate($s)['errors'],fn($e)=>$e['code']==='DOCUMENT_REQUIRED'));same(1,count($documents));same(['warning'],array_values(array_unique(array_column($documents,'severity'))));
+    // VAL-44-03: no purchase document at all is one entry; the invoice without the contract is the contract entry.
+    truth(str_contains($documents[0]['message'],'инвойса'));truth(str_contains($documents[0]['message'],'04022'));
+    $invoice=$s;$invoice['draft']['documents'][0]['kind']='04021';
+    $contract=array_values(array_filter((new Customs\Domain\ReviewValidator())->validate($invoice)['errors'],fn($e)=>$e['code']==='DOCUMENT_REQUIRED'));same(1,count($contract));truth(str_contains($contract[0]['message'],'контракта'));
     same([],array_values(array_filter($errors,fn($e)=>str_starts_with($e['address'],'cost/')||str_starts_with($e['address'],'declaration/'))),json_encode($errors,JSON_UNESCAPED_UNICODE));
     $calc=(new Customs\Domain\Calculator())->calculate($s);same(1,count($calc['costs']));same('freight',$calc['costs'][0]['kind']);
 });

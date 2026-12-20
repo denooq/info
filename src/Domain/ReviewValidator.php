@@ -152,7 +152,11 @@ final class ReviewValidator
     {
         $a=CompactGraphs::address('44',$goodsId);$draft=$state['draft'];$catalog=new Classifiers();
         $records=array_values(array_filter($draft['documents'],fn($r)=>($r['goodsIds']??[])===[]||in_array($goodsId,$r['goodsIds'],true)));
-        foreach((new Registry())->data()['requiredDocuments'] as $required)if(!in_array($required['kind'],array_column($records,'kind'),true))$this->error($a,'44','DOCUMENT_REQUIRED','Укажите реквизиты '.$required['name'].' ('.$required['kind'].') в едином списке графы 44; файл повторно загружать не нужно.',false,'VAL-44-03');
+        // VAL-44-03: a purchase document — the invoice 04021, or 04022 (a receipt of a retail purchase, other settlement
+        // document); the contract 03011 is needed with the invoice, which is issued under a contract.
+        $kinds=array_column($records,'kind');
+        if(!in_array('04021',$kinds,true)&&!in_array('04022',$kinds,true))$this->error($a,'44','DOCUMENT_REQUIRED','Укажите реквизиты инвойса (04021) или иного расчётного документа, например чека розничной покупки (04022), в едином списке графы 44; файл повторно загружать не нужно.',false,'VAL-44-03');
+        elseif(in_array('04021',$kinds,true)&&!in_array('03011',$kinds,true))$this->error($a,'44','DOCUMENT_REQUIRED','Укажите реквизиты контракта (03011) в едином списке графы 44: инвойс 04021 выставляется к договору; файл повторно загружать не нужно.',false,'VAL-44-03');
         foreach($records as $record) {
             foreach(['kind','number','date','presentationCode','validFrom','validUntil'] as $key){$meta=$draft['fieldStates']['document/'.$record['id'].'/'.$key]??[];if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($a,'44','CONFLICT','Разрешите противоречие реквизитов документа '.$record['kind'].' в графе 44.');}
             $kind=$catalog->document($record['kind']??'',$draft['declaration']['signatureDate']);
