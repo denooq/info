@@ -29,9 +29,9 @@ test('«Товары»: graph 37 shows the current procedure, graph 39 opens the
     const writeOff=g39.getByRole('textbox',{name:/^Списывается сейчас/});await writeOff.fill('4000');await writeOff.blur();
     await expect.poll(async()=>(await draft(page)).goods[0].quotaWriteOff).toBe('4000');
     await expect(g39.locator('.graph-hint')).toHaveText(/^10000.*\/4000$/);
-    // Graph 40: the group is hidden with previous procedure 00.
+    // Graph 40: the whole row is hidden with previous procedure 00.
     const g40=page.locator('#graph-40');
-    await expect(g40.getByRole('button',{name:/^Добавить/})).toHaveCount(0);
+    await expect(g40).toHaveCount(0);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await server.stop();}
 });

@@ -42,7 +42,9 @@ test('graph 4 under the documents table: «lists/sheets» from the documents mar
     await expect(graph4.getByLabel('Значение графы 4')).toHaveText('не заполняется — перечней нет');
     await graph4.getByRole('button',{name:'Перечни…'}).click();
     const dialog=page.getByRole('dialog',{name:'Перечни к декларации · графа 4'});
-    const inputs=dialog.getByRole('spinbutton');assert.ok(await inputs.count()>=2);
+    assert.equal(await dialog.getByRole('spinbutton').count(),0);
+    const checks=dialog.getByRole('checkbox');assert.ok(await checks.count()>=2);await checks.nth(0).check();await checks.nth(1).check();
+    const inputs=dialog.getByRole('spinbutton');assert.equal(await inputs.count(),2);assert.match(await inputs.nth(0).inputValue(),/^[1-9]\d*$/);
     await inputs.nth(0).fill('3');await inputs.nth(1).fill('4');await dialog.getByRole('button',{name:'Сохранить'}).click();
     await expect(graph4.getByLabel('Значение графы 4')).toHaveText('2/7');
     const d=(await draft(page)).declaration;assert.deepEqual([d.specificationsApplicable,d.specificationDocuments,d.specificationSheets],[true,2,7]);

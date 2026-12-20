@@ -67,6 +67,23 @@ export function DocumentsTab({session,busy:blocked,errors,uploadFailures,onUploa
   </section>;
 }
 
+/** Pages of the files attached to a graph 44 record: the default number of sheets of a list. */
+function filePages(session:Session,row:Record<string,unknown>):number|null {
+  const ids=Array.isArray(row.documentIds)?row.documentIds.map(String):[];
+  const total=session.documents.filter(file=>ids.includes(file.id)).reduce((sum,file)=>sum+(file.pages||0),0);
+  return total>0?total:null;
+}
+
+/** One document in the «Перечни» window: a «Перечень» check and the number of sheets, filled from the file pages when checked. */
+function ListRow({kind,number,initial,pages,onChange}:{kind:string;number:string;initial:string;pages:number|null;onChange:(value:string)=>void}) {
+  const [checked,setChecked]=useState(initial!=='');const [value,setValue]=useState(initial);
+  const put=(next:string)=>{setValue(next);onChange(next);};
+  return <div className="lists-editor-row">
+    <label className="lists-editor-check"><input type="checkbox" checked={checked} aria-label={`Перечень ${kind} ${number}`} onChange={event=>{setChecked(event.target.checked);put(event.target.checked?(value||String(pages??1)):'');}}/><span>{kind} · {number||'б/н'}</span></label>
+    {checked?<input type="number" min={1} step={1} inputMode="numeric" aria-label={`Листов перечня ${kind} ${number}`} value={value} onChange={event=>put(event.target.value)}/>:<span className="muted">не перечень</span>}
+  </div>;
+}
+
 /**
  * Graph 4 under the documents table (prod DT-04, UI-08): «lists / sheets», read only, calculated from the documents of
  * graph 44 marked as lists submitted with the declaration (RULE-04-01). «Перечни» marks them; a packing list is not marked automatically.
@@ -79,9 +96,8 @@ function ShippingLists({session,busy,onChange}:{session:Session;busy:boolean;onC
   async function edit() {
     const sheets:Record<string,string>={};
     for(const row of records)sheets[row.id]=typeof row.listSheets==='number'?String(row.listSheets):'';
-    const body=<><p>Отметьте документы графы 44, которые подаются вместе с декларацией как перечни или отгрузочные спецификации, и укажите число листов. Обычный упаковочный лист не отмечается.</p>
-      <div className="lists-editor">{records.map(row=><label key={row.id} className="lists-editor-row"><span>{String(row.kind??'')} · {String(row.number??'б/н')}</span>
-        <input type="number" min={1} step={1} inputMode="numeric" aria-label={`Листов перечня ${String(row.kind??'')} ${String(row.number??'')}`} defaultValue={sheets[row.id]} placeholder="не перечень" onChange={event=>{sheets[row.id]=event.target.value;}}/></label>)}</div></>;
+    const body=<><p>Отметьте документы графы 44, которые подаются вместе с декларацией как перечни или отгрузочные спецификации. Число листов берётся из страниц файла, его можно поправить. Обычный упаковочный лист не отмечается.</p>
+      <div className="lists-editor">{records.map(row=><ListRow key={row.id} kind={String(row.kind??'')} number={String(row.number??'')} initial={sheets[row.id]} pages={filePages(session,row)} onChange={value=>{sheets[row.id]=value;}}/>)}</div></>;
     if(!await confirm({title:'Перечни к декларации · графа 4',body,confirm:'Сохранить'}))return;
     for(const row of records){
       const next=sheets[row.id].trim()===''?null:Number(sheets[row.id]);const current=typeof row.listSheets==='number'?row.listSheets:null;

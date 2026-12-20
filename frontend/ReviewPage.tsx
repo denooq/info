@@ -117,6 +117,8 @@ export function ReviewPage(props:Props) {
     if(PAIRED_GRAPHS[id])return null;
     const item=session.graphProjection?.editors?.find(e=>e.graphId===g.id&&(e.entityId===null||e.entityId===goods?.id));
     if(item?.kind==='inactive')return null;
+    // Graph 40 is shown only when graph 37 has a previous procedure (DT-40 RULE-40-01): otherwise the whole row is hidden.
+    if(g.id==='40'&&goods&&['','00'].includes(String(goods.previousProcedure??'')))return null;
     const suffix=goods&&goodsIndex>0?`-goods-${goodsIndex+1}`:'';const titleId=`graph-title-${g.id}${suffix}`;
     const editor=registry.editors?.graphs.find(e=>e.graphId===g.id);const text=item&&['text','code-text','signature'].includes(item.kind);
     const country=['15','16','17'].includes(g.id)?session.graphProjection?.graphs.find(row=>row.id===g.id)?.displayValue as {code?:string;name?:string}|null:null;
@@ -125,7 +127,7 @@ export function ReviewPage(props:Props) {
     const card=<GraphCard key={`${g.id}${suffix}`} graph={GRAPH_TITLES[g.id]?{...g,title:GRAPH_TITLES[g.id]}:g} suffix={suffix} number={GRAPH_PAIRS[g.id]} note={GRAPH_NOTES[g.id]} warning={warning}>
       {!item?<p className="muted">Нет данных редактора. Проверьте, что frontend и backend обновлены вместе.</p>:vehicles?<VehicleGraph key={item.address} graphId={g.id as '18'|'21'} item={item} session={session} registry={registry} busy={busy} row={vehicleRow} renderRow={rowField} onChange={props.onChange} onChanges={props.onChanges} onQuestion={props.onQuestion}/>:<>
         {g.id==='14'&&<SameAsChoice key={`same-${g.id}`} item={item} busy={busy} onChange={props.onChange} other={otherPerson.includes(g.id)} onOther={value=>setOtherPerson(list=>value?[...list,g.id]:list.filter(id=>id!==g.id))}/>}
-        {g.id==='16'?<><p className="graph-country-name">{country?.name??(item.value||'Ожидает данные товаров')}</p><div className="compact-meta"><span>Заполняет система по графе 34 товаров; несколько стран — «РАЗНЫЕ»</span></div></>:g.id==='22'?<CurrencyRateGraph item={item} inputs={shown(item,item.inputs,goods)} render={fieldRow} session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate} onSave={props.onChanges}/>:controls(item,goods)}
+        {g.id==='16'?<><input className="graph-country-name" readOnly aria-labelledby={titleId} value={country?.name?[country.code,country.name].filter(Boolean).join(' · '):(item.value||'Ожидает данные товаров')}/><div className="compact-meta"><span>Заполняет система по графе 34 товаров; несколько стран — «РАЗНЫЕ»</span></div></>:g.id==='22'?<CurrencyRateGraph item={item} inputs={shown(item,item.inputs,goods)} render={fieldRow} session={session} busy={busy} loading={props.ratesLoading} error={props.ratesError} onManual={props.onManualRate} onSave={props.onChanges}/>:controls(item,goods)}
         {text&&!(g.id==='14'&&mirrored(item)&&!otherPerson.includes(g.id))&&<GraphTextEditor key={item.address} item={item} graph={g} session={session} registry={registry} busy={busy} hint={item.hint??editor?.hint??undefined} onChange={props.onChange} showValidationErrors={showValidationErrors} titleId={titleId} suggestions={g.id==='29'?customsOffices:undefined}/>}
         {(g.id==='8'||g.id==='9')&&<SameAs14Note item={item}/>}
         {g.id==='6'&&<p className="graph-hint">0 — для груза навалом, насыпью или наливом</p>}
