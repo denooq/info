@@ -123,7 +123,7 @@ final class ReviewValidator
             // VAL-34-01: a duty preference in graph 36 needs the preferential origin in 34b.
             if($required&&$field['id']==='goods.preferentialOrigin'){$this->error($target,$graphId,'REQUIRED','Проверьте происхождение и преференцию: укажите код преференциального происхождения (34b).',false,'VAL-34-01');return;}
             // VAL-20-01: the agreed place of delivery of graph 20.2 (one basis for the whole declaration).
-            if($required&&$field['id']==='declaration.deliveryPlace'){$this->error($target,$graphId,'REQUIRED','Укажите согласованное место поставки.',false,'VAL-20-01');return;}
+            if($required&&$field['id']==='declaration.deliveryPlace'&&!Conditions::missing($row['deliveryCode']??null)){$this->error($target,$graphId,'REQUIRED','Укажите согласованное место поставки.',false,'VAL-20-01');return;}
             if($required&&$graphId==='30'&&is_array($field['requiredWhen'])){$this->error($target,$graphId,'REQUIRED','Заполните сведения о месте, доступном для контроля: '.mb_strtolower($field['label']).'.',false,'VAL-30-01');return;}
             if($required)$this->error($target,$graphId,'REQUIRED','Заполните обязательное значение графы.');return;}
         // Graph 40 (RULE-40-01): each record is «registration number/item number».
@@ -211,8 +211,8 @@ final class ReviewValidator
     {
         foreach(Facts::unanswered($draft) as $key) {
             [$fact,$goodsId]=array_pad(explode(':',$key,2),2,null);$index=$goodsId===null?false:array_search($goodsId,array_column($draft['goods'],'id'),true);
-            // A goods question (quota) is answered in graph 39 on «Товары»; the declaration questions on «Вопросы».
-            if($goodsId!==null){$this->error('goods/'.$goodsId.'/hasQuota','39','FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» в графе 39.',true);continue;}
+            // A goods question is answered in its graph on «Товары»: the quota in graph 39, the marks questions in graph 31.
+            if($goodsId!==null){$graph=Facts::DEFINITIONS[$fact]['graphs'][0]??'39';$this->error($graph==='39'?'goods/'.$goodsId.'/hasQuota':'graph/'.$graph.'/'.$goodsId,$graph,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» в графе '.$graph.'.',true);continue;}
             $this->error('fact/'.$key,self::FACTS_GRAPH,'FACT_REQUIRED','Ответьте на вопрос «'.Facts::DEFINITIONS[$fact]['question'].'» на вкладке «Вопросы».');
         }
         $unknown=fn(string $what):string=>$what.': ответ «Неизвестно». Уточните ответ на вкладке «Вопросы».';
@@ -261,6 +261,13 @@ final class ReviewValidator
             if(Conditions::missing($d['referenceNumber']??null))$this->error('declaration/_/referenceNumber','7','FEATURE_REQUIRED','Выберите особенность декларирования или снимите отметку в графе 7.',true,'VAL-07-01');
             elseif(!in_array($d['referenceNumber'],$codes,true))$this->error('declaration/_/referenceNumber','7','FEATURE_INVALID','Выберите особенность декларирования для РК.',true,'VAL-07-01');
         }
+        // VAL-10-01 … VAL-53-01, VAL-15-05 (CROSS-12): graphs omitted for IM 40 keep no active value (a text saved or imported before).
+        foreach(['10','13','27','28','49','50','51','52','53','15b','17b'] as $id)foreach($draft['graphTexts']??[] as $address=>$saved)
+            if(preg_match('~^graph/'.preg_quote($id,'~').'/~',$address)&&!Conditions::missing($saved['value']??null)&&trim((string)$saved['value'])!=='')$this->error($address,$id,'OMIT_VALUE','Исключите данные из графы '.$id.'.',true,in_array($id,['15b','17b'],true)?'VAL-'.substr($id,0,2).'-05':'VAL-'.$id.'-01');
+        // VAL-05-01: from 1 to 999 goods items, one block of graph 31 each; VAL-32-01: the item numbers are the order of unique goods.
+        if(count($draft['goods'])>999)$this->error('goods','5','GOODS_COUNT','Проверьте количество товарных позиций: не более 999.',true,'VAL-05-01');
+        $ids=array_map(fn($g)=>(string)($g['id']??''),$draft['goods']);
+        if(count($ids)!==count(array_unique($ids))||in_array('',$ids,true))$this->error('goods','32','GOODS_NUMBER','Перенумеруйте товары автоматически: номер товара пропущен или повторяется.',true,'VAL-32-01');
         foreach($draft['documents'] as $record){$sheets=$record['listSheets']??null;if($sheets!==null&&(!is_int($sheets)||$sheets<1))$this->error('document/'.$record['id'].'/listSheets','4','LIST_SHEETS','Проверьте число листов приложенных перечней.',true,'VAL-04-01');}
     }
 

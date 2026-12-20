@@ -41,6 +41,16 @@ final class Calculator
         return $parts;
     }
 
+    /** Duty of one goods item; VAL-47-01: no applicable rate, or the dimension of the base is wrong. */
+    private static function duty(array $g, string $cv, array $rates): array
+    {
+        try { return (new TariffEngine())->calculate(TariffEngine::rule($g), $cv, $g, $rates); }
+        catch (ApiError $e) {
+            if (!str_starts_with($e->errorCode, 'TARIFF_') && $e->errorCode !== 'PAYMENT_FORMULA_UNSUPPORTED') throw $e;
+            throw new ApiError($e->errorCode, 'Проверьте версию тарифа, единицу и основание расчёта: '.$e->getMessage(), $e->status, [...$e->details, 'rule' => 'VAL-47-01', 'address' => 'goods/'.($g['id'] ?? '').'/commodityCode']);
+        }
+    }
+
     public function calculate(array $state, bool $validate = true): array
     {
         if (($state['draft']['invalidInputs'] ?? []) !== []) throw new ApiError('DECLARATION_INVALID','Исправьте текущий неверный числовой ввод перед расчётом.',422);
@@ -85,7 +95,7 @@ final class Calculator
             $addition=self::money($parts[$id]['addition']); $deduction=self::money($parts[$id]['deduction']);
             $cv=self::money(D::of($basis)->plus($addition)->minus($deduction));
             if(D::of($cv)->isNegative())throw new ApiError('CUSTOMS_VALUE_NEGATIVE','Вычеты превышают стоимость товара.',422);
-            $dutyResult=(new TariffEngine())->calculate(TariffEngine::rule($g),$cv,$g,$d['rates']);
+            $dutyResult=self::duty($g,$cv,$d['rates']);
             $duty=$dutyResult['amount'];
             $fee=$fees[$id]; $vatBase=self::money(D::of($cv)->plus($duty)->plus($fee));
             $vat=(string)D::of($vatBase)->multipliedBy($g['vatRate'])->dividedBy('100',2,R::HalfUp);
@@ -112,6 +122,9 @@ final class Calculator
             $nodes[$prefix.'duty']=['formula'=>$item['dutyFormulaText'],'operands'=>['customsValue'=>$item['customsValue'],'rule'=>$item['dutyRule'],'trace'=>$item['dutyTrace']],'result'=>$item['duty'],'scale'=>2];
             $nodes[$prefix.'vat']=['formula'=>'(customsValue + duty + fee) * vatRate / 100','operands'=>['customsValue'=>$item['customsValue'],'duty'=>$item['duty'],'fee'=>$item['fee'],'vatRate'=>$g['vatRate']],'result'=>$item['vat'],'scale'=>2,'sourceUrl'=>$rules['sources']['vatBasis'],'ruleId'=>$rules['goods'][$g['id']]['ruleId']];
         }
+        // VAL-12-01: graph 12 is the sum of graphs 45 (graph 46 is converted to USD separately for each item).
+        $sum12=D::zero();foreach($items as $item)$sum12=$sum12->plus($item['customsValue']);
+        if(!$sum12->isEqualTo($totals['customsValue']))throw new ApiError('TOTAL_MISMATCH','Проверьте базу оценки, расходы и валюту: графа 12 не равна сумме граф 45.',422,['rule'=>'VAL-12-01']);
         $result=['dataRevision'=>$state['dataRevision'],'registryVersion'=>$state['registryVersion'],'profile'=>Registry::resource('calculation-profile'),'statutoryRules'=>$rules,'ruleHash'=>$rules['hash'],'nodes'=>$nodes,'goodsCount'=>$count,'sheetCount'=>1+$extra,'packageCount'=>$packageCount,'items'=>$items,'costs'=>$costs,'totals'=>array_map(self::money(...),$totals),'actualPaid'=>$paid,'graphB'=>$wholePaid,'proposals'=>[],'consistent'=>true];
         $result['hash']=hash('sha256',json_encode($result,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
         return $result;
