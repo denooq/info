@@ -61,7 +61,7 @@ final class ReviewValidator
             if(($g['noPackage']??false)!==true&&(array)($g['packageKinds']??[])===[])$this->error($address,'31','PACKAGE_KIND_REQUIRED','Выберите вид упаковки.');
             foreach((array)($g['packageKinds']??[]) as $kind)if(Graph31::packages($draft,$g['id'],$kind)===[])$this->error($address,'31','PACKAGE_KIND_EMPTY','«'.($kindTitles[$kind]??$kind).'»: добавьте упаковку: нажмите «+» или снимите отметку.');
         }
-        if(($draft['declaration']['packageCount']??null)===null)$this->error('declaration/_/packageCount','6','PACKAGE_REQUIRED','Укажите общее количество грузовых мест (0 — для груза навалом, насыпью или наливом).');
+        if(($draft['declaration']['packageCount']??null)===null)$this->error('declaration/_/packageCount','6','PACKAGE_REQUIRED','Укажите общее количество грузовых мест (0 — для груза навалом, насыпью или наливом).',true,'VAL-06-04');
         $used=[];
         foreach($draft['goods'] as $g) {
             $a=CompactGraphs::address('31',$g['id']);
@@ -102,11 +102,14 @@ final class ReviewValidator
         if(Conditions::missing($value)||$value===GraphProjection::UNAVAILABLE){
             if(($meta['conflict']??false)||($meta['needsReview']??false))$this->error($target,$graphId,'CONFLICT','Выберите источник или подтвердите значение в этой графе.');
             // VAL-30-01: the requisite that the kind of goods location needs (certificate, address or vehicles).
+            if($required&&$field['id']==='declaration.dispatchCountry'){$this->error($target,$graphId,'REQUIRED','Укажите страну отправления по документам перевозки.',false,'VAL-15-03');return;}
             if($required&&$graphId==='30'&&is_array($field['requiredWhen'])){$this->error($target,$graphId,'REQUIRED','Заполните сведения о месте, доступном для контроля: '.mb_strtolower($field['label']).'.',false,'VAL-30-01');return;}
             if($required)$this->error($target,$graphId,'REQUIRED','Заполните обязательное значение графы.');return;}
         foreach((new Normalizer())->issues($field,$value) as $message) {
             $catalog=Registry::resource('catalogs')['fieldCatalogs'][$field['id']]??null;
             if(str_contains($message,'справочник')&&!in_array($catalog,Registry::COMPLETE_CATALOGS,true)&&$field['id']!=='goods.commodityCode'&&(in_array($meta['status']??'',['manual','selected'],true)||($meta['status']??'')==='nbk'))continue;
+            // VAL-15-04: the code of graph 15 is not in the countries dictionary.
+            if($field['id']==='declaration.dispatchCountry'&&str_contains($message,'справочник')){$this->error($target,$graphId,'VALUE','Выберите действующий код страны отправления.',false,'VAL-15-04');continue;}
             $this->error($target,$graphId,'VALUE',$message);
         }
     }
@@ -149,14 +152,14 @@ final class ReviewValidator
             $this->error('graph/16/_','16','ORIGIN_REQUIRED','Страна происхождения не определена: укажите страну происхождения товаров в графе 34.');
         $destination=$draft['declaration']['destinationCountry']??null;
         foreach(self::otherSources($state,'declaration/_/destinationCountry',fn($v)=>strtoupper(trim((string)$v))===strtoupper((string)$destination)) as $source)
-            $this->warning('declaration/_/destinationCountry','17','DESTINATION_NOT_KZ','В документе '.$source['document'].' страна назначения «'.$source['value'].'», в графе 17 — '.($destination??'не указана').'. Проверьте страну назначения.');
+            $this->warning('declaration/_/destinationCountry','17','DESTINATION_NOT_KZ','В документе '.$source['document'].' страна назначения «'.$source['value'].'», в графе 17 — '.($destination??'не указана').'. Проверьте страну назначения.','VAL-17-03');
         $count=$draft['declaration']['packageCount']??null;
         if(is_int($count)) {
             $places=array_map(fn($g)=>$g['packageQuantity']??null,$draft['goods']);
             if($places!==[]&&array_filter($places,fn($p)=>!is_int($p))===[]&&array_sum($places)!==$count)
-                $this->warning('declaration/_/packageCount','6','PACKAGE_MISMATCH','Графа 6 ('.$count.') не совпадает с суммой мест товаров в графе 31 ('.implode(' + ',$places).' = '.array_sum($places).').');
+                $this->warning('declaration/_/packageCount','6','PACKAGE_MISMATCH','Графа 6 ('.$count.') не совпадает с суммой мест товаров в графе 31 ('.implode(' + ',$places).' = '.array_sum($places).').','VAL-06-01');
             foreach(self::otherSources($state,'declaration/_/packageCount',fn($v)=>(string)$v===(string)$count) as $source)
-                $this->warning('declaration/_/packageCount','6','PACKAGE_MISMATCH','В документе '.$source['document'].' указано мест: '.$source['value'].', в графе 6 — '.$count.'.');
+                $this->warning('declaration/_/packageCount','6','PACKAGE_MISMATCH','В документе '.$source['document'].' указано мест: '.$source['value'].', в графе 6 — '.$count.'.','VAL-06-03');
         }
         $this->massTotals($state);
         $this->invoice($state);
@@ -279,6 +282,6 @@ final class ReviewValidator
         return $result;
     }
 
-    private function warning(string $address,string $graphId,string $code,string $message):void { $severity='warning';$entry=compact('address','graphId','code','message','severity');if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
+    private function warning(string $address,string $graphId,string $code,string $message,?string $rule=null):void { $severity='warning';$entry=compact('address','graphId','code','message','severity');if($rule!==null)$entry['rule']=$rule;if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
     private function error(string $address,string $graphId,string $code,string $message,bool $blocking=false,?string $rule=null):void { $severity=$blocking||in_array($graphId,[...self::CALCULATION_GRAPHS,self::DTS_GRAPH,self::FACTS_GRAPH],true)?'blocking':'warning';$entry=compact('address','graphId','code','message','severity');if($rule!==null)$entry['rule']=$rule;if(!in_array($entry,$this->errors,true))$this->errors[]=$entry; }
 }
