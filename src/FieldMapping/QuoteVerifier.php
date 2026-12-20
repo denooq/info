@@ -83,7 +83,15 @@ final class QuoteVerifier
     {
         $document = $at === null ? null : $this->lines->document($at['document']);
         $lines = $document === null ? null : $this->lines->page($at['document'], $at['page']);
-        $base = ['verified' => false, 'reason' => 'line_not_found', 'documentCode' => $document['documentCode'] ?? null, 'fileName' => $document['fileName'] ?? null, 'page' => $at['page'] ?? null, 'pageCorrected' => false, 'quote' => null, 'at' => $at === null ? null : DocumentLines::label($at), 'lineCorrected' => false];
+        // A block cut from a large file keeps the page number of the file (its only page may be 5): a label with
+        // another page of a one-page document points at that page (field-mapping-v5).
+        $pageCorrected = false;
+        if ($lines === null && $document !== null && count($document['pages'] ?? []) === 1) {
+            $at = [...$at, 'page' => (int) $document['pages'][0]['page']];
+            $lines = $this->lines->page($at['document'], $at['page']);
+            $pageCorrected = $lines !== null;
+        }
+        $base = ['verified' => false, 'reason' => 'line_not_found', 'documentCode' => $document['documentCode'] ?? null, 'fileName' => $document['fileName'] ?? null, 'page' => $at['page'] ?? null, 'pageCorrected' => $pageCorrected, 'quote' => null, 'at' => $at === null ? null : DocumentLines::label($at), 'lineCorrected' => false];
         if ($lines === null) return $base;
         $ranges = [[$at['from'], $at['to']]];
         for ($distance = 1; $distance <= self::LINE_WINDOW; $distance++) { $ranges[] = [$at['from'] - $distance, $at['from'] - $distance]; $ranges[] = [$at['to'] + $distance, $at['to'] + $distance]; }
