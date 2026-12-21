@@ -5,7 +5,7 @@ import { LoginPage } from './LoginPage';
 import { DocumentsTab } from './DocumentsTab';
 import { ReviewPage } from './ReviewPage';
 import { CalculationPage } from './CalculationPage';
-import { DeclarationsScreen, Preloader, SideMenu, TabBar, draftTitle, type Overlay, type View } from './AppShell';
+import { DeclarationsScreen, NEW_DT40_CONFIRM, Preloader, SideMenu, TabBar, draftTitle, type Overlay, type View } from './AppShell';
 import { mergeValidation, type DataTab } from './ReviewPage';
 import { lockedReason, tabStates, TABS, type Tab } from './tabs';
 import { QuestionsTab, questionId } from './QuestionsTab';
@@ -213,6 +213,13 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
     catch(error){setErrors([(error as Error).message]);}finally{setOverlay(null);}
   }
   function startRecognition(label:string){recognitionOverlay.current={label,startedAt:Date.now()};setAwaitingRecognition(true);}
+  /** "Новая ДТ40": an empty draft just opens; a draft with documents is replaced after a confirmation. */
+  function createDt40(){void (async()=>{
+    // Other tabs stay locked until documents exist, so documents are the only data a draft can hold.
+    const dirty=!!session&&(session.documents.length>0||session.draft.documents.length>0);
+    if(dirty&&!await confirm(NEW_DT40_CONFIRM))return;
+    openDt40();if(dirty)await newSession();
+  })();}
   function openDt40(){setView('dt40');setMenuCollapsed(true);if(window.location.hash!==DRAFT_HASH)window.history.pushState(null,'',DRAFT_HASH);}
   function openDeclarations(){setView('declarations');if(window.location.hash)window.history.pushState(null,'',window.location.pathname+window.location.search);}
   /** Tabs show the existing pages until their own content lands: the four data tabs share the review page. */
@@ -231,7 +238,7 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   const shownOverlay=overlay??(awaitingRecognition&&recognitionOverlay.current&&session?{...recognitionOverlay.current,details:recognitionDetails(session),note:retryNote(session,Date.now())}:null);
   const content=fatal?<Notification kind="error" id={`fatal|${fatal}`}><p>{fatal}</p><button className="primary" onClick={()=>{void initialize();void request<Registry>('/api/registry').then(setRegistry).catch(e=>setFatal(e.message));}}>Повторить подключение</button></Notification>
     :!session||!registry||!view||!states?<p className="loading" role="status">Подготавливаем временную сессию…</p>
-    :view==='declarations'?<DeclarationsScreen onOpen={openDt40}/>
+    :view==='declarations'?<DeclarationsScreen onOpen={openDt40} onCreate={createDt40} busy={busy}/>
     :<><p className="crumbs">Декларация · ДТ40 · Импорт</p><h1 className="draft-title">{draftTitle(session.createdAt)}</h1><TabBar active={activeTab} states={states} reasons={Object.fromEntries(TABS.map(tab=>[tab.id,lockedReason(tab.id,session)]))} onSelect={openTab}/><div className="tab-pane" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
       {shown==='calculation'?<CalculationPage session={session} busy={busy} errors={errors} onRecalculate={()=>void calculate()}/>
       :shown==='review'&&reviewTab==='questions'?<QuestionsTab session={session} registry={registry} busy={busy} onAnswer={answerFact} onChange={change} onTab={tab=>void openTab(tab)}/>
