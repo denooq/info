@@ -15,7 +15,7 @@ test('menu collapses, only documents open before recognition and the preloader b
     // Five more declaration kinds are in progress: disabled in the menu and on the screen, three tiles of one size per row.
     for(const code of ['ЭК 10','ТТ 80','ИМ 70','ИМ 53','ИМ 78']){
       await expect(page.getByRole('button',{name:`${code} — в работе`,exact:true})).toBeDisabled();
-      await expect(page.getByRole('button',{name:`Открыть ${code} — в работе`})).toBeDisabled();
+      await expect(page.getByRole('article',{name:new RegExp(`^${code} · `)}).getByRole('button',{name:'Скоро появится'})).toBeDisabled();
     }
     const tiles=await page.locator('.declaration-tile').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()).map(r=>({top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height)})));
     assert.equal(tiles.length,6);assert.equal(new Set(tiles.map(t=>`${t.width}x${t.height}`)).size,1);assert.equal(new Set(tiles.map(t=>t.top)).size,2);

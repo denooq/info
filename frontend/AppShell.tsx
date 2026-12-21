@@ -29,6 +29,9 @@ const ICONS:Record<string,ReactNode>={
   zone:<><path d="M2.5 2.5h11v11h-11z" strokeDasharray="2 1.5"/><path d="M5.5 8h5M8 5.5v5"/></>,
   reset:<><path d="M3 8a5 5 0 1 0 1.5-3.5"/><path d="M3 2v3h3"/></>,
   logout:<><path d="M6 2.5H2.5v11H6"/><path d="M6 8h8M11 5l3 3-3 3"/></>,
+  collapse:<path d="M10 3.5 5.5 8l4.5 4.5"/>,
+  expand:<path d="M6 3.5 10.5 8 6 12.5"/>,
+  arrow:<path d="M3 8h10M9 4l4 4-4 4"/>,
 };
 export function MenuIcon({name}:{name:string}) {
   return <svg className="menu-svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
@@ -43,7 +46,7 @@ export function SideMenu({user,onLogout,collapsed,view,onToggle,onDeclarations,o
   const {name,caption}=userLines(user);
   return <aside className={`side-menu${collapsed?' collapsed':''}`} aria-label="Меню">{modal}
     <div className="menu-user"><span className="avatar" aria-hidden="true" title={collapsed?`${name} · ${caption}`:undefined}>{name.charAt(0).toUpperCase()}</span>{!collapsed&&<div className="menu-user-text"><b>{name}</b><small>{caption}</small></div>}
-      {!collapsed&&<button type="button" className="menu-toggle" aria-label="Свернуть меню" onClick={onToggle}>‹</button>}</div>
+      {!collapsed&&<button type="button" className="menu-toggle" aria-label="Свернуть меню" onClick={onToggle}><MenuIcon name="collapse"/></button>}</div>
     {collapsed
       ?<nav className="menu-rail" aria-label="Разделы"><button type="button" className={`rail-item${view==='dt40'?' active':''}`} aria-label="ДТ40" title="ДТ40" onClick={onDt40}><MenuIcon name="import"/></button>
         {onReset&&<button type="button" className="rail-item rail-reset" aria-label="Сбросить сессию" title="Сбросить сессию" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/></button>}
@@ -55,7 +58,7 @@ export function SideMenu({user,onLogout,collapsed,view,onToggle,onDeclarations,o
         {onReset&&<><p className="menu-label">Сессия</p>
         <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/>Сбросить сессию</button></>}
         <button type="button" className="menu-item menu-logout" onClick={onLogout}><MenuIcon name="logout"/>Выйти</button></nav>}
-    {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}>›</button>}
+    {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}><MenuIcon name="expand"/></button>}
   </aside>;
 }
 
@@ -65,12 +68,17 @@ export function userLines(user:AuthState):{name:string;caption:string} {
   return {name:user.login||'admin',caption:'Администратор'};
 }
 
-/** Screen of declaration kinds: DT40 opens, the other kinds are in progress; three tiles of one size per row. */
+/** Screen of declaration kinds: frosted tiles of one size, three per row; DT40 opens, the other kinds are in progress. */
 export function DeclarationsScreen({onOpen}:{onOpen:()=>void}) {
-  return <section className="declarations-screen" aria-labelledby="declarations-heading"><h1 id="declarations-heading">Декларация</h1>
+  return <section className="declarations-screen" aria-labelledby="declarations-heading">
+    <header className="declarations-head"><h1 id="declarations-heading">Декларация</h1><p>Выберите таможенную процедуру, чтобы начать оформление</p></header>
     <div className="declaration-tiles">
-      <div className="declaration-tile"><b>ДТ40 · Импорт</b><p>Выпуск для внутреннего потребления</p><button type="button" className="primary" onClick={onOpen}>Открыть</button></div>
-      {PLANNED_KINDS.map(kind=><div key={kind.code} className="declaration-tile planned"><span className="in-progress">В работе</span><b>{kind.code} · {kind.title}</b><p>{kind.description}</p><button type="button" className="primary" disabled aria-label={`Открыть ${kind.code} — в работе`}>Открыть</button></div>)}
+      <article className="declaration-tile available" aria-labelledby="tile-dt40"><div className="tile-top"><span className="tile-icon"><MenuIcon name="import"/></span><span className="tile-badge">Доступно</span></div>
+        <div className="tile-text"><small>ДТ40 · Импорт</small><h2 id="tile-dt40">Выпуск для внутреннего потребления</h2></div>
+        <button type="button" className="primary" onClick={onOpen}>Открыть<MenuIcon name="arrow"/></button></article>
+      {PLANNED_KINDS.map(kind=><article key={kind.code} className="declaration-tile planned" aria-label={`${kind.code} · ${kind.title}`}><div className="tile-top"><span className="tile-icon"><MenuIcon name={kind.icon}/></span><span className="in-progress">В работе</span></div>
+        <div className="tile-text"><small>{kind.code} · {kind.title}</small><h2>{kind.description}</h2></div>
+        <button type="button" className="tile-soon" disabled>Скоро появится</button></article>)}
     </div>
   </section>;
 }
