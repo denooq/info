@@ -2,6 +2,7 @@ import {useState,type FormEvent} from 'react';
 import {request,type AuthState} from './api';
 import {signInWithEds} from './eds';
 import {Notification} from './Notification';
+import brandMark from './brand/DTai-mark.svg';
 
 type Props={auth:AuthState;notice?:string;onLogin:(state:AuthState)=>void};
 
@@ -19,7 +20,7 @@ export function LoginPage({auth,notice,onLogin}:Props) {
   }
   function toggle(){setAdmin(value=>!value);setError('');}
   return <div className="login-page"><section className="login-card" aria-labelledby="login-heading">
-    <div className="login-logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M8 3h11l6 6v20H8z"/><path d="M19 3v6h6M12 16h9M12 21h9"/></svg></div>
+    <img className="login-logo" src={brandMark} alt="" width="64" height="64"/>
     <p className="login-product">Подготовка декларации</p>
     <h1 id="login-heading">Вход в систему</h1>
     {notice&&!error&&<Notification kind="warning" id={`login-notice|${notice}`}>{notice}</Notification>}

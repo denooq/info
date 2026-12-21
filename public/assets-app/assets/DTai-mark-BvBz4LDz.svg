@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="118 65.5 468 468" width="468" height="468" role="img" aria-label="DTai">
+  <g id="D">
+    <path fill="#051F35" fill-rule="evenodd" d="M139 84H343C476 84 565 172 565 299.5S476 515 343 515H139ZM261 189V410H340C404 410 449 366 449 299.5S404 189 340 189Z"/>
+    <path fill="#ED0016" d="M197 326H261V491H197Z"/>
+    <path fill="#ED0016" d="M229 295L418.1 218.226C432.72 231.764 442.65 249.52 446.5 270.695L229 359Z"/>
+    <path fill="#FFF" d="M299 276.5L339 260.26L320 312.34L280 328.58ZM377 244.83L417 228.59L398 280.67L358 296.91Z"/>
+    <circle fill="#ED0016" stroke="#041421" stroke-width="8" cx="229" cy="327" r="42"/>
+  </g>
+</svg>
