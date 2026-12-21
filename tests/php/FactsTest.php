@@ -57,24 +57,26 @@ test('«Неизвестно» for the container, the deferral and the payment c
 });
 
 test('tabs: documents first, then the questions; the graph tabs open together and stay open when a question appears later', function (): void {
-    $s = unanswered(completeDraftState(), 'container', 'delay');
+    // Only a question the documents cannot answer by default waits: transit with a transit declaration 09013 in the set.
+    $s = completeDraftState();
+    $s['draft']['documents'][] = ['id' => 'doc-transit', ...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('document'), 'kind' => '09013'];
+    $s = unanswered($s, 'transit');
     $s['phase'] = 'documents';
     same(['questions' => 'locked', 'graphs' => 'locked'], array_intersect_key(Facts::access($s), ['questions' => 1, 'graphs' => 1]));
     $s['phase'] = 'reviewing';
     $access = Facts::access($s);
     same(['wait', 'locked', 'Ответьте на вопросы на вкладке «Опросник»'], [$access['questions'], $access['graphs'], $access['reason']]);
-    same(['fact/container|blocking', 'fact/delay|blocking'], factErrors($s, 'FACT_REQUIRED'));
+    same(['fact/transit|blocking'], factErrors($s, 'FACT_REQUIRED'));
     // «Неизвестно» is an answer: the graph tabs open.
-    $s['draft']['facts']['container'] = $s['draft']['facts']['delay'] = ['value' => 'unknown', 'source' => 'user', 'evidenceIds' => []];
+    $s['draft']['facts']['transit'] = ['value' => 'unknown', 'source' => 'user', 'evidenceIds' => []];
     $s['draft'] = GraphDefaults::apply($s['draft']);
     same(['ok', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
-    // A new goods item brings a quota question to graph 39 on «Товары»: «Опросник» stays answered, the graph tabs stay open,
-    // the unanswered quota is a blocking error of graph 39 and closes the calculation.
+    // A new goods item gets «Нет» for the quota of graph 39 by default: nothing waits, the graph tabs stay open.
     $s['draft']['goods'][] = ['id' => 'goods-2', ...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('goods')];
     same(['ok', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
-    same(['goods/goods-2/hasQuota|blocking'], factErrors($s, 'FACT_REQUIRED'));
+    same([], factErrors($s, 'FACT_REQUIRED'));
     // A declaration question that appears later puts «Опросник» back to waiting; the graph tabs stay open.
-    unset($s['draft']['facts']['delay']);
+    unset($s['draft']['facts']['transit']);
     same(['wait', 'open'], [Facts::access($s)['questions'], Facts::access($s)['graphs']]);
 });
 
@@ -115,7 +117,7 @@ test('an old session keeps its answers: graph 19 flag, «Да/Нет» of graph 
     same(['no', 'default'], [$draft['facts']['container']['value'], $draft['facts']['container']['source']]);
     same(['yes', 'user'], [$draft['facts']['quota:goods-1']['value'], $draft['facts']['quota:goods-1']['source']]);
     same('no', $draft['facts']['paid']['value']);
-    // The deferral was never answered: the question waits, the graph tabs of the old session stay open.
-    same(false, isset($draft['facts']['delay']));
-    same([true, ['delay']], [$draft['graphsUnlocked'], Facts::unanswered($draft)]);
+    // The deferral was never answered: «Нет» by default, the graph tabs of the old session stay open.
+    same(['no', 'default'], [$draft['facts']['delay']['value'], $draft['facts']['delay']['source']]);
+    same([true, []], [$draft['graphsUnlocked'], Facts::unanswered($draft)]);
 });

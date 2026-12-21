@@ -19,14 +19,14 @@ function transportMode(array $draft, string $stage): mixed
     return 'missing';
 }
 
-test('graph 24, 37 and the intellectual property sign get profile defaults on an empty draft; graph 39 waits for the quota question', function (): void {
+test('graph 24, 37 and the intellectual property sign get profile defaults on an empty draft; graph 39 is «Нет» by default', function (): void {
     $draft = GraphDefaults::apply(defaultsDraft());
     same(['021', '00'], [$draft['declaration']['transactionCode'], $draft['declaration']['transactionFeature']]);
     same('profile', $draft['fieldStates']['declaration/_/transactionCode']['status']);
     $goods = $draft['goods'][0];
     same(['00', '000', 'N'], [$goods['previousProcedure'], $goods['movementFeature'], $goods['intellectualPropertyCode']]);
     // Graph 39 has no default: «Нужна квота на этот товар?» is asked on the «Опросник» tab (DT-Facts, section 7).
-    same(null, $goods['hasQuota']);
+    same(false, $goods['hasQuota']);
 });
 
 test('defaults never overwrite a user value; an emptied default comes back', function (): void {

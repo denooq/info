@@ -129,7 +129,7 @@ test('graph 22: currency and invoice total of the documents are reconciled with 
 test('defaults: graph 54 place; graph B follows the answer «Есть подтверждение уплаты?»; manual edits stay', function (): void {
     $draft = (new Customs\Domain\Draft(new Customs\Domain\Registry()))->empty();
     $draft = Customs\Domain\GraphDefaults::apply($draft);
-    same(['Казахстан, г. Алматы', null, 'profile'], [$draft['declaration']['signatoryPlace'], $draft['declaration']['paymentFactsAvailable'], $draft['fieldStates']['declaration/_/signatoryPlace']['status']]);
+    same(['Казахстан, г. Алматы', false, 'profile'], [$draft['declaration']['signatoryPlace'], $draft['declaration']['paymentFactsAvailable'], $draft['fieldStates']['declaration/_/signatoryPlace']['status']]);
     $draft['declaration']['signatoryPlace'] = 'Казахстан, г. Астана'; $draft['fieldStates']['declaration/_/signatoryPlace'] = Customs\Domain\DeclarationDate::meta('manual');
     $draft['facts']['paid'] = ['value' => 'yes', 'source' => 'user', 'evidenceIds' => []];
     $draft = Customs\Domain\GraphDefaults::apply($draft);
