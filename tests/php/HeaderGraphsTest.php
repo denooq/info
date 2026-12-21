@@ -11,7 +11,7 @@ function headerErrors(array $state, string $code): array
     return array_values(array_map(fn(array $e): string => $e['address'] . '|' . ($e['rule'] ?? '-'), array_filter((new ReviewValidator())->validate($state)['errors'], fn(array $e): bool => $e['code'] === $code)));
 }
 
-test('graph 7: no feature by default; a ticked feature needs a Kazakhstan code for procedure 40 (VAL-07-01); unticking clears the code', function (): void {
+test('EX-07-02, graph 7: no feature by default; a ticked feature needs a Kazakhstan code for procedure 40 (VAL-07-01); unticking clears the code', function (): void {
     $s = completeDraftState();
     $s['draft']['declaration']['referenceApplicable'] = null;
     unset($s['draft']['fieldStates']['declaration/_/referenceApplicable']);
@@ -30,7 +30,7 @@ test('graph 7: no feature by default; a ticked feature needs a Kazakhstan code f
     same(null, $s['draft']['declaration']['referenceNumber']);
 });
 
-test('graph 4 (RULE-04-01, CALC-04-01): lists marked in graph 44 give «lists/sheets»; a plain packing list is not counted', function (): void {
+test('EX-04-02, graph 4 (RULE-04-01, CALC-04-01, VAL-04-01): lists marked in graph 44 give «lists/sheets»; a plain packing list is not counted', function (): void {
     $s = completeDraftState();
     $s['draft']['documents'][] = ['id' => 'document-packing', ...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('document'), 'kind' => '04131', 'number' => 'PL-1', 'date' => '2026-10-28', 'presentationCode' => '0', 'dateRequired' => true];
     $s['draft'] = GraphDefaults::apply($s['draft']);
@@ -48,7 +48,7 @@ test('graph 4 (RULE-04-01, CALC-04-01): lists marked in graph 44 give «lists/sh
     same(['document/document-packing/listSheets|VAL-04-01'], headerErrors($s, 'LIST_SHEETS'));
 });
 
-test('graph 1: only the IM 40 declaration is supported (VAL-01-01); graph 44 checks carry the card IDs', function (): void {
+test('EX-01-02, graph 1: only the IM 40 declaration is supported (VAL-01-01); graph 44 checks carry the card IDs', function (): void {
     $s = completeDraftState();
     same([], headerErrors($s, 'PROCEDURE_UNSUPPORTED'));
     $s['draft']['declaration']['procedure'] = '80';

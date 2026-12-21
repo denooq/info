@@ -34,7 +34,7 @@ test('EX-03-01, EX-05-01, EX-32-01: graph 3 «1/1», graph 5 and graph 32 are 1'
     truth((bool)preg_match('~<div class="lbl">5 Всего т-ов</div><div class="val">1</div>~u', $html));
 });
 
-test('EX-10, 13, 27, 28, 49–53 (-01): omitted graphs print empty cells', function (): void {
+test('EX-10-01, 13-01, 27-01, 28-01, 49-01, 50-01, 51-01, 52-01, 53-01: omitted graphs print empty cells', function (): void {
     [$m, $html] = kz01Print();
     same('', $m['warehouse']);
     foreach (['10 Ст.перв.назн', '27 Место погрузки/разгрузки', '28 Финансовые и банковские сведения', '49 Реквизиты склада', '51 Предполагаемые органы (и страна) транзита', '52 Гарантия недействительна для', '53 Орган (и страна) назначения'] as $label)
@@ -51,4 +51,13 @@ test('KZ01 header and deal graphs print as the prod examples', function (): void
     same(['2915310000', 'CN', '27860,000', '24480,000', '37454,40', '1'], [$m['goods'][0]['commodityCode'], $m['goods'][0]['origin'], $m['goods'][0]['grossMass'], $m['goods'][0]['netMass'], $m['goods'][0]['invoiceValue'], $m['goods'][0]['mos']]); // EX-33, 34, 35, 42, 43
     same(['', ''], [$m['goods'][0]['quota'], $m['goods'][0]['previousDocuments']]); // EX-39-01, EX-40-01
     same('', $m['deferment']);                                                   // EX-B-01: 48 empty
+});
+
+test('EX-44-01: graph 44 prints one record per line «03011/1 000-ЕА ОТ 08.04.2025»', function (): void {
+    $s = completeDraftState(); $s['confirmed'] = $s['artifactSet'] = null;
+    $s['draft']['documents'][1] = array_replace($s['draft']['documents'][1], ['number' => '000-ЕА', 'date' => '2025-04-08', 'presentationCode' => '1']);
+    $calculation = (new Customs\Domain\Calculator())->calculate($s);
+    $print = new DeclarationPrint(); $model = $print->model([...$s, 'calculation' => [...$calculation, 'consistent' => true]]);
+    same('03011/1 000-ЕА ОТ 08.04.2025', DeclarationPrint::documentLine($model['goods'][0]['documents'][1]));
+    same(true, str_contains(implode('', $print->pages($model)), '<td>03011/1 000-ЕА ОТ 08.04.2025</td>'));
 });

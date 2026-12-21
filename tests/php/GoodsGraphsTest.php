@@ -61,7 +61,7 @@ test('EX-40 / RULE-40-01: previous procedure 00 leaves graph 40 empty; 78 needs 
     same('50401/010126/0012345/3; 50401/020126/0000077/1', goodsPrint($s)['previousDocuments']);
 });
 
-test('VAL-31-03, 31-04, 31-05, 31-06, 31-07, 31-08: the graph 31 checks carry the prod rules; VAL-31-01 cannot arise', function (): void {
+test('EX-31-02 (cannot arise), VAL-31-03, 31-04, 31-05, 31-06, 31-07, 31-08: the graph 31 checks carry the prod rules; VAL-31-01 cannot arise', function (): void {
     $s = completeDraftState(2);
     same([], goodsRules($s, '31'));
     // VAL-31-01: «Без упаковки» excludes the kinds in the form and the defaults keep one of them, so the conflict never reaches the check.

@@ -316,8 +316,15 @@ final class DeclarationPrint
     private function documentLines(array $documents): string
     {
         $rows = '';
-        foreach (array_slice($documents, 0, 5) as $doc) $rows .= '<tr><td>'.$this->e($doc['code']).'</td><td>'.$this->e(self::cut($doc['number'], 10)).'</td><td>'.$this->e($doc['date']).'</td><td>'.$this->e(self::cut($doc['name'], 22)).'</td></tr>';
+        // DT-44: one record per line, «03011/1 000-ЕА ОТ 08.04.2025» — code/presentation, number, «ОТ» and the date.
+        foreach (array_slice($documents, 0, 5) as $doc) $rows .= '<tr><td>'.$this->e(self::documentLine($doc)).'</td></tr>';
         return '<table class="docs">'.$rows.'</table>';
+    }
+
+    public static function documentLine(array $doc): string
+    {
+        $code = $doc['code'].($doc['presentation'] !== '' ? '/'.$doc['presentation'] : '');
+        return trim($code.' '.$doc['number'].($doc['date'] !== '' ? ' ОТ '.$doc['date'] : ''));
     }
 
     private function paymentTable(array $payments, bool $total): string

@@ -90,6 +90,8 @@ final class ReviewValidator
         $this->facts($draft);
         $this->header($draft);
         $this->parties($state);
+        $this->sourceConflicts($draft);
+        $this->dispatchSources($state);
         $this->vehicles($draft);
         $currency=$draft['declaration']['invoiceCurrency']??null;
         if($currency!==null&&$currency!=='KZT') {
@@ -246,6 +248,57 @@ final class ReviewValidator
         $border=$text('21');
         if(CompactGraphs::transitShort($draft)&&$border!==null&&!preg_match('/^\s*\d+\s*$/',$border))
             $this->error(CompactGraphs::address('21',null),'21','TRANSIT_SHORT','Оставьте только количество транспортных средств на границе.',false,'VAL-21-01');
+    }
+
+    /**
+     * Graph 15 (DT-15, VAL-15-06, VAL-15-07): transport documents of the shipment name different first countries; or the
+     * country comes only from a commercial or transit document, not from the document the carriage started with.
+     */
+    private function dispatchSources(array $state):void
+    {
+        $address='declaration/_/dispatchCountry';$draft=$state['draft'];
+        if(Conditions::missing($draft['declaration']['dispatchCountry']??null))return;
+        $meta=$draft['fieldStates'][$address]??[];
+        if(in_array($meta['status']??null,['manual','selected'],true))return;
+        $kinds=function(array $evidenceIds)use($state):array{$kinds=[];foreach($evidenceIds as $id){$doc=$state['evidence'][$id]['documentId']??null;$kind=is_string($doc)?($state['documents'][$doc]['documentKind']??null):null;if(is_string($kind))$kinds[]=$kind;}return $kinds;};
+        $transport=fn(array $kinds):bool=>array_filter($kinds,fn(string $kind):bool=>str_starts_with($kind,'020'))!==[];
+        $values=[];
+        foreach($state['candidates']??[] as $candidate)if(($candidate['address']??null)===$address&&($candidate['valid']??true)&&$transport($kinds($candidate['evidenceIds']??[])))$values[(string)$candidate['value']]=true;
+        $target=CompactGraphs::address('15',null);
+        if(count($values)>1){$this->warning($target,'15','DISPATCH_FIRST_COUNTRY','Проверьте, где началась перевозка для получателя из графы 8.','VAL-15-06');return;}
+        $own=$kinds($meta['evidenceIds']??[]);
+        if($own!==[]&&!$transport($own))$this->warning($target,'15','DISPATCH_HINT','Проверьте страну по документу, с которого началась перевозка.','VAL-15-07');
+    }
+
+    /** Card of the prod check VAL-xx-02 for a graph of the form: graphs that share a card use its number (22/23, 18/26, 21/25, 35/38). */
+    private const CONFLICT_CARDS=['1'=>'01','6'=>'06','7'=>'07','11'=>'11','15a'=>'15','17a'=>'17','18'=>'18','26'=>'18','19'=>'19','20'=>'20','21'=>'21','25'=>'21','22'=>'22','23'=>'22','24'=>'24','29'=>'29','30'=>'30','31'=>'31','34'=>'34','35'=>'35','38'=>'35','36'=>'36','37'=>'37','39'=>'39','40'=>'40','42'=>'42','43'=>'43','54'=>'54'];
+
+    /**
+     * VAL-xx-02 (DT-Common §3): the documents disagree on a filled field. The value of the priority document stays, the
+     * graph is yellow and the calculation stays open; an empty field is an error of its own (REQUIRED / CONFLICT).
+     */
+    private function sourceConflicts(array $draft):void
+    {
+        $graphs=new GraphRegistry();$registry=new Registry();
+        foreach($graphs->graphs() as $graph){
+            $card=self::CONFLICT_CARDS[$graph['id']]??null;if($card===null)continue;
+            $hits=[];
+            foreach($graph['fieldBindings'] as $fieldId){
+                $field=$registry->field($fieldId);
+                foreach($graphs->rows($draft,$graph,$field) as $row){
+                    $id=$field['scope']==='declaration'?null:($row['id']??null);
+                    $meta=$draft['fieldStates'][Draft::address($field['scope'],$id,$field['key'])]??[];
+                    if(($meta['conflict']??false)&&!Conditions::missing($row[$field['key']]??null))$hits[$graph['scope']==='goods'?(string)$id:'_']=true;
+                }
+            }
+            foreach(array_keys($hits) as $entity){
+                $goodsId=$entity==='_'?null:$entity;
+                $number=$goodsId===null?'':' (товар № '.(array_search($goodsId,array_column($draft['goods'],'id'),true)+1).')';
+                // Graphs 15a and 17a are shown in the cards of 15 and 17.
+                $cardId=['15a'=>'15','17a'=>'17'][$graph['id']]??$graph['id'];
+                $this->warning(CompactGraphs::address($cardId,$goodsId),$cardId,'SOURCE_CONFLICT','Сверьте источники для «'.$graph['title'].'»'.$number.'.','VAL-'.$card.'-02');
+            }
+        }
     }
 
     /** Party graphs: the same sub-field differs between documents (VAL-02-02, 08-02, 09-02, 14-02) — a warning shown only as the yellow graph. */

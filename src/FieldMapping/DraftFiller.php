@@ -66,14 +66,24 @@ final class DraftFiller
         return mb_strlen($place) >= 2 ? $place : null;
     }
 
+    /** The selected quote of the delivery code first, then its other quotes: a contract caveat does not hide «EXW Dongying» of the invoice. */
+    public static function placeFromFields(array $fields): ?string
+    {
+        $quotes = [];
+        foreach ($fields as $field) if (($field['field'] ?? null) === 'declaration.deliveryCode') {
+            $quotes[] = $field['selected']['quote'] ?? null;
+            foreach ($field['candidates'] ?? [] as $candidate) $quotes[] = $candidate['quote'] ?? null;
+        }
+        foreach (array_unique(array_filter($quotes, 'is_string')) as $quote) if (($place = self::placeFromQuote($quote)) !== null) return $place;
+        return null;
+    }
+
     private function deliveryPlace(array $state, array $fields): array
     {
         $address = 'declaration/_/deliveryPlace';
         if (!Conditions::missing($state['draft']['declaration']['deliveryPlace'] ?? null) || $this->userOwned($state, $address, null)) return $state;
-        foreach ($fields as $field) {
-            if (($field['field'] ?? null) !== 'declaration.deliveryCode' || !is_string($field['selected']['quote'] ?? null)) continue;
-            $place = self::placeFromQuote($field['selected']['quote']);
-            if ($place === null) continue;
+        $place = self::placeFromFields($fields);
+        if ($place !== null) {
             $state['draft']['declaration']['deliveryPlace'] = $place;
             $state['draft']['fieldStates'][$address] = ['status' => 'auto', 'candidateId' => null, 'evidenceIds' => $state['draft']['fieldStates']['declaration/_/deliveryCode']['evidenceIds'] ?? [], 'conflict' => false, 'needsReview' => true];
             return $state;

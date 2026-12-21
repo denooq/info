@@ -31,7 +31,7 @@ test('without a deferral graph 48 does not apply and has no checks', function ()
     same('not_applicable', $graphs['48']['status']);
 });
 
-test('VAL-B-01: a VAT deferral needs the kind, the deadlines and the decision 07022 in graph 44', function (): void {
+test('EX-B-02, VAL-B-01: a VAT deferral needs the kind, the deadlines and the decision 07022 in graph 44', function (): void {
     $s = deferralState('deferral');
     same(true, $s['draft']['declaration']['deferment']);
     $errors = deferralErrors($s);

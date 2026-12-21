@@ -59,7 +59,7 @@ test('main sheet cuts long text and lists only five documents of graph 44; full 
     $print=new DeclarationPrint();$model=$print->model($s);$pages=$print->pages($model);
     $main=printText($pages[0]);
     truth(!str_contains($main,'КОНЕЦ_ОПИСАНИЯ'));truth(str_contains($main,'…'));
-    truth(str_contains($main,'NUMBER-LON…'));truth(!str_contains($main,'NUMBER-LONG-0004'));
+    truth(str_contains($main,'NUMBER-LONG-0001'));truth(!str_contains($main,'NUMBER-LONG-0004'));
     truth(str_contains(printText($pages[count($pages)-1]),'КОНЕЦ_ОПИСАНИЯ'));
     truth(str_contains(printText($pages[count($pages)-3]),'NUMBER-LONG-0006'));
     same(8,count($model['goods'][0]['documents']));
