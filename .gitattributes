@@ -1,2 +1,5 @@
 # Preserve downloaded official source bytes used by SHA-256 provenance checks.
 reference/classifiers/*.html -text -diff
+
+# Brand files are copied byte for byte from the brand archive.
+frontend/brand/** -text -diff
