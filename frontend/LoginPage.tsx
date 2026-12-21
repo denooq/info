@@ -2,7 +2,7 @@ import {useState,type FormEvent} from 'react';
 import {request,type AuthState} from './api';
 import {signInWithEds} from './eds';
 import {Notification} from './Notification';
-import brandLogo from './brand/DTai-ring.svg';
+import brandLogo from './brand/DTai-01.svg';
 
 type Props={auth:AuthState;notice?:string;onLogin:(state:AuthState)=>void};
 
@@ -22,7 +22,7 @@ export function LoginPage({auth,notice,onLogin}:Props) {
   return <div className="login-page">
     <div className="login-glow login-glow-a" aria-hidden="true"/><div className="login-glow login-glow-b" aria-hidden="true"/><div className="login-glow login-glow-c" aria-hidden="true"/>
     <section className="login-card" aria-labelledby="login-heading">
-    <img className="login-logo" src={brandLogo} alt="DTai" width="150" height="62"/>
+    <img className="login-logo" src={brandLogo} alt="DTai" width="140" height="62"/>
     <h1 id="login-heading">Вход в систему</h1>
     <p className="login-subtitle">{admin?'Вход для администратора':'Войдите с ЭЦП вашей организации'}</p>
     {notice&&!error&&<Notification kind="warning" id={`login-notice|${notice}`}>{notice}</Notification>}
