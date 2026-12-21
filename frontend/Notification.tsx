@@ -6,19 +6,10 @@ export type NotificationKind='error'|'warning'|'success'|'info';
 /** Messages closed by the user: they stay closed while their key (id and text) is unchanged. */
 const dismissed=new Set<string>();
 
-/** The stack starts under the tab bar, so the tabs stay clickable; once the tabs scroll away it moves up to the corner. */
-function place(host:HTMLElement):void {
-  const tabs=document.querySelector('.dt-tabs');const bottom=tabs?tabs.getBoundingClientRect().bottom:0;
-  const top=Math.max(16,Math.round(bottom)+12);host.style.top=`${top}px`;host.style.maxHeight=`calc(100vh - ${top+16}px)`;
-}
-
+/** The stack of messages in the top right corner of the screen (`.notifications`, position fixed). */
 function stack():HTMLElement {
   let host=document.getElementById('notifications');
-  if(!host){
-    const created=document.createElement('div');created.id='notifications';created.className='notifications';document.body.append(created);host=created;
-    const update=()=>place(created);window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
-  }
-  place(host);
+  if(!host){host=document.createElement('div');host.id='notifications';host.className='notifications';document.body.append(host);}
   return host;
 }
 
@@ -28,7 +19,7 @@ const AUTOHIDE:Record<NotificationKind,number>={success:5000,info:5000,error:100
 const ICONS:Record<NotificationKind,string>={error:'!',warning:'!',success:'✓',info:'i'};
 
 /**
- * Design-system Notification: every error, warning and result is a block at the top right, under the tabs, over the content.
+ * Design-system Notification: every error, warning and result is a block in the top right corner of the screen, over the content.
  * Several messages stack, the newest on top. Success and info disappear after 5 seconds, errors and warnings after 10;
  * the time stops while the pointer or the focus is on the message (WCAG 2.2.1). A message with an action button stays
  * until closed. A message about a field opens the field on click. The check ID is shown in small print.
