@@ -62,6 +62,7 @@ final class DraftFiller
         $skip = '(?:(?:PRICE|PRICES|TERMS?|BASIS|INCOTERMS(?:\s*20\d\d)?|ИНКОТЕРМС(?:\s*20\d\d)?|УСЛОВИЯ|ПОСТАВКИ|ЦЕНА)[\s,:\-]*)*';
         if (!preg_match('/(?<![\p{L}])(?:' . self::INCOTERMS . ')(?![\p{L}])[\s,:\-]*' . $skip . '([\p{L}][\p{L}\s.\'\-]{0,40}?)\s*(?=$|[,;:()\d\n]|\s(?:INCOTERMS|ИНКОТЕРМС|PRICE|TERMS?)\b)/iu', $quote, $m)) return null;
         $place = trim($m[1], " .-'");
+        if (preg_match('/(?<![\p{L}])(?:если|иное|иначе|указан\p{L}*|согласно|unless|otherwise|stated|specified|indicated|as\s+per)(?![\p{L}])/iu', $place)) return null;
         return mb_strlen($place) >= 2 ? $place : null;
     }
 
@@ -72,9 +73,10 @@ final class DraftFiller
         foreach ($fields as $field) {
             if (($field['field'] ?? null) !== 'declaration.deliveryCode' || !is_string($field['selected']['quote'] ?? null)) continue;
             $place = self::placeFromQuote($field['selected']['quote']);
-            if ($place === null) return $state;
+            if ($place === null) continue;
             $state['draft']['declaration']['deliveryPlace'] = $place;
             $state['draft']['fieldStates'][$address] = ['status' => 'auto', 'candidateId' => null, 'evidenceIds' => $state['draft']['fieldStates']['declaration/_/deliveryCode']['evidenceIds'] ?? [], 'conflict' => false, 'needsReview' => true];
+            return $state;
         }
         return $state;
     }
@@ -281,6 +283,8 @@ final class DraftFiller
     private function translated(array $definition, array $candidate): string
     {
         $russian = $candidate['normalized'] ?? null;
+        // Graph 20: the place of delivery is written in Russian capitals (АЛМАТЫ), as the model gives it in "normalized".
+        if ($definition['id'] === 'declaration.deliveryPlace') return is_string($russian) && preg_match('/\p{Cyrillic}/u', $russian) ? mb_strtoupper(trim($russian)) : (string) $candidate['value'];
         if (!in_array($definition['id'], self::TRANSLATED, true)) return (string) $candidate['value'];
         $text = is_string($russian) && preg_match('/\p{Cyrillic}/u', $russian) ? $russian : (string) $candidate['value'];
         return self::russianPart($text);

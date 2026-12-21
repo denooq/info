@@ -11,6 +11,8 @@ test('graph 20 place is read from the quote of the delivery code', function (): 
     same('Шанхай', DraftFiller::placeFromQuote('условия поставки FOB Шанхай'));
     same(null, DraftFiller::placeFromQuote('EXW'));
     same(null, DraftFiller::placeFromQuote('Total 123'));
+    same(null, DraftFiller::placeFromQuote('Условия поставки EXW, если иное не указано в Инвойсе'));
+    same(null, DraftFiller::placeFromQuote('FCA unless otherwise stated'));
 });
 
 test('graph 29 without document variants offers the customs offices of the consignee city', function (): void {

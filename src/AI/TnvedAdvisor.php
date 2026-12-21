@@ -20,8 +20,12 @@ final class TnvedAdvisor
     public const VERSION = 'tnved-code-v1';
     public const PROMPT = __DIR__ . '/../../resources/prompts/tnved-code.v1.txt';
     private const POOL = 30;
-    private const CHUNK = 8;
+    private const CHUNK = 25;
+    public const RETRY_PAUSE_MS = 2000;
     private const PROPERTIES = ['description', 'material', 'composition', 'purpose', 'characteristics', 'model', 'article', 'brand', 'tradeMark', 'manufacturer', 'grade', 'standard'];
+
+    /** @var list<string> names of all goods of the declaration, sent along with every request */
+    private array $setGoods = [];
 
     public function __construct(private readonly ?MappingProvider $provider = null, private readonly TnvedCatalogue $catalogue = new TnvedCatalogue()) {}
 
@@ -32,6 +36,10 @@ final class TnvedAdvisor
     public function requests(array $state, ?array $goodsIds = null, bool $force = false): array
     {
         $requests = [];
+        $parts = $this->parts($state);
+        // All goods names of the set: a part is classified with the machine it belongs to (a board of a cash register).
+        $this->setGoods = array_values(array_unique(array_filter(array_map(static fn(array $goods): string => mb_substr(trim((string) ($goods['description'] ?? '')), 0, 120), $state['draft']['goods']), static fn(string $name): bool => $name !== '')));
+        $this->setGoods = array_slice($this->setGoods, 0, 40);
         foreach ($state['draft']['goods'] as $goods) {
             if ($goodsIds !== null && !in_array($goods['id'], $goodsIds, true)) continue;
             $description = trim((string) ($goods['description'] ?? ''));
@@ -62,10 +70,30 @@ final class TnvedAdvisor
                 foreach ($near as $entry) $add($entry);
             }
             foreach ($this->catalogue->search($description, is_string($queryRu) && !preg_match('/[а-я]/ui', $description) ? $queryRu : null, self::POOL)['matches'] as $entry) $add($entry);
+            foreach ($parts as $entry) $candidates[$entry['code']] ??= $entry['fullName'];
             if ($candidates === []) continue;
             $requests[] = ['goodsId' => $goods['id'], 'key' => $basis['basis'], 'properties' => $properties, 'documentCodes' => $documentCodes, 'candidates' => $candidates];
         }
         return $requests;
+    }
+
+    /**
+     * Parts and accessories for the machines of the declaration: a set often has the machine and its spare parts
+     * (a cash register and its keyboard board), and the parts heading is not found by the part's own name.
+     * @return list<array{code: string, fullName: string}>
+     */
+    private function parts(array $state): array
+    {
+        $headings = [];
+        foreach ($state['draft']['goods'] as $goods) {
+            $code = preg_replace('/\D/', '', (string) ($goods['commodityCode'] ?? ''));
+            if (strlen($code) >= 4) $headings[substr($code, 0, 4)] = true;
+            $description = trim((string) ($goods['description'] ?? ''));
+            if ($description !== '') foreach ($this->catalogue->search($description, null, 3)['matches'] as $entry) $headings[substr($entry['code'], 0, 4)] = true;
+        }
+        $parts = [];
+        foreach (array_keys($headings) as $heading) foreach ($this->catalogue->partsOf((string) $heading, 6) as $entry) $parts[$entry['code']] = $entry;
+        return array_slice(array_values($parts), 0, 15);
     }
 
     public function system(): string
@@ -81,7 +109,7 @@ final class TnvedAdvisor
             'id' => 'G' . ($index + 1), 'properties' => $request['properties'], 'documentCodes' => $request['documentCodes'],
             'candidates' => array_map(static fn(int|string $code, string $name): array => ['code' => (string) $code, 'name' => $name], array_keys($request['candidates']), $request['candidates']),
         ];
-        return json_encode(['goods' => $goods], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return json_encode(['setGoods' => $this->setGoods, 'goods' => $goods], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -102,7 +130,14 @@ final class TnvedAdvisor
         }
         foreach (array_chunk(array_values($unique), self::CHUNK) as $chunk) {
             try {
-                $reply = $this->provider->complete($this->system(), $this->user($chunk));
+                try {
+                    $reply = $this->provider->complete($this->system(), $this->user($chunk));
+                } catch (ApiError $error) {
+                    // A busy service (rate limit, temporary error) is asked once more after a short pause.
+                    if (!in_array($error->errorCode, ['MISTRAL_RATE_LIMIT', 'MISTRAL_TEMPORARY'], true)) throw $error;
+                    usleep(self::RETRY_PAUSE_MS * 1000);
+                    $reply = $this->provider->complete($this->system(), $this->user($chunk));
+                }
             } catch (ApiError $error) {
                 $result['error'] = ['code' => $error->errorCode, 'message' => 'Варианты кода ТН ВЭД не подобраны: сервис ИИ не ответил. Найдите код в справочнике или повторите подбор.'];
                 continue;

@@ -21,7 +21,7 @@ function transportMode(array $draft, string $stage): mixed
 
 test('graph 24, 37 and the intellectual property sign get profile defaults on an empty draft; graph 39 waits for the quota question', function (): void {
     $draft = GraphDefaults::apply(defaultsDraft());
-    same(['010', '00'], [$draft['declaration']['transactionCode'], $draft['declaration']['transactionFeature']]);
+    same(['021', '00'], [$draft['declaration']['transactionCode'], $draft['declaration']['transactionFeature']]);
     same('profile', $draft['fieldStates']['declaration/_/transactionCode']['status']);
     $goods = $draft['goods'][0];
     same(['00', '000', 'N'], [$goods['previousProcedure'], $goods['movementFeature'], $goods['intellectualPropertyCode']]);
@@ -72,7 +72,15 @@ test('graph texts made only of defaults are labelled by origin in the projection
     $state = ['draft' => defaultsDraft(['02016']), 'dataRevision' => 1, 'calculation' => null, 'candidates' => [], 'evidence' => []];
     $compact = new Customs\Domain\CompactGraphs();
     $graph24 = $compact->item($state, '24', null);
-    same(['010 00', 'auto', 'profile'], [$graph24['value'], $graph24['status'], $graph24['origin']]);
+    same(['021 00', 'auto', 'profile'], [$graph24['value'], $graph24['status'], $graph24['origin']]);
     $state['draft'] = GraphDefaults::apply($state['draft']);
     same('transport_document', $state['draft']['fieldStates']['transport/transport-border/mode']['rule']);
+});
+
+test('graphs 18/21 for air transport keep only the flight number, without the carrier code', function (): void {
+    same('8028', \Customs\Domain\GraphDefaults::flightNumber('LH 8028'));
+    same('8217', \Customs\Domain\GraphDefaults::flightNumber('G18217'));
+    same('851;8028', \Customs\Domain\GraphDefaults::flightNumber('KC-851; lh8028'));
+    same('8217', \Customs\Domain\GraphDefaults::flightNumber('8217'));
+    same('ABC123', \Customs\Domain\GraphDefaults::flightNumber('ABC123'));
 });

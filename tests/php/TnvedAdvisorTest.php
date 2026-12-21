@@ -102,3 +102,18 @@ test('no variants or a failed model leave the code empty with a message and do n
     $state['draft']['goods'][0]['description'] = '';
     same([], $none->requests($state));
 });
+
+test('parts of the machines of the set are offered to every goods item, with the names of the set', function (): void {
+    $parts = array_column((new \Customs\Domain\TnvedCatalogue())->partsOf('8470'), 'code');
+    truth(in_array('8473299000', $parts, true));
+    $state = sessionFixture()->create()['state'];
+    $state['draft']['goods'][0]['description'] = 'Кассовый аппарат';
+    $board = $state['draft']['goods'][0]; $board['id'] = 'goods-2'; $board['description'] = 'Плата клавиатуры DP150'; $state['draft']['goods'][] = $board;
+    $provider = tnvedProvider(['goods' => []]);
+    $advisor = new TnvedAdvisor($provider);
+    $requests = $advisor->requests($state);
+    $boardRequest = array_values(array_filter($requests, static fn(array $r): bool => $r['goodsId'] === 'goods-2'))[0];
+    truth(isset($boardRequest['candidates']['8473299000']));
+    $advisor->advise($requests);
+    same(['Кассовый аппарат', 'Плата клавиатуры DP150'], $provider->requests[0]['setGoods']);
+});
