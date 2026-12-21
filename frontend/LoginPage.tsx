@@ -2,7 +2,7 @@ import {useState,type FormEvent} from 'react';
 import {request,type AuthState} from './api';
 import {signInWithEds} from './eds';
 import {Notification} from './Notification';
-import brandLogo from './brand/DTai-blue-ai.svg';
+import brandLogo from './brand/DTai-ring.svg';
 
 type Props={auth:AuthState;notice?:string;onLogin:(state:AuthState)=>void};
 
