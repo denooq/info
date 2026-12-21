@@ -33,6 +33,7 @@ const ICONS:Record<string,ReactNode>={
   expand:<path d="M6 3.5 10.5 8 6 12.5"/>,
   arrow:<path d="M3 8h10M9 4l4 4-4 4"/>,
   plus:<path d="M8 3v10M3 8h10"/>,
+  lock:<><path d="M4 7.5h8v6H4z"/><path d="M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"/></>,
 };
 export function MenuIcon({name}:{name:string}) {
   return <svg className="menu-svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
@@ -91,11 +92,11 @@ export function draftTitle(createdAt:number):string {
   return `Декларация ДТ40 · черновик от ${parts}`;
 }
 
-/** Tabs of equal width: green when the step is complete, orange while data is missing, grey and disabled when locked. */
+/** Tabs of equal width in a frosted bar: the active one is a blue pill; green when complete, orange while data is missing, grey with a lock when locked. */
 export function TabBar({active,states,reasons={},onSelect}:{active:Tab;states:Record<Tab,TabState>;reasons?:Partial<Record<Tab,string>>;onSelect:(tab:Tab)=>void}) {
   return <div className="dt-tabs" role="tablist" aria-label="Этапы ДТ40">{TABS.map(tab=><button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`}
     className={`dt-tab ${states[tab.id]}${active===tab.id?' active':''}`} aria-selected={active===tab.id} data-state={states[tab.id]}
-    disabled={states[tab.id]==='locked'} title={states[tab.id]==='locked'?reasons[tab.id]:undefined} onClick={()=>onSelect(tab.id)}>{tab.label}</button>)}</div>;
+    disabled={states[tab.id]==='locked'} title={states[tab.id]==='locked'?reasons[tab.id]:undefined} onClick={()=>onSelect(tab.id)}>{states[tab.id]==='locked'&&<MenuIcon name="lock"/>}{tab.label}</button>)}</div>;
 }
 
 /** Full-screen preloader: dimmed, blurred background, spinner, operation, elapsed seconds, details and a retry note. */

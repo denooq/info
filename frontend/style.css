@@ -394,7 +394,7 @@ input.graph-country-name { width: 100%; height: 34px; border: 1px solid #dedede;
 @media (max-width: 900px) { .dt-tab { font-size: 11px; padding: 9px 4px; } .tab-pane { padding: 14px; } }
 @media (max-width: 700px) {
   .app-layout { flex-direction: column; }
-  .app-layout { padding: 8px 8px 0; gap: 8px; }
+  .app-layout { padding: 8px 8px 0; gap: 8px; align-items: stretch; }
   .side-menu, .side-menu.collapsed { width: 100%; flex: 0 0 auto; height: auto; position: static; flex-direction: row; align-items: center; overflow: visible; }
   .side-menu.collapsed .menu-user, .menu-user { width: auto; padding: 6px; background: transparent; }
   .menu-bottom { margin-top: 0; }
@@ -811,3 +811,62 @@ input.graph-country-name { width: 100%; height: 34px; border: 1px solid #dedede;
 .graph-rate-row.is-manual .field-meta .value-status { color: #896027; }
 .graph-summary .graph-summary-line { display: block; color: #555; }
 .tnved-advice { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 12px; }
+/* DT40 in the login page style: frosted tab bar, glass tab card, documents tab (prod design-system 3.3) */
+.crumbs, .draft-title, .dt-tabs, .documents-tab { font-family: Inter, system-ui, Arial, sans-serif; }
+.crumbs { font-size: 13px; margin: 4px auto 6px; }
+.draft-title { font-size: 28px; font-weight: 700; letter-spacing: -.4px; color: #0b1b2b; }
+.dt-tabs { gap: 4px; padding: 6px; border: 0; border-radius: 16px; background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 1px 2px rgba(11,27,43,.06), 0 10px 30px rgba(11,27,43,.07); margin-bottom: 16px; }
+.dt-tab { top: 0; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #334155; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.dt-tab .menu-svg { width: 13px; height: 13px; color: currentColor; }
+.dt-tab:hover:not(:disabled):not(.active) { background: #f1f5ff; }
+.dt-tab.ok { background: #e8f6ee; color: #1f7a3f; border: 0; }
+.dt-tab.wait { background: #fff3dc; color: #8a5a00; border: 0; }
+.dt-tab.locked, .dt-tab:disabled { background: transparent; color: #8a94a3; cursor: not-allowed; }
+.dt-tab.active { background: #245cf2; color: #fff; font-weight: 600; border: 0; box-shadow: 0 6px 16px rgba(36,92,242,.28); }
+.tab-pane { border: 1px solid rgba(255,255,255,.9); border-radius: 20px; background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 1px 2px rgba(11,27,43,.06), 0 24px 60px rgba(11,27,43,.10); padding: 28px; }
+.documents-tab { color: #0b1b2b; }
+.documents-tab .drop-zone { gap: 10px; padding: 28px 24px; border: 1.5px dashed #c7d3ea; border-radius: 16px; background: #f6f8fd; transition: background .15s, border-color .15s; }
+.documents-tab .drop-zone:hover, .documents-tab .drop-zone.is-dragging { border-color: #245cf2; background: #f1f5ff; }
+.documents-tab .document-icon { width: 56px; height: 56px; margin: 0; border-radius: 16px; background: #e8efff; color: #245cf2; display: flex; align-items: center; justify-content: center; }
+.documents-tab .drop-title { margin: 0; color: #0b1b2b; font-size: 18px; font-weight: 600; }
+.documents-tab .file-hint { margin: 0; color: #5b6878; font-size: 14px; max-width: 520px; }
+.documents-tab .file-hint:last-of-type { font-size: 12px; }
+.documents-tab .or { width: auto; margin: 4px 0; gap: 12px; color: #5b6878; font-size: 12px; }
+.documents-tab .or span { flex: 0 0 80px; background: #e3e8f0; }
+.documents-tab .drop-zone .primary, .documents-tab .tab-footer .primary { min-width: 0; min-height: 48px; margin: 0; padding: 0 24px; border-radius: 12px; font-size: 15px; box-shadow: 0 6px 16px rgba(36,92,242,.28); }
+.documents-tab .primary:hover:not(:disabled) { background: #1b4fd9; }
+.documents-tab .primary:disabled { box-shadow: none; }
+.documents-tab .add-document-row { gap: 10px; margin: 24px 0 12px; }
+.documents-tab .add-document-row label, .documents-tab .add-document-row .document-selector > span:first-child { font-size: 13px; font-weight: 500; }
+.documents-tab .add-document-row .selector-controls input { height: 46px; padding: 0 44px 0 14px; border: 1px solid #d5dbe5; border-radius: 10px; font-size: 14px; background-position: calc(100% - 21px) 50%, calc(100% - 16px) 50%; }
+.documents-tab .add-document-row .selector-controls input:focus { outline: none; border-color: #245cf2; box-shadow: 0 0 0 4px rgba(36,92,242,.15); }
+.documents-tab .add-document-row > .primary { min-height: 46px; padding: 0 18px; border: 0; border-radius: 10px; background: #e8efff; color: #1d4ed8; font-size: 14px; box-shadow: none; }
+.documents-tab .add-document-row > .primary:hover:not(:disabled) { background: #dfe8ff; }
+.documents-tab .documents-table { margin: 12px 0 16px; border: 1px solid #e3e8f0; border-radius: 14px; background: #fff; overflow: hidden; }
+.documents-tab .documents-table .document-record-row { padding: 10px 12px 10px 16px; gap: 12px; border-bottom: 0; border-top: 1px solid #eef1f6; font-size: 14px; }
+.documents-tab .documents-table .document-record-head { border-top: 0; background: #f6f8fd; color: #5b6878; font-size: 12px; font-weight: 600; padding: 12px 12px 12px 16px; }
+.documents-tab .document-record-row:not(.document-record-head):hover { background: #f8faff; }
+.documents-tab .document-record-kind { display: flex; align-items: center; gap: 12px; font-weight: 500; }
+.documents-tab .document-record-kind strong { font-weight: 600; }
+.document-kind-icon { flex: 0 0 auto; width: 36px; height: 36px; padding: 9px; box-sizing: border-box; border-radius: 10px; background: #e8efff; color: #245cf2; }
+.document-record-row.is-pending .document-kind-icon { background: #fff; color: #8a5a00; }
+.document-record-row.is-waiting .document-kind-icon { background: #eef1f6; color: #5b6878; }
+.document-record-row.has-error .document-kind-icon { background: #fde8e6; color: #b42318; }
+.documents-tab .document-record-row input { height: 40px; padding: 0 12px; border: 1px solid #d5dbe5; border-radius: 10px; font-size: 14px; }
+.documents-tab .document-record-row input:focus { padding: 0 12px; border: 1px solid #245cf2; box-shadow: 0 0 0 4px rgba(36,92,242,.15); }
+.documents-tab .document-record-row.is-waiting { background: transparent; }
+.documents-tab .document-record-row.is-pending, .documents-tab .document-record-row.is-pending:hover { background: #fff1e0; }
+.documents-tab .document-record-row.is-pending .document-record-hint { padding-left: 48px; color: #8a5a00; font-size: 12px; }
+.documents-tab .document-record-wait { color: #1d4ed8; }
+.documents-tab .document-record-wait.muted { justify-self: start; padding: 6px 10px; border-radius: 999px; background: #e8efff; font-size: 12px; font-weight: 600; }
+.documents-tab .document-record-attach .secondary { min-height: 40px; padding: 0 16px; border: 1px solid #c7d3ea; border-radius: 10px; color: #1d4ed8; font-size: 13px; font-weight: 600; }
+.documents-tab .documents-table .icon-button { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: #5b6878; font-size: 20px; }
+.documents-tab .documents-table .icon-button:hover:not(:disabled) { background: #f1f5ff; color: #1d4ed8; }
+.documents-tab .shipping-lists { margin: 0; padding: 12px 16px; border: 0; border-radius: 12px; background: #f6f8fd; }
+.documents-tab .shipping-lists-label { color: #0b1b2b; font-weight: 600; }
+.documents-tab .shipping-lists .text-button { margin-left: auto; color: #1d4ed8; font-weight: 600; }
+.documents-tab .documents-empty { padding: 20px; border-radius: 12px; background: #f6f8fd; color: #5b6878; text-align: center; font-size: 14px; }
+.documents-tab .tab-footer { margin-top: 24px; padding-top: 20px; border-top-color: #e3e8f0; }
+.documents-tab .tab-footer .muted { color: #5b6878; font-size: 13px; }
+@media (max-width: 900px) { .tab-pane { padding: 16px; } .dt-tab { height: 40px; } }
+@media (max-width: 700px) { .tab-pane { padding: 12px; border-radius: 16px; } .dt-tabs { padding: 4px; gap: 2px; } .dt-tab { height: 36px; padding: 0 2px; border-radius: 10px; } .dt-tab .menu-svg { display: none; } .documents-tab .documents-table .document-record-row { padding-left: 12px; } }

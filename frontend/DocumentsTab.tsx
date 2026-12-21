@@ -115,5 +115,5 @@ function ShippingLists({session,busy,onChange}:{session:Session;busy:boolean;onC
 }
 
 function DocumentsIcon() {
-  return <svg className="document-icon" width="70" height="80" viewBox="0 0 70 80" aria-hidden="true"><rect x="14" y="8" width="44" height="58" fill="#fff" stroke="#c7cfdf" transform="rotate(8 36 37)"/><rect x="10" y="10" width="44" height="58" fill="#fff" stroke="#c7cfdf" transform="rotate(-6 32 39)"/><path d="M14 6h30l12 12v54H14z" fill="#fff" stroke="#555" strokeWidth="1.5"/><path d="M44 6v12h12" fill="none" stroke="#555" strokeWidth="1.5"/><path d="M22 30h26M22 37h26M22 44h26M22 51h18" stroke="#555" strokeWidth="1.5"/></svg>;
+  return <span className="document-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>;
 }
