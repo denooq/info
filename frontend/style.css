@@ -759,3 +759,4 @@ input.graph-country-name { width: 100%; height: 34px; border: 1px solid #dedede;
 .graph-rate-heading { margin: 6px 0 0; color: #888; font-size: 12px; font-weight: 600; }
 .graph-rate-row.is-manual .field-meta .value-status { color: #896027; }
 .graph-summary .graph-summary-line { display: block; color: #555; }
+.tnved-advice { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 12px; }

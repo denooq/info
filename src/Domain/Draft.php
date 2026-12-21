@@ -103,7 +103,9 @@ final class Draft
         }
         $reviewed = [];
         foreach ($state['candidates'] as $candidate) if ($candidate['address'] === $address) $reviewed[] = $candidate['id'];
-        $state['draft']['fieldStates'][$address] = ['status' => $status,'candidateId' => $candidateId,'evidenceIds' => $evidenceIds,'reviewedCandidateIds' => $reviewed,'conflict' => false,'needsReview' => false];
+        // The TNVED variants of graph 33 stay with the field: choosing one of them keeps the others in the pencil.
+        $tnved = $state['draft']['fieldStates'][$address]['tnved'] ?? null;
+        $state['draft']['fieldStates'][$address] = ['status' => $status,'candidateId' => $candidateId,'evidenceIds' => $evidenceIds,'reviewedCandidateIds' => $reviewed,'conflict' => false,'needsReview' => false, ...($tnved !== null ? ['tnved' => $tnved] : [])];
         if (in_array($fieldId,['declaration.signatureDate','declaration.calculationDate'],true)) {
             $state['draft']['declaration']['signatureDate']=$value;
             if($fieldId==='declaration.calculationDate')$state['draft']['fieldStates']['declaration/_/signatureDate']=DeclarationDate::meta('manual');

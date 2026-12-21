@@ -12,7 +12,13 @@ final class MistralMappingProvider implements MappingProvider
 {
     public const MAX_TOKENS = 32000;
 
-    public function __construct(private readonly Config $config, private readonly MistralClient $client) {}
+    public function __construct(private readonly Config $config, private readonly MistralClient $client, private readonly ?string $modelOverride = null) {}
+
+    /** The same provider with another model: the graph 33 code pick uses the fast `tnved_model`. */
+    public static function forModel(Config $config, MistralClient $client, string $model): MappingProvider
+    {
+        return new self($config, $client, $model);
+    }
 
     public static function fromConfig(Config $config, MistralClient $client): MappingProvider
     {
@@ -23,7 +29,7 @@ final class MistralMappingProvider implements MappingProvider
 
     public function name(): string { return 'mistral'; }
 
-    public function model(): string { return (string) $this->config->get('field_mapping_model'); }
+    public function model(): string { return $this->modelOverride ?? (string) $this->config->get('field_mapping_model'); }
 
     public function complete(string $system, string $user): array
     {

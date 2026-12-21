@@ -11,15 +11,16 @@ export type TnvedRow={code:string;candidateId:string|null;current:boolean;valid:
  * (code, full name, reason, confidence, duty, additional units, source) with the search of the full catalogue below it.
  * Choosing a row saves at once; a manual choice is kept (the server does not overwrite it).
  */
-export function TnvedGraph({item,goods,session,busy,extra,onChange}:{item:CompactGraphValue&{tnved?:TnvedRow[]};goods:Entity;session:Session;busy:boolean;extra?:React.ReactNode;onChange:(c:FieldChange)=>Promise<void>}) {
-  const [open,setOpen]=useState(false);const [error,setError]=useState('');
+export function TnvedGraph({item,goods,session,busy,extra,onChange,onAdvice}:{item:CompactGraphValue&{tnved?:TnvedRow[]};goods:Entity;session:Session;busy:boolean;extra?:React.ReactNode;onChange:(c:FieldChange)=>Promise<void>;onAdvice:()=>Promise<void>}) {
+  const [open,setOpen]=useState(false);const [error,setError]=useState('');const [advising,setAdvising]=useState(false);
   const rows=item.tnved??[];const current=rows.find(row=>row.current);
   const code=String(goods.commodityCode??'');
   const meta=session.draft.fieldStates[`goods/${goods.id}/commodityCode`];const status=meta?.status;
-  const suggestion=meta?.tnved&&['ambiguous','not_found','missing_name'].includes(meta.tnved.status)&&status!=='manual'&&status!=='selected'?meta.tnved:null;
+  const suggestion=meta?.tnved&&['ambiguous','not_found','missing_name','ai_none'].includes(meta.tnved.status)&&status!=='manual'&&status!=='selected'?meta.tnved:null;
   const origin=!code?'Не заполнено':status==='manual'||status==='selected'?'Выбрано вручную':'Подобрано системой';
   const issues=[...new Set(session.validation.errors.filter(e=>e.address===item.address||e.address===`goods/${goods.id}/commodityCode`).map(e=>e.message))];
   async function choose(row:TnvedRow){setError('');try{await onChange({fieldId:'goods.commodityCode',entityId:String(goods.id),value:row.code,...(row.candidateId?{candidateId:row.candidateId}:{})});}catch(e){setError((e as Error).message);}}
+  async function advise(){setError('');setAdvising(true);try{await onAdvice();}catch(e){setError((e as Error).message);}finally{setAdvising(false);}}
   const message=error||issues.join(' ');
   return <div className={`tnved-graph${message?' has-error':''}`} data-address={`goods/${goods.id}/commodityCode`}>
     <div className="locked-field-value">
@@ -41,6 +42,7 @@ export function TnvedGraph({item,goods,session,busy,extra,onChange}:{item:Compac
           <td>{row.current?<span className="muted">выбран</span>:<button type="button" className="secondary" disabled={busy||!row.valid} onClick={()=>void choose(row)}>Выбрать</button>}</td>
         </tr>)}</tbody>
       </table>}
+      <div className="tnved-advice"><button type="button" className="secondary" disabled={busy||advising} onClick={()=>void advise()}>{advising?'Подбираем…':'Подобрать по наименованию'}</button><span className="muted">Код подбирается по наименованию товара; код из документа учитывается как подсказка. Выбранный вручную код не меняется.</span></div>
       <TnvedSearch row={goods} busy={busy} onSelect={onChange}/>
       {/* 33.3 and other subsections of graph 33 (DT-33 §2): rarely used, so under the pencil. */}
       {extra&&<div className="compact-controls tnved-extra">{extra}</div>}

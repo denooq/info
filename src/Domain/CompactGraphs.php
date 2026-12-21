@@ -284,7 +284,12 @@ final class CompactGraphs
                 'units' => implode(', ', $tariff['units']['additional_unit_symbols'] ?? []) ?: null,
                 'sourceUrl' => $entry['sourceUrl'] ?? null, 'page' => $entry['page'] ?? null, 'evidenceIds' => array_values($evidenceIds)];
         };
-        if ($current !== null) $add($current, $meta['candidateId'] ?? null, $meta['evidenceIds'] ?? [], match ($meta['status'] ?? null) { 'manual', 'selected' => 'Выбран пользователем', default => $names($meta['evidenceIds'] ?? []) ?: 'Подобран системой' });
+        // The code the TNVED advisor picked by the goods name (DT-TNVED «Соответствие»).
+        $ai = [];
+        foreach ($meta['tnved']['ai'] ?? [] as $variant) if (is_string($variant['code'] ?? null)) $ai[$variant['code']] = (string) ($variant['reason'] ?? '');
+        $aiEvidence = static fn(string $code): array => array_values(array_filter([$state['evidence']['tnved-' . hash('sha256', (new TnvedCatalogue())->version() . $code)]['id'] ?? null]));
+        if ($current !== null) $add($current, $meta['candidateId'] ?? null, $meta['evidenceIds'] ?? [], match ($meta['status'] ?? null) { 'manual', 'selected' => 'Выбран пользователем', default => ($ai[$current] ?? '') ?: ($names($meta['evidenceIds'] ?? []) ?: 'Подобран системой') });
+        foreach ($ai as $code => $reason) $add((string) $code, null, $aiEvidence((string) $code), $reason ?: 'Подобран по наименованию товара');
         foreach ($state['candidates'] ?? [] as $candidate) {
             if (($candidate['address'] ?? null) !== $address || !($candidate['valid'] ?? false) || !is_string($candidate['value'] ?? null)) continue;
             $add($candidate['value'], $candidate['id'], $candidate['evidenceIds'] ?? [], $names($candidate['evidenceIds'] ?? []) ?: 'Предложен при распознавании');
