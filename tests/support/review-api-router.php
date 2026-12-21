@@ -42,6 +42,8 @@ try {
             if(isset($body['recordType'])){$state['documents'][$id]['documentKind']=$body['recordType'];$state=Customs\Documents\Intake::withUserBlock($state,$id,$body['recordType']);}
             // «Опросник» tab: the questions are not answered yet; with `cmrContainer` the CMR gives a container number.
             if(($body['unansweredFacts']??false)===true){$state['draft']['facts']=[];$state['draft']['graphsUnlocked']=false;foreach(Customs\Domain\Facts::DTS as $key=>$number){$state['draft']['declaration'][$key]=null;unset($state['draft']['fieldStates']['declaration/_/'.$key]);}}
+            // A transit declaration 09013 in the set: the transit question has no default and waits for the user.
+            if(($body['transitDocument']??false)===true)$state['draft']['documents'][]=['id'=>'doc-transit',...(new Customs\Domain\Draft(new Customs\Domain\Registry()))->row('document'),'kind'=>'09013'];
             if(($body['cmrContainer']??false)===true){
                 $state['evidence']['evidence-cmr-container']=['documentId'=>$id,'documentName'=>'CMR','page'=>1,'quote'=>'Container MSKU1234565'];
                 $state['draft']['declaration']['containerNumbers']=['MSKU1234565'];$state['draft']['fieldStates']['declaration/_/containerNumbers']=[...Customs\Domain\DeclarationDate::meta('auto'),'evidenceIds'=>['evidence-cmr-container']];

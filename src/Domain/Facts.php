@@ -114,7 +114,7 @@ final class Facts
         foreach ($draft['goods'] as $index => $goods) {
             $quota = self::value($draft, 'quota', $goods['id']);
             $draft['goods'][$index]['hasQuota'] = $quota === 'yes' ? true : ($quota === 'no' ? false : null);
-            $draft['fieldStates'][Draft::address('goods', $goods['id'], 'hasQuota')] = self::meta($draft, self::key('quota', $goods['id']));
+            $draft['fieldStates'][Draft::address('goods', $goods['id'], 'hasQuota')] = self::fieldMeta($draft, self::key('quota', $goods['id']));
             foreach (self::GOODS_SUBFIELDS as $fact => $key) {
                 // Without lists of excise, marked and traceable goods the answer is «Нет» by default; the user may change it.
                 $answer = self::answer($draft, self::key($fact, $goods['id']));
@@ -131,10 +131,10 @@ final class Facts
         $draft['keden']['filledBy'] ??= 'EMPLOYEE';
         $paid = self::value($draft, 'paid');
         $draft['declaration']['paymentFactsAvailable'] = $paid === 'yes' ? true : ($paid === 'no' ? false : null);
-        $draft['fieldStates']['declaration/_/paymentFactsAvailable'] = self::meta($draft, 'paid');
+        $draft['fieldStates']['declaration/_/paymentFactsAvailable'] = self::fieldMeta($draft, 'paid');
         $delay = self::value($draft, 'delay');
         $draft['declaration']['deferment'] = in_array($delay, ['deferral', 'installment'], true) ? true : ($delay === 'no' ? false : null);
-        $draft['fieldStates']['declaration/_/deferment'] = self::meta($draft, 'delay');
+        $draft['fieldStates']['declaration/_/deferment'] = self::fieldMeta($draft, 'delay');
         if (self::tabUnanswered($draft) === []) $draft['graphsUnlocked'] = true;
         return $draft;
     }
@@ -157,6 +157,11 @@ final class Facts
         if (isset(self::active($draft)['wto']) && self::answer($draft, 'wto') === null) $draft['facts']['wto'] = ['value' => 'no', 'source' => 'default', 'evidenceIds' => []];
         foreach ($draft['goods'] as $goods) self::fromField($draft, self::key('quota', $goods['id']), 'goods/' . $goods['id'] . '/hasQuota', $goods['hasQuota'] ?? null, fn(bool $v): string => $v ? 'yes' : 'no');
         self::fromField($draft, 'delay', 'declaration/_/deferment', $draft['declaration']['deferment'] ?? null, fn(bool $v): string => $v ? 'deferral' : 'no');
+        // Graphs 19/31, 39, 48 and B: what the documents did not answer is «Нет» (no container, no quota, no deferral, no
+        // payment proof) by default; a later document answer replaces it, the user's answer stays.
+        $keys = ['container', 'delay', 'paid'];
+        foreach ($draft['goods'] as $goods) $keys[] = self::key('quota', $goods['id']);
+        foreach ($keys as $key) if (self::answer($draft, $key) === null) $draft['facts'][$key] = ['value' => 'no', 'source' => 'default', 'evidenceIds' => []];
     }
 
     /** A boolean field filled from a document (status not «fact», with evidence) answers its fact unless the user answered it; a default answer yields. */
@@ -167,6 +172,12 @@ final class Facts
         $current = self::answer($draft, $key);
         if ($current !== null && !in_array($current['source'], ['document', 'default'], true)) return;
         $draft['facts'][$key] = ['value' => $answer($value), 'source' => 'document', 'evidenceIds' => array_values($meta['evidenceIds'])];
+    }
+
+    /** Meta of the field an answer writes: a default answer is a profile value, so the merger still treats the item as empty. */
+    private static function fieldMeta(array $draft, string $key): array
+    {
+        return (self::answer($draft, $key)['source'] ?? null) === 'default' ? DeclarationDate::meta('profile') : self::meta($draft, $key);
     }
 
     private static function meta(array $draft, string $key): array
