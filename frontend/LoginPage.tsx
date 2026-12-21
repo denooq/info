@@ -19,10 +19,12 @@ export function LoginPage({auth,notice,onLogin}:Props) {
     void run(()=>request<AuthState>('/api/auth/login',{method:'POST',body:JSON.stringify({login,password})},auth.csrfToken));
   }
   function toggle(){setAdmin(value=>!value);setError('');}
-  return <div className="login-page"><section className="login-card" aria-labelledby="login-heading">
-    <img className="login-logo" src={brandLogo} alt="DTai" width="155" height="64"/>
-    <p className="login-product">Подготовка декларации</p>
+  return <div className="login-page">
+    <div className="login-glow login-glow-a" aria-hidden="true"/><div className="login-glow login-glow-b" aria-hidden="true"/><div className="login-glow login-glow-c" aria-hidden="true"/>
+    <section className="login-card" aria-labelledby="login-heading">
+    <img className="login-logo" src={brandLogo} alt="DTai" width="150" height="62"/>
     <h1 id="login-heading">Вход в систему</h1>
+    <p className="login-subtitle">{admin?'Вход для администратора':'Войдите с ЭЦП вашей организации'}</p>
     {notice&&!error&&<Notification kind="warning" id={`login-notice|${notice}`}>{notice}</Notification>}
     {error&&<Notification kind="error" className="login-error" id={`login|${error}`}>{error}</Notification>}
     {admin
@@ -33,11 +35,26 @@ export function LoginPage({auth,notice,onLogin}:Props) {
         <button type="submit" className="primary" disabled={busy}>Войти</button>
       </form>
       :<div className="login-form">
-        <button type="button" className="primary" disabled={busy} onClick={()=>void run(()=>signInWithEds(auth.csrfToken))}>{busy?'Ожидаем подпись…':'Войти с помощью ЭЦП'}</button>
-        <p className="login-hint">Нужна ЭЦП юридического лица (ключ организации) и запущенный NCALayer.</p>
+        <button type="button" className="primary" disabled={busy} onClick={()=>void run(()=>signInWithEds(auth.csrfToken))}><KeyIcon/>{busy?'Ожидаем подпись…':'Войти с помощью ЭЦП'}</button>
+        <p className="login-hint"><InfoIcon/><span>Нужна ЭЦП юридического лица (ключ организации) и запущенный NCALayer.</span></p>
       </div>}
+    <div className="login-or" aria-hidden="true"><span/>или<span/></div>
     <button type="button" className="login-switch" aria-pressed={admin} disabled={busy} onClick={toggle}>{admin?'Войти с помощью ЭЦП':'Для администратора'}</button>
-  </section></div>;
+  </section>
+  <p className="login-footer">© DTai, {new Date().getFullYear()}</p>
+  </div>;
+}
+
+/** Key on the EDS button. */
+function KeyIcon() {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3M16 7l3 3M18.5 4.5l2 2"/></svg>;
+}
+
+/** «i» of the NCALayer hint. */
+function InfoIcon() {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>;
 }
 
 /** Eye inside the password field; crossed out while the password is shown. */
