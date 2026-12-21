@@ -16,7 +16,7 @@ return [
     'ocr_provider' => 'mistral',
     'mapping_provider' => 'mistral',
     'field_mapping_model' => 'mistral-large-latest', // Model that maps document text to declaration fields.
-    'tnved_model' => 'mistral-small-latest', // Fast model that picks the graph 33 code by the goods name.
+    'tnved_model' => 'mistral-medium-latest', // Fast model that picks the graph 33 code by the goods name.
     'field_mapping_context_bytes' => 400000, // Larger requests are split by graph groups.
     'field_mapping_timeout' => 300, // Seconds for one mapping completion.
     'http_timeout' => 120,

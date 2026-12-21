@@ -25,7 +25,7 @@ final class Config
             'ocr_provider' => 'mistral',
             'mapping_provider' => 'mistral',
             'field_mapping_model' => 'mistral-large-latest',
-            'tnved_model' => 'mistral-small-latest',
+            'tnved_model' => 'mistral-medium-latest',
             'field_mapping_context_bytes' => 400000,
             'field_mapping_timeout' => 300,
             'http_timeout' => 120,

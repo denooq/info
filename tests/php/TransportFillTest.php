@@ -40,10 +40,10 @@ test('the copy follows graph 21 and stops at a user edit of graph 18', function 
     foreach ($s['draft']['transports'] as &$row) if ($row['stage'] === 'border') $row['registration'] = '8217';
     unset($row);
     $s['draft'] = GraphDefaults::apply($s['draft']);
-    foreach ($s['draft']['transports'] as &$row) if ($row['stage'] === 'border') $row['registration'] = 'KC908';
+    foreach ($s['draft']['transports'] as &$row) if ($row['stage'] === 'border') $row['registration'] = '908';
     unset($row);
     $s['draft'] = GraphDefaults::apply($s['draft']);
-    same('KC908', array_column($s['draft']['transports'], null, 'stage')['arrival']['registration']);
+    same('908', array_column($s['draft']['transports'], null, 'stage')['arrival']['registration']);
     $s = (new Customs\Domain\GraphEdits())->edit($s, '18', null, 'KC999');
     $s['draft'] = GraphDefaults::apply($s['draft']);
     same('KC999', array_column($s['draft']['transports'], null, 'stage')['arrival']['registration']);

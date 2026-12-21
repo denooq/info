@@ -64,6 +64,29 @@ final class TnvedCatalogue
         ];
     }
 
+    /**
+     * Terminal positions for parts of the goods of a heading: their name speaks of parts and names the heading itself
+     * or a range of headings with it («части … для машин товарных позиций 8470–8472» for a cash register of 8470).
+     * @return list<array{code: string, name: string, fullName: string, sourceUrl: string, page: int}>
+     */
+    public function partsOf(string $heading, int $limit = 12): array
+    {
+        if (!preg_match('/^[0-9]{4}$/D', $heading)) return [];
+        $number = (int) $heading; $result = [];
+        foreach (self::$data['items'] as $row) {
+            if (strlen((string) $row[0]) !== 10 || mb_stripos($row[2], 'част') === false) continue;
+            $named = false;
+            if (preg_match_all('/(?<![0-9])([0-9]{4})(?:\s*[–-]\s*([0-9]{4}))?(?![0-9])/u', $row[2], $matches, PREG_SET_ORDER)) foreach ($matches as $match) {
+                $from = (int) $match[1]; $to = isset($match[2]) && $match[2] !== '' ? (int) $match[2] : $from;
+                if ($number >= $from && $number <= $to) { $named = true; break; }
+            }
+            if (!$named) continue;
+            $result[] = $this->entry($row[0]);
+            if (count($result) >= $limit) break;
+        }
+        return $result;
+    }
+
     public static function normalize(string $value): string
     {
         return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', str_replace('ё', 'е', mb_strtolower($value))));

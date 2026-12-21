@@ -51,7 +51,7 @@ test('request carries the full text of every recognized document and all targets
         if ($document['status'] !== 'recognized') continue;
         foreach ($document['pages'] as $page) truth(str_contains($json, json_encode(\Customs\FieldMapping\DocumentLines::numbered($page['text']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'Full page text of ' . $document['fileName']);
     }
-    truth(str_contains($builder->system(), 'field-mapping-v5'), 'Prompt version');
+    truth(str_contains($builder->system(), 'field-mapping-v6'), 'Prompt version');
 });
 
 test('targets split into declaration, parties and goods groups with their own tasks', function (): void {
@@ -65,7 +65,7 @@ test('targets split into declaration, parties and goods groups with their own ta
 
 test('prompt v3 carries the field description rules and keeps the parties rule', function (): void {
     $system = (new MappingRequestBuilder())->system();
-    same('field-mapping-v5', MappingRequestBuilder::PROMPT_VERSION);
+    same('field-mapping-v6', MappingRequestBuilder::PROMPT_VERSION);
     foreach (['transportLeg', 'Chargeable Weight', 'Flight No.', '"trailer": true', 'страну банка продавца', 'валюта цены договора', 'Для импорта лица 9 и 14 — это покупатель/импортёр', 'первого участка перевозки'] as $rule) {
         truth(str_contains($system, $rule), 'Missing prompt rule: ' . $rule);
     }

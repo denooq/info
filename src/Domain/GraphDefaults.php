@@ -57,11 +57,14 @@ final class GraphDefaults
         // Graph 16 is computed from graph 34 (RULE-16-01); only a single known country is stored as a code.
         self::set($draft,'declaration',null,'originCountry',CompactGraphs::originSummary($draft['goods'])['code']??null,'rule');
         self::header($draft);
-        self::fill($draft,'declaration',null,'transactionCode','010');
+        // Graph 24: the broker files 021 unless the user chose otherwise; the former default 010 of older drafts gives way.
+        if(($draft['declaration']['transactionCode']??null)==='010'&&($draft['fieldStates']['declaration/_/transactionCode']['status']??'profile')==='profile')$draft['declaration']['transactionCode']=null;
+        self::fill($draft,'declaration',null,'transactionCode','021');
         self::fill($draft,'declaration',null,'transactionFeature','00');
         // Graph 54 place of signing is a default the user may change; the payment confirmation of graph B is the fact «paid».
         self::fill($draft,'declaration',null,'signatoryPlace',self::SIGNATORY_PLACE);
         self::transport($draft);
+        self::flightNumbers($draft);
         self::vehicleTexts($draft);
         self::arrivalFromBorder($draft);
         // Graph 19: container rows from the recognised numbers and sizes, then the containers of each goods item.
@@ -153,6 +156,30 @@ final class GraphDefaults
     public const STORAGE_DOCUMENT = '09026';
 
     /** Graphs 25/26 from the transport documents; graph 19 "no container" for road transport. */
+    /**
+     * Graphs 18/21 for air transport (mode 40): only the flight number, without the carrier code
+     * («LH 8028» → «8028», «G18217» → «8217»). A number the user typed stays as it is.
+     */
+    private static function flightNumbers(array &$draft): void
+    {
+        foreach ($draft['transports'] as &$row) {
+            if ((string) ($row['mode'] ?? '') !== '40' || !is_string($row['registration'] ?? null)) continue;
+            if (in_array($draft['fieldStates'][Draft::address('transport', $row['id'], 'registration')]['status'] ?? null, ['manual', 'selected'], true)) continue;
+            $row['registration'] = self::flightNumber($row['registration']);
+        }
+        unset($row);
+    }
+
+    /** A flight designator «carrier code + number»: the carrier code is two signs, a letter with a letter or a digit. */
+    public static function flightNumber(string $registration): string
+    {
+        $flights = array_map(static function (string $flight): string {
+            $flight = strtoupper(trim($flight));
+            return preg_match('/^(?:[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])\s*-?\s*([0-9]{1,4}[A-Z]?)$/D', $flight, $m) ? $m[1] : $flight;
+        }, preg_split('/\s*;\s*/u', trim($registration)) ?: []);
+        return implode(';', array_values(array_filter($flights, static fn(string $flight): bool => $flight !== '')));
+    }
+
     private static function transport(array &$draft): void
     {
         $kinds = array_values(array_filter(array_map(fn(array $row): string => (string) ($row['kind'] ?? ''), $draft['documents']), fn(string $kind): bool => str_starts_with($kind, '02')));
