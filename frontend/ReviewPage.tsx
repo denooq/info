@@ -98,7 +98,7 @@ export function ReviewPage(props:Props) {
     // Graph 30: every requisite is shown; those the kind of place does not use are grey (DT-30 §8).
     if(item.graphId==='30')return <GraphPopupEditor item={item} inputs={(item.popupInputs??[]).filter(input=>rowFor(input))} render={input=><LocationInput key={input.address} input={input} savedCode={String(session.draft.declaration.locationCode??'')} render={fieldRow}/>} busy={busy} onSave={props.onChanges}/>;
     // Graph 33 (UI-11): code and name, the pencil opens the candidates table and the catalogue search.
-    if(item.graphId==='33'&&goods){const extra=inputs.filter(input=>input.fieldId!=='goods.commodityCode');return <TnvedGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange} extra={extra.length>0?extra.map(fieldRow):undefined}/>;}
+    if(item.graphId==='33'&&goods){const extra=inputs.filter(input=>input.fieldId!=='goods.commodityCode');return <TnvedGraph item={item} goods={goods} session={session} busy={busy} onChange={props.onChange} onAdvice={()=>props.onEntity({action:'tnved-advice',goodsId:String(goods.id)})} extra={extra.length>0?extra.map(fieldRow):undefined}/>;}
     // Graph 34 (UI-02): 34a; 34b only with a duty preference in graph 36 (DT-34 §8). Alone, 34a has no label and takes the row.
     if(item.graphId==='34'&&goods){const own=item.inputs.filter(input=>{if(input.entityId!==goods.id)return false;const field=registry.fields.fields.find(f=>f.id===input.fieldId);const row=rowFor(input);if(!field||!row)return false;
         return field.key!=='preferentialOrigin'||(typeof field.requiredWhen==='boolean'?field.requiredWhen:required(field.requiredWhen,row));});

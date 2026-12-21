@@ -46,6 +46,7 @@ final class Queue
             $parts[] = [$this->config->get('mapping_provider'), $this->config->get('field_mapping_model'), \Customs\FieldMapping\MappingRequestBuilder::PROMPT_VERSION, hash_file('sha256', \Customs\FieldMapping\MappingRequestBuilder::PROMPT)];
             foreach (['graph-bindings.v2.json', 'graphs.sources.v2.json', 'graph-priorities.v4.json', 'fields.v1.json'] as $registry) $parts[] = hash_file('sha256', dirname(__DIR__, 2) . '/resources/registry/' . $registry);
             $parts[] = (new \Customs\Domain\TnvedCatalogue())->version();
+            $parts[] = [\Customs\AI\TnvedAdvisor::VERSION, hash_file('sha256', \Customs\AI\TnvedAdvisor::PROMPT)];
             $parts[] = \Customs\Domain\TariffDefaults::VERSION;
             $parts[] = hash_file('sha256',dirname(__DIR__,2).'/resources/registry/graphs.im40.v2.json');
             $parts[] = hash_file('sha256',dirname(__DIR__,2).'/resources/registry/source-roles.v2.json');

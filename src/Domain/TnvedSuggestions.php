@@ -9,6 +9,24 @@ final class TnvedSuggestions
 {
     public function __construct(private readonly TnvedCatalogue $catalogue = new TnvedCatalogue()) {}
 
+    /**
+     * What a suggestion for this goods item depends on: the description, the Russian query of the recognition and their
+     * sources. The same basis means the stored suggestion (local or AI) is still current and is not picked again.
+     * @return array{query: ?array, evidence: list<string>, basis: string}
+     */
+    public static function basis(array $state, array $goods, TnvedCatalogue $catalogue = new TnvedCatalogue()): array
+    {
+        $id = $goods['id'];
+        $description = trim((string) ($goods['description'] ?? ''));
+        $query = $state['tnvedQueries'][$id][TnvedCatalogue::normalize($description)] ?? null;
+        if ($query !== null && array_diff($query['evidenceIds'], array_keys($state['evidence'])) !== []) $query = null;
+        $sourceEvidence = $state['draft']['fieldStates'][Draft::address('goods', $id, 'description')]['evidenceIds'] ?? [];
+        $sourceEvidence = array_values(array_unique([...$sourceEvidence, ...($query['evidenceIds'] ?? [])]));
+        $sourceEvidence = array_values(array_filter($sourceEvidence, static fn(string $sourceId): bool => isset($state['evidence'][$sourceId])));
+        $basis = hash('sha256', json_encode([$description, $query['queryRu'] ?? null, $sourceEvidence, $catalogue->version()], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        return ['query' => $query, 'evidence' => $sourceEvidence, 'basis' => $basis];
+    }
+
     public function apply(array $state, ?array $goodsIds = null): array
     {
         if (isset($state['tnvedQueries'])) $state['tnvedQueries'] = array_intersect_key($state['tnvedQueries'], array_fill_keys(array_column($state['draft']['goods'], 'id'), true));
@@ -21,13 +39,7 @@ final class TnvedSuggestions
             $meta['evidenceIds'] ??= [];
             $state['draft']['fieldStates'][$address] = $meta;
             $wasReference = ($meta['status'] ?? '') === 'reference';
-            $query = $state['tnvedQueries'][$id][TnvedCatalogue::normalize($description)] ?? null;
-            if ($query !== null && array_diff($query['evidenceIds'], array_keys($state['evidence'])) !== []) $query = null;
-            $descriptionAddress = Draft::address('goods', $id, 'description');
-            $sourceEvidence = $state['draft']['fieldStates'][$descriptionAddress]['evidenceIds'] ?? [];
-            $sourceEvidence = array_values(array_unique([...$sourceEvidence, ...($query['evidenceIds'] ?? [])]));
-            $sourceEvidence = array_values(array_filter($sourceEvidence, static fn(string $sourceId): bool => isset($state['evidence'][$sourceId])));
-            $basis = hash('sha256', json_encode([$description, $query['queryRu'] ?? null, $sourceEvidence, $this->catalogue->version()], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            ['query' => $query, 'evidence' => $sourceEvidence, 'basis' => $basis] = self::basis($state, $goods, $this->catalogue);
             if (($meta['tnved']['basis'] ?? null) === $basis) continue;
             $state['candidates'] = array_filter($state['candidates'], static fn(array $candidate): bool => $candidate['address'] !== $address || ($candidate['origin'] ?? null) !== 'tnved' || (!$wasReference && ($meta['candidateId'] ?? null) === $candidate['id']));
             if (($meta['status'] ?? '') === 'reference') {

@@ -31,11 +31,14 @@ final class RecordedOcrProvider implements OcrProvider
 final class RecordedMappingProvider implements MappingProvider
 {
     public int $calls = 0;
+    public int $tnvedCalls = 0;
     public ?ApiError $failure = null;
     public function name(): string { return 'mistral'; }
     public function model(): string { return 'mistral-large-latest'; }
     public function complete(string $system, string $user): array
     {
+        // The TNVED advisor (graph 33) asks after the mapping; it is counted apart from the mapping calls.
+        if (str_starts_with($system, 'Версия ' . \Customs\AI\TnvedAdvisor::VERSION)) { $this->tnvedCalls++; return ['json' => ['goods' => []], 'usage' => [], 'model' => 'mistral-large-latest']; }
         $this->calls++;
         if ($this->failure !== null) throw $this->failure;
         $json = json_decode((string) file_get_contents(dirname(__DIR__) . '/fixtures/model-reply-sd20260995.json'), true, 512, JSON_THROW_ON_ERROR)['json'];

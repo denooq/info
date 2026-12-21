@@ -29,6 +29,7 @@ final class Pipeline
     private Ocr $ocr;
     private MappingProvider $mappingProvider;
     private MappingProvider $intakeProvider;
+    private MappingProvider $tnvedProvider;
 
     public function __construct(private readonly Config $config, private readonly SessionStore $store, MistralClient $client, ?OcrProvider $ocrProvider = null, ?MappingProvider $mappingProvider = null, ?MappingProvider $intakeProvider = null)
     {
@@ -36,6 +37,8 @@ final class Pipeline
         $this->ocr = new Ocr($config, $ocrProvider ?? $client);
         $this->mappingProvider = $mappingProvider ?? MistralMappingProvider::fromConfig($config, $client);
         $this->intakeProvider = $intakeProvider ?? $this->mappingProvider;
+        // Graph 33 is picked by a fast model (`tnved_model`); an injected provider (tests) answers for it too.
+        $this->tnvedProvider = $mappingProvider ?? MistralMappingProvider::forModel($config, $client, (string) $config->get('tnved_model'));
     }
 
     /**
@@ -139,7 +142,14 @@ final class Pipeline
         $today = DeclarationDate::today($this->store->now());
         $intake = $this->classify($state, $directory);
         foreach ($intake['segments'] as $fileId => $segments) $state = Intake::withClassification($state, (string) $fileId, $segments);
-        return ['mapping' => (new FieldMappingRun($this->config, $this->mappingProvider))->execute($state, $directory, $today), 'intake' => $intake];
+        $mapping = (new FieldMappingRun($this->config, $this->mappingProvider))->execute($state, $directory, $today);
+        // The TNVED advisor needs the goods of the filled draft: it runs on a preview of the result (DT-TNVED «Выбор»).
+        $tnved = null;
+        if (($mapping['error'] ?? null) === null) {
+            $advisor = new TnvedAdvisor($this->tnvedProvider);
+            $tnved = $advisor->advise($advisor->requests((new DraftFiller())->fill($state, $mapping)));
+        }
+        return ['mapping' => $mapping, 'intake' => $intake, 'tnved' => $tnved];
     }
 
     /** Splits and classifies files that have no blocks yet; a failed file or an unusable answer leaves the file ignored. */
@@ -173,6 +183,7 @@ final class Pipeline
         $state['intake'] = $intake;
         $state = (new DraftFiller())->fill($state, $mapping);
         $state['draft'] = DeclarationDate::defaults($state['draft'], $this->store->now());
+        $state = TnvedAdvisor::apply($state, $payload['tnved'] ?? null);
         $state = (new TariffDefaults())->apply($state);
         $state['fieldMapping'] = FieldMappingRun::summary($mapping);
         $state['phase'] = 'documents';

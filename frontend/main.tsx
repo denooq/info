@@ -188,7 +188,7 @@ function App({auth,onLogout}:{auth:AuthState;onLogout:()=>void}) {
   }
   async function entity(body:Record<string,unknown>) {
     setErrors([]);
-    const path=body.action==='distribute-gross'?'/api/goods/distribute-gross':'/api/entities';
+    const path=body.action==='distribute-gross'?'/api/goods/distribute-gross':body.action==='tnved-advice'?'/api/goods/tnved-advice':'/api/entities';
     await mutate(active=>request<Session>(path,{method:'POST',body:JSON.stringify({...body,revision:active.dataRevision})},active.csrfToken));
   }
   async function calculate() {

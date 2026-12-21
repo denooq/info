@@ -135,6 +135,17 @@ final class Application
                 return $body['key'] === 'wto' ? (new \Customs\Domain\TariffDefaults())->apply($current) : $current;
             }, true, true));
         }
+        if ($method === 'POST' && $path === '/api/goods/tnved-advice') {
+            // «Подобрать по наименованию» in the graph 33 pencil (DT-TNVED: a new pick only on an explicit command; a manual choice stays).
+            $body=$this->body();
+            if (!is_int($body['revision']??null) || !is_string($body['goodsId']??null)) throw new ApiError('TNVED_REQUEST','Нужны версия данных и товар.');
+            $advisor = new \Customs\AI\TnvedAdvisor(\Customs\FieldMapping\MistralMappingProvider::forModel($this->config, new \Customs\AI\MistralClient($this->config), (string) $this->config->get('tnved_model')));
+            $requests = $advisor->requests($state, [$body['goodsId']], true);
+            if ($requests === []) throw new ApiError('TNVED_NO_CANDIDATES','По описанию товара в справочнике ТН ВЭД ничего не найдено. Уточните описание или найдите код в справочнике.',422);
+            $result = $advisor->advise($requests);
+            if ($result['advice'] === [] && $result['error'] !== null) throw new ApiError($result['error']['code'], $result['error']['message'], 502);
+            return $this->view($this->store->mutate($state['id'],$body['revision'],fn(array $s):array=>(new \Customs\Domain\TariffDefaults())->apply(\Customs\AI\TnvedAdvisor::apply($s,$result)),true,true));
+        }
         if ($method === 'POST' && $path === '/api/goods/distribute-gross') {
             $body=$this->body();
             if (!is_int($body['revision']??null)) throw new ApiError('REVISION_REQUIRED','Нужна версия данных.');

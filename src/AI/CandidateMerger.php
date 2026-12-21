@@ -125,6 +125,8 @@ final class CandidateMerger
                 foreach ($candidates as $candidate) if ($candidate['valid'] && !in_array($candidate['id'], $meta['reviewedCandidateIds'] ?? [], true) && $candidate['value'] !== $row[$key]) $state['draft']['fieldStates'][$address]['needsReview'] = true;
                 unset($row); continue;
             }
+            // A code picked by the TNVED advisor stays until its basis changes (TnvedSuggestions resets it then).
+            if (($meta['status'] ?? null) === 'reference' && ($meta['tnved']['status'] ?? null) === 'ai') { unset($row); continue; }
             $eligible = array_values(array_filter($candidates, fn(array $candidate): bool => $candidate['valid']));
             // A pipeline selection by document priority stays while its candidate is still valid.
             $chosen = array_values(array_filter($eligible, fn(array $candidate): bool => ($meta['status'] ?? null) === 'auto' && $candidate['id'] === ($meta['candidateId'] ?? null) && str_starts_with($candidate['id'], \Customs\FieldMapping\DraftFiller::PREFIX)));

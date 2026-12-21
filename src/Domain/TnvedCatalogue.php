@@ -91,7 +91,7 @@ final class TnvedCatalogue
     /** exact is deliberately stricter than a top search score. */
     public function search(string $description, ?string $queryRu = null, int $limit = 12): array
     {
-        $limit = max(1, min(12, $limit));
+        $limit = max(1, min(30, $limit));
         $key = hash('sha256', json_encode([$description, $queryRu, $limit], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         if (isset(self::$searchCache[$key])) return self::$searchCache[$key];
         if (count(self::$searchCache) >= 128) array_shift(self::$searchCache);
