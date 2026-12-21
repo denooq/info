@@ -16,12 +16,12 @@ test('the complete draft has none of the deal checks', function (): void {
     foreach (['VAL-20-01', 'VAL-22-01', 'VAL-22-03', 'VAL-22-04', 'VAL-24-01', 'VAL-54-01', 'VAL-DTS-01', 'VAL-DTS-03', 'VAL-Expenses-01'] as $rule) same([], dealRules($s, $rule), $rule);
 });
 
-test('VAL-20-01: the agreed place of delivery is required with the basis', function (): void {
+test('EX-20-02, VAL-20-01: the agreed place of delivery is required with the basis', function (): void {
     $s = completeDraftState(); $s['draft']['declaration']['deliveryPlace'] = null;
     same(['VAL-20-01|graph/20/_|warning'], dealRules($s, 'VAL-20-01'));
 });
 
-test('VAL-22-01: the invoice total is the rounded sum of graph 42 (a rule value), and a rate on another date is invalid', function (): void {
+test('EX-22-02, VAL-22-01: the invoice total is the rounded sum of graph 42 (a rule value), and a rate on another date is invalid', function (): void {
     $s = completeDraftState();
     $sum = ReviewValidator::sum(array_column($s['draft']['goods'], 'invoiceValue'));
     // A changed total is recalculated from graph 42 before the checks, so the sum part of VAL-22-01 stays defensive.
@@ -44,12 +44,12 @@ test('VAL-22-03 and VAL-22-04 are warnings with both values from the documents',
     truth(str_contains($errors[1]['message'], '1.00') && str_contains($errors[1]['message'], (string)$total));
 });
 
-test('VAL-24-01: both codes of the deal follow the classifier format', function (): void {
+test('EX-24-02, VAL-24-01: both codes of the deal follow the classifier format', function (): void {
     $s = completeDraftState(); $s['draft']['declaration']['transactionCode'] = '10'; $s['draft']['declaration']['transactionFeature'] = '0A';
     same(['VAL-24-01|declaration/_/transactionCode|warning', 'VAL-24-01|declaration/_/transactionFeature|warning'], array_values(array_unique(dealRules($s, 'VAL-24-01'))));
 });
 
-test('VAL-54-01: an expired authority and a place that is only the country', function (): void {
+test('EX-54-02, VAL-54-01: an expired authority and a place that is only the country', function (): void {
     $s = completeDraftState();
     $s['draft']['declaration']['authorityRequired'] = true; $s['draft']['declaration']['authorityNumber'] = '7';
     $s['draft']['declaration']['authorityDate'] = '2025-01-01'; $s['draft']['declaration']['authorityValidUntil'] = '2025-12-31';
@@ -59,7 +59,7 @@ test('VAL-54-01: an expired authority and a place that is only the country', fun
     same([], dealRules($s, 'VAL-54-01'));
 });
 
-test('VAL-DTS-01: methods 2-6 need the form DTS-2 that this version does not fill; VAL-DTS-03 asks 7б and 7в', function (): void {
+test('EX-DTS-02, VAL-DTS-01: methods 2-6 need the form DTS-2 that this version does not fill; VAL-DTS-03 asks 7б and 7в', function (): void {
     $s = completeDraftState(); $s['draft']['goods'][0]['valuationMethod'] = '6';
     same(['VAL-DTS-01|goods/goods-1/valuationMethod|blocking'], dealRules($s, 'VAL-DTS-01'));
     $s = completeDraftState(); $s['draft']['declaration']['dtsRelatedParties'] = true;
@@ -67,7 +67,7 @@ test('VAL-DTS-01: methods 2-6 need the form DTS-2 that this version does not fil
     same(['VAL-DTS-03|declaration/_/dtsRelationInfluence|blocking', 'VAL-DTS-03|declaration/_/dtsCloseToTestValue|blocking'], dealRules($s, 'VAL-DTS-03'));
 });
 
-test('VAL-Expenses-01: a cost counted twice and a manual allocation that does not add up', function (): void {
+test('EX-Expenses-02, VAL-Expenses-01: a cost counted twice and a manual allocation that does not add up', function (): void {
     $s = completeDraftState();
     $cost = ['id' => 'cost-1', 'kind' => 'transport', 'direction' => 'addition', 'amount' => '100.00', 'currency' => 'USD', 'includedInPrice' => false, 'basis' => 'CMR 1', 'evidenceIds' => [], 'allocationBasis' => 'manual', 'allocationConfirmed' => true, 'goodsIds' => ['goods-1'], 'allocations' => ['goods-1' => '100.00']];
     $s['draft']['costs'] = [$cost];

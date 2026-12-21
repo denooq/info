@@ -31,8 +31,9 @@ final class Validator
                 $value = $row[$f['key']] ?? null;
                 $address = Draft::address($f['scope'], $id, $f['key']);
                 $meta = $d['fieldStates'][$address] ?? [];
-                if (($meta['conflict'] ?? false) || ($meta['needsReview'] ?? false)) $this->error($address, 'CONFLICT', 'Выберите предложение или подтвердите значение вручную.');
                 if (Conditions::missing($value)) {
+                    // Disagreeing documents block only an empty field: a filled one keeps the priority value (VAL-xx-02 is a warning).
+                    if (($meta['conflict'] ?? false) || ($meta['needsReview'] ?? false)) $this->error($address, 'CONFLICT', 'Выберите предложение или подтвердите значение вручную.');
                     if ($required) $this->error($address, 'REQUIRED', 'Заполните обязательное поле.');
                     continue;
                 }

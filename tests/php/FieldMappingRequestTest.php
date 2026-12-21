@@ -51,7 +51,7 @@ test('request carries the full text of every recognized document and all targets
         if ($document['status'] !== 'recognized') continue;
         foreach ($document['pages'] as $page) truth(str_contains($json, json_encode(\Customs\FieldMapping\DocumentLines::numbered($page['text']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'Full page text of ' . $document['fileName']);
     }
-    truth(str_contains($builder->system(), 'field-mapping-v6'), 'Prompt version');
+    truth(str_contains($builder->system(), 'field-mapping-v7'), 'Prompt version');
 });
 
 test('targets split into declaration, parties and goods groups with their own tasks', function (): void {
@@ -65,7 +65,7 @@ test('targets split into declaration, parties and goods groups with their own ta
 
 test('prompt v3 carries the field description rules and keeps the parties rule', function (): void {
     $system = (new MappingRequestBuilder())->system();
-    same('field-mapping-v6', MappingRequestBuilder::PROMPT_VERSION);
+    same('field-mapping-v7', MappingRequestBuilder::PROMPT_VERSION);
     foreach (['transportLeg', 'Chargeable Weight', 'Flight No.', '"trailer": true', 'страну банка продавца', 'валюта цены договора', 'Для импорта лица 9 и 14 — это покупатель/импортёр', 'первого участка перевозки'] as $rule) {
         truth(str_contains($system, $rule), 'Missing prompt rule: ' . $rule);
     }
@@ -77,4 +77,16 @@ test('small code catalogs travel with the request: graph 30 gets the 12 goods lo
     same(12, count($request['catalogs']['goodsLocations']));
     same(['00', '99'], array_column($request['catalogs']['registrationCountries'], 'code'));
     truth(isset($request['catalogs']['nomenclatureUnits']) && !isset($request['catalogs']['countries']) && !isset($request['catalogs']['customsOffices']), 'Large catalogs are not sent');
+});
+
+test('EX-02-02, 08-02, 09-02, 15-03, 17-02, 29-02: the recognition examples are rules of the mapping prompt (the model itself is checked on the example bench)', function (): void {
+    $prompt = (string) file_get_contents(Customs\FieldMapping\MappingRequestBuilder::PROMPT);
+    foreach ([
+        'EX-02-02' => 'Перевозчик (графа 16 CMR, Carrier) и экспедитор отправителем не являются',
+        'EX-08-02' => 'Место разгрузки (графа 3 CMR, Delivery place) и Notify Party получателем не являются',
+        'EX-09-02' => 'Банк, банковский агент и плательщик по платёжному документу этой стороной не являются',
+        'EX-15-03' => 'Не страна транзита, не адрес перевозчика, не печать пункта пропуска',
+        'EX-17-02' => 'не страна промежуточной перегрузки',
+        'EX-29-02' => 'пункт пропуска в транзитной декларации 09013',
+    ] as $example => $rule) same(true, str_contains($prompt, $rule), $example);
 });

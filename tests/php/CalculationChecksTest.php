@@ -20,7 +20,7 @@ function calcError(callable $run): ?ApiError
     return null;
 }
 
-test('VAL-10-01 … VAL-53-01 and VAL-15-05/17-05: a value left in an omitted graph is a blocking error', function (): void {
+test('EX-10-02, 13-02, 27-02, 28-02, 49-02, 50-02, 51-02, 52-02, 53-02; VAL-10-01 … VAL-53-01 and VAL-15-05/17-05: a value left in an omitted graph is a blocking error', function (): void {
     foreach (['10', '13', '27', '28', '49', '50', '51', '52', '53', '15b', '17b'] as $id) {
         $s = completeDraftState();
         $s['draft']['graphTexts']['graph/'.$id.'/_'] = ['value' => 'остаток импорта', 'status' => 'manual', 'evidenceIds' => []];
@@ -30,7 +30,7 @@ test('VAL-10-01 … VAL-53-01 and VAL-15-05/17-05: a value left in an omitted gr
     }
 });
 
-test('VAL-05-01 and VAL-32-01: 1…999 goods items with unique numbers', function (): void {
+test('EX-05-02, 32-02; VAL-05-01 and VAL-32-01: 1…999 goods items with unique numbers', function (): void {
     $s = completeDraftState(); $s['draft']['goods'][] = $s['draft']['goods'][0];
     same(true, in_array('VAL-32-01|goods', calcChecks($s), true));
     $s = completeDraftState(); $s['draft']['goods'] = [];
@@ -40,13 +40,13 @@ test('VAL-05-01 and VAL-32-01: 1…999 goods items with unique numbers', functio
     same(true, in_array('VAL-05-01|goods', calcChecks($s), true));
 });
 
-test('VAL-12-01: graph 12 is the sum of graphs 45 in the calculation', function (): void {
+test('EX-12-02, VAL-12-01: graph 12 is the sum of graphs 45 in the calculation', function (): void {
     $calculation = (new Calculator())->calculate(completeDraftState());
     $sum = Brick\Math\BigDecimal::zero(); foreach ($calculation['items'] as $item) $sum = $sum->plus($item['customsValue']);
     same((string)$sum->toScale(2), $calculation['totals']['customsValue']);
 });
 
-test('VAL-47-01: a duty rate without its base parameter stops the calculation with the prod text', function (): void {
+test('EX-47-02, VAL-47-01: a duty rate without its base parameter stops the calculation with the prod text', function (): void {
     $s = completeDraftState(); $g = &$s['draft']['goods'][0];
     $g['dutyFormula'] = 'specific'; $g['dutyQuantityBasis'] = 'net_mass'; $g['dutyCurrency'] = 'EUR'; $g['dutyUnitSymbol'] = 'кг'; $g['dutyUnitCode'] = '796'; $g['dutySpecificRate'] = '0.5';
     unset($g);
