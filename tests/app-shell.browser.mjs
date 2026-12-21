@@ -20,6 +20,9 @@ test('menu collapses, only documents open before recognition and the preloader b
     const tiles=await page.locator('.declaration-tile').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()).map(r=>({top:Math.round(r.top),width:Math.round(r.width),height:Math.round(r.height)})));
     assert.equal(tiles.length,6);assert.equal(new Set(tiles.map(t=>`${t.width}x${t.height}`)).size,1);assert.equal(new Set(tiles.map(t=>t.top)).size,2);
     await expect(page.locator('.declaration-tile.planned .in-progress')).toHaveCount(5);await expect(page.locator('.menu-sub.planned .in-progress')).toHaveCount(5);
+    // "Новая ДТ40" on an empty draft opens it without a question.
+    await page.getByRole('button',{name:'Новая ДТ40'}).click();await expect(page.getByRole('heading',{level:1})).toHaveText(/^Декларация ДТ40 · черновик/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);await page.goBack();await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Свернуть меню'}).click();await expect(page.getByText('Администратор',{exact:true})).toHaveCount(0);
     await page.getByRole('button',{name:'Развернуть меню'}).click();await expect(page.getByText('Администратор',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Открыть',exact:true}).click();
@@ -66,5 +69,10 @@ test('a tab with an error is orange and keeps the result tab closed',async()=>{
     await expect(page.getByRole('tab',{name:'Расчёт и печать'})).toBeDisabled();
     await page.getByRole('tab',{name:'Перевозка'}).click();await expect(page.getByRole('tab',{name:'Перевозка'})).toHaveAttribute('aria-selected','true');
     await page.getByRole('tab',{name:'Документы'}).click();await expect(page.getByRole('tab',{name:'Документы'})).toHaveAttribute('aria-selected','true');
+    // "Новая ДТ40" over a draft with documents asks first; "Отмена" keeps the draft.
+    await page.goto(base);await page.getByRole('button',{name:'Новая ДТ40'}).click();
+    const dialog=page.getByRole('dialog');await expect(dialog).toContainText('Начать новую ДТ40?');
+    await dialog.getByRole('button',{name:'Отмена'}).click();await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Декларация',exact:true})).toBeVisible();
   } finally {await browser.close();}
 });

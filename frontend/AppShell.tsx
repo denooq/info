@@ -32,14 +32,16 @@ const ICONS:Record<string,ReactNode>={
   collapse:<path d="M10 3.5 5.5 8l4.5 4.5"/>,
   expand:<path d="M6 3.5 10.5 8 6 12.5"/>,
   arrow:<path d="M3 8h10M9 4l4 4-4 4"/>,
+  plus:<path d="M8 3v10M3 8h10"/>,
 };
 export function MenuIcon({name}:{name:string}) {
   return <svg className="menu-svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
 }
 
+export const NEW_DT40_CONFIRM={title:'Начать новую ДТ40?',body:'Текущий черновик — загруженные документы и все введённые данные — будет удалён.',confirm:'Начать новую',danger:true};
 export const RESET_CONFIRM={title:'Сбросить сессию?',body:'Загруженные документы и все введённые данные будут удалены, начнётся новая декларация.',confirm:'Сбросить',danger:true};
 
-/** Left menu: user block on top, "Декларация" with the nested "ДТ40", "Сбросить сессию"; collapses into a narrow rail. */
+/** Left menu: user block on top, "Декларация" with the nested kinds, "Сбросить сессию" and "Выйти" at the bottom; collapses into a narrow rail. */
 export function SideMenu({user,onLogout,collapsed,view,onToggle,onDeclarations,onDt40,onReset,resetDisabled}:MenuProps) {
   const [modal,confirm]=useConfirm();
   const reset=()=>void (async()=>{if(onReset&&await confirm(RESET_CONFIRM))onReset();})();
@@ -55,9 +57,8 @@ export function SideMenu({user,onLogout,collapsed,view,onToggle,onDeclarations,o
         <button type="button" className={`menu-item${view==='declarations'?' current':''}`} aria-current={view==='declarations'?'page':undefined} onClick={onDeclarations}><MenuIcon name="declaration"/>Декларация</button>
         <button type="button" className={`menu-sub${view==='dt40'?' current':''}`} aria-current={view==='dt40'?'page':undefined} onClick={onDt40}><MenuIcon name="import"/>ДТ40</button>
         {PLANNED_KINDS.map(kind=><button key={kind.code} type="button" className="menu-sub planned" disabled aria-label={`${kind.code} — в работе`}><MenuIcon name={kind.icon}/>{kind.code}<span className="in-progress">В работе</span></button>)}
-        {onReset&&<><p className="menu-label">Сессия</p>
-        <button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/>Сбросить сессию</button></>}
-        <button type="button" className="menu-item menu-logout" onClick={onLogout}><MenuIcon name="logout"/>Выйти</button></nav>}
+        <div className="menu-bottom">{onReset&&<button type="button" className="menu-item menu-reset" disabled={resetDisabled} onClick={reset}><MenuIcon name="reset"/>Сбросить сессию</button>}
+        <button type="button" className="menu-item menu-logout" onClick={onLogout}><MenuIcon name="logout"/>Выйти</button></div></nav>}
     {collapsed&&<button type="button" className="menu-toggle expand" aria-label="Развернуть меню" onClick={onToggle}><MenuIcon name="expand"/></button>}
   </aside>;
 }
@@ -69,9 +70,10 @@ export function userLines(user:AuthState):{name:string;caption:string} {
 }
 
 /** Screen of declaration kinds: frosted tiles of one size, three per row; DT40 opens, the other kinds are in progress. */
-export function DeclarationsScreen({onOpen}:{onOpen:()=>void}) {
+export function DeclarationsScreen({onOpen,onCreate,busy}:{onOpen:()=>void;onCreate:()=>void;busy?:boolean}) {
   return <section className="declarations-screen" aria-labelledby="declarations-heading">
-    <header className="declarations-head"><h1 id="declarations-heading">Декларация</h1><p>Выберите таможенную процедуру, чтобы начать оформление</p></header>
+    <header className="declarations-head"><div><h1 id="declarations-heading">Декларация</h1><p>Выберите таможенную процедуру, чтобы начать оформление</p></div>
+      <button type="button" className="primary new-dt40" disabled={busy} onClick={onCreate}><MenuIcon name="plus"/>Новая ДТ40</button></header>
     <div className="declaration-tiles">
       <article className="declaration-tile available" aria-labelledby="tile-dt40"><div className="tile-top"><span className="tile-icon"><MenuIcon name="import"/></span><span className="tile-badge">Доступно</span></div>
         <div className="tile-text"><small>ДТ40 · Импорт</small><h2 id="tile-dt40">Выпуск для внутреннего потребления</h2></div>

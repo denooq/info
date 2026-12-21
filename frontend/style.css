@@ -329,7 +329,7 @@ input.graph-country-name { width: 100%; height: 34px; border: 1px solid #dedede;
 .menu-item:hover:not(:disabled):not(.current), .menu-sub:hover:not(:disabled):not(.current), .rail-item:hover:not(:disabled):not(.active) { background: #f1f5ff; }
 .menu-item.current { color: #fff; background: #245cf2; font-weight: 600; box-shadow: 0 6px 16px rgba(36,92,242,.28); }
 .menu-sub.current { color: #1d4ed8; background: #e8efff; font-weight: 600; }
-.menu-logout { margin-top: auto; }
+.menu-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid #e3e8f0; }
 .menu-reset:disabled, .rail-reset:disabled { opacity: .5; cursor: default; }
 .menu-svg { width: 18px; height: 18px; flex-shrink: 0; color: #5b6878; }
 .menu-sub .menu-svg { width: 16px; height: 16px; }
@@ -343,7 +343,10 @@ input.graph-country-name { width: 100%; height: 34px; border: 1px solid #dedede;
 .crumbs { color: #5b6878; font-size: 12px; margin-bottom: 8px; }
 .draft-title { font-size: 24px; font-weight: 600; margin: 0 auto 20px; overflow-wrap: anywhere; }
 .declarations-screen { font-family: Inter, system-ui, Arial, sans-serif; color: #0b1b2b; animation: login-rise .5s ease-out both; }
-.declarations-head { margin: 12px 0 28px; }
+.declarations-head { margin: 12px 0 28px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.declarations-head .new-dt40 { min-height: 48px; padding: 0 22px; border-radius: 12px; font-size: 15px; box-shadow: 0 6px 16px rgba(36,92,242,.28); }
+.declarations-head .new-dt40:hover:not(:disabled) { background: #1b4fd9; }
+.declarations-head .new-dt40 .menu-svg { color: #fff; }
 .declarations-screen h1 { font-size: 30px; font-weight: 700; letter-spacing: -.5px; line-height: 1.2; margin: 0; }
 .declarations-head p { margin: 6px 0 0; font-size: 15px; color: #5b6878; }
 .declaration-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 20px; }
@@ -394,7 +397,7 @@ input.graph-country-name { width: 100%; height: 34px; border: 1px solid #dedede;
   .app-layout { padding: 8px 8px 0; gap: 8px; }
   .side-menu, .side-menu.collapsed { width: 100%; flex: 0 0 auto; height: auto; position: static; flex-direction: row; align-items: center; overflow: visible; }
   .side-menu.collapsed .menu-user, .menu-user { width: auto; padding: 6px; background: transparent; }
-  .menu-logout { margin-top: 0; }
+  .menu-bottom { margin-top: 0; }
   .side-menu, .side-menu.collapsed { flex-wrap: wrap; }
   .side-menu:not(.collapsed) .menu-user { width: 100%; }
   .menu-rail { flex-direction: row; padding: 0; }
